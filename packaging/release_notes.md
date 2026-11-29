@@ -1,4 +1,4 @@
-## 4.1.6
+## 4.1.7
 
-- Fixed a crash, or a change going to the wrong setting, when a newer mod list downloaded while the edit window was open.
-- Fixed a crash after a mod list update when the config folder couldn't be reopened.
+- New shared feature: Mimic chest highlight, for Odin and Devonian.
+- New shared feature: Hide entity glow, for NoFrills and Devonian.
