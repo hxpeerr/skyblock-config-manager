@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 6,
+  "revision": 7,
   "game_versions": ["26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -26,7 +26,8 @@
     "BazaarUtils": {"files": ["bazaarutils.json"], "id": "bazaarutils", "slug": "bazaar-utils", "curseforge": 1342860},
     "ModernWarpMenu": {"files": ["modernwarpmenu.json"], "id": "modernwarpmenu", "slug": "modern-warp-menu"},
     "SecretRoutes": {"files": ["SecretRoutes/xyz.yourboykyle.secretroutes.config.json"], "id": "secretroutesmod", "slug": "secret-routes-mod"},
-    "ScathaPro": {"files": ["scathapro/configV2.json"], "id": "scathapro", "slug": "scatha-pro"}
+    "ScathaPro": {"files": ["scathapro/configV2.json"], "id": "scathapro", "slug": "scatha-pro"},
+    "LegacySkyblock": {"files": ["legacyskyblock.json"], "id": "legacyskyblock", "slug": "legacyskyblock"}
   },
   "areas": ["Dungeons", "Kuudra", "Slayers", "Farming", "Mining", "Foraging", "Hunting", "Fishing", "Events", "Rift", "GUI/HUD", "Inventory", "Tooltips", "Auction House", "Bazaar", "Misc"],
   "features": [
@@ -799,6 +800,14 @@
       "Odin": "Player Display.settings.Hide XP Level",
       "Devonian": "config.hideExperience"
     }},
+    {"area": "GUI/HUD", "name": "Hide action bar defense", "mods": {
+      "Odin": "Player Display.settings.Hide Defense",
+      "LegacySkyblock": "actionBarHideDefense"
+    }},
+    {"area": "GUI/HUD", "name": "Hide action bar true defense", "mods": {
+      "SkyBlockAddons": "*HIDE_TRUE_DEFENSE.value",
+      "LegacySkyblock": "actionBarHideTrueDefense"
+    }},
     {"area": "GUI/HUD", "name": "Spring boots display", "mods": {
       "Odin": "Spring Boots.enabled",
       "Devonian": "config.springBootsProgress"
@@ -865,7 +874,8 @@
     {"area": "Inventory", "name": "Middle click fix", "mods": {
       "NoFrills": "middleClickFix.enabled",
       "SkyHanni": "inventory.middleClickFix",
-      "Devonian": "config.middleClickGui"
+      "Devonian": "config.middleClickGui",
+      "LegacySkyblock": "middleClickGUIItemsEnabled"
     }},
     {"area": "Inventory", "name": "Active pet highlight", "mods": {
       "NoFrills": "activePetHighlight.enabled",
@@ -986,7 +996,12 @@
     {"area": "Tooltips", "name": "Missing enchantments", "mods": {
       "Firmament": "missing-enchantments.enabled",
       "SkyBlockAddons": "*ENCHANTMENT_LORE_PARSING.settings.SHOW_MISSING_ENCHANTS",
-      "SkyblockEnhancements": "showMissingEnchantments"
+      "SkyblockEnhancements": "showMissingEnchantments",
+      "LegacySkyblock": "showMissingEnchantments"
+    }},
+    {"area": "Tooltips", "name": "Upgradable enchantments", "mods": {
+      "Firmament": "missing-enchantments.show-upgradable-enchantments",
+      "LegacySkyblock": "showNonMaxedEnchantments"
     }},
     {"area": "Tooltips", "name": "Scrollable tooltips", "mods": {
       "Devonian": "config.scrollableTooltip",

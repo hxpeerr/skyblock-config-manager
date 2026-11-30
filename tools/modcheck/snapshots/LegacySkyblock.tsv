@@ -1,0 +1,13 @@
+NBTDataEnabledTypes	other
+actionBarHideDefense	bool
+actionBarHideTrueDefense	bool
+debugModeEnabled	bool
+dungeonsAutoRefillEnabledItems	other
+hideDamageSplashEnabledIslands	other
+kuudraAutoRefillEnabledItems	other
+middleClickGUIItemsEnabled	bool
+preventClosingHoppityCall	bool
+preventDroppingSkyblockMenuEnabled	bool
+showBeeheemothWaypoint	bool
+showMissingEnchantments	bool
+showNonMaxedEnchantments	bool

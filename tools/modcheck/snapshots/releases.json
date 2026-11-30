@@ -28,6 +28,9 @@
   "Firmament": {
     "modrinth": "44.3.0+mc26.1"
   },
+  "LegacySkyblock": {
+    "modrinth": "2.10.1-26.3+"
+  },
   "ModernWarpMenu": {
     "modrinth": "0.2.4+26.2"
   },
@@ -42,10 +45,10 @@
     "modrinth": "0.4.1"
   },
   "SBO": {
-    "modrinth": "0.8.0-26.3"
+    "modrinth": "0.8.1-beta.1-26.3"
   },
   "ScathaPro": {
-    "modrinth": "2.6.1"
+    "modrinth": "2.7"
   },
   "SecretRoutes": {
     "modrinth": "1.1.1-26.3"
@@ -68,7 +71,7 @@
     "curseforge": "1.2.1+26.2"
   },
   "Skyblocker": {
-    "modrinth": "v6.11.0+26.2",
+    "modrinth": "v6.12.0-beta.1+26.3",
     "curseforge": "6.11.0+26.2"
   },
   "Stella": {

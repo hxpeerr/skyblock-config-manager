@@ -1,15 +1,18 @@
 accessibility.dateFormat	other
 accessibility.timeFormat	other
 accessibility.useHighContrastColors	bool
-achievements.listHideUnlockedAchievements	bool
+achievements.listFilter	other
 achievements.listPreOpenCategories	bool
 achievements.listShowBonusAchievements	bool
 achievements.listShowRepeatCounts	bool
+achievements.pins.overlayPositionX	other
+achievements.pins.overlayPositionY	other
+achievements.pins.overlayScale	other
+achievements.pins.textCycle.descriptionSeconds	other
+achievements.pins.textCycle.nameSeconds	other
 achievements.playAlerts	bool
 achievements.playRepeatAlerts	bool
 alerts.alertTypes.antiSleepAlert.enabled	bool
-alerts.alertTypes.antiSleepAlert.intervalMax	other
-alerts.alertTypes.antiSleepAlert.intervalMin	other
 alerts.alertTypes.bedrockWallAlert.enabled	bool
 alerts.alertTypes.bedrockWallAlert.triggerDistance	other
 alerts.alertTypes.crawlingAlert.enabled	bool
@@ -24,6 +27,7 @@ alerts.alertTypes.oldLobbyAlert.enabled	bool
 alerts.alertTypes.oldLobbyAlert.triggerDay	other
 alerts.alertTypes.oldLobbyAlert.triggerMode	other
 alerts.alertTypes.pickaxeAbilityReadyAlert.enabled	bool
+alerts.alertTypes.scathaCoordsAlert.enabled	bool
 alerts.alertTypes.scathaPetDropAlert.enabled	bool
 alerts.alertTypes.scathaSpawnAlert.enabled	bool
 alerts.alertTypes.wormPreSpawnAlert.enabled	bool
@@ -37,6 +41,8 @@ alerts.title.position.y	other
 alerts.title.scale	other
 dev.devMode	bool
 dev.seasonOverride	other
+lootSharing.partyChatScathaCoordsAction	other
+lootSharing.partyChatScathaCoordsWaypointEnabled	bool
 miscellaneous.alternativeCrosshairLayoutEnabled	bool
 miscellaneous.alternativeSensitivity	other
 miscellaneous.aprilFoolsFakeDropEnabled	bool
@@ -62,8 +68,6 @@ miscellaneous.rotationAngles.minimalYaw	bool
 miscellaneous.rotationAngles.yawOnly	bool
 miscellaneous.rotationLock.iconOffset.x	other
 miscellaneous.rotationLock.iconOffset.y	other
-miscellaneous.scathaDropsSlotMachine.animationDurationTicksMax	other
-miscellaneous.scathaDropsSlotMachine.animationDurationTicksMin	other
 miscellaneous.scathaDropsSlotMachine.applyRandomOffset	bool
 miscellaneous.scathaDropsSlotMachine.enabled	bool
 miscellaneous.scathaDropsSlotMachine.hidePetRarity	bool
@@ -110,6 +114,8 @@ sounds.volume	other
 unlockables.overlayIconGooglyEyesEnabled	bool
 unlockables.scappaModeEnabled	bool
 version	other
+waypoints.removeReachedMarkedLocation	bool
+waypoints.scale	other
 worms.revertRegularWormTexture	bool
 worms.seasonalWormTexturesEnabled	bool
 worms.showLifetimeLeft	bool

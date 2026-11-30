@@ -52,6 +52,7 @@ General.disableAchievements	bool
 General.disableNewSettings	bool
 General.fastAotv	bool
 General.fastAotvDelay	int
+General.fastAotvJitter	bool
 General.hubChunkCache	bool
 General.legionOverlay	bool
 General.phoenixAnnouncer	bool
