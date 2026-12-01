@@ -8,6 +8,8 @@ JUMP = re.compile(r"[\"'/]")
 CHAR = re.compile(r"'(?:\\u[0-9a-fA-F]{4}|\\.|[^'\\\n])'")
 LITERAL = re.compile(r'"((?:[^"\\$]|\\.)*)"')
 DECLARES = re.compile(r"\s*(?:@|(?:(?:private|internal|public|protected|data|enum|sealed|abstract|open|inner|override|const|lateinit)\s+)*(?:class|object|fun|val|var|interface|init)\b)")
+ONECONFIG_OPTIONS = {"Switch", "Checkbox", "Slider", "Number", "Text", "Color", "Dropdown", "MultiSelectDropdown", "RadioButton", "Keybind", "DualOption"}
+ONECONFIG_FIELD = re.compile(r"\s*(?:@\w+(?:\s*\([^)]*\))?\s*)*(?:(?:private|public|protected|internal|lateinit|static|final|transient)\s+)*(?:(?:var|val)\s+(\w+)|[\w.<>\[\], ?]+?\s+(\w+)\s*[=;])")
 DSL_BUILDERS = {"boolean", "int", "long", "float", "double", "string", "strings", "enum", "enums", "color", "transparency",
                 "select", "obj", "draggable", "keybind", "ints", "longs", "floats", "doubles", "range"}
 
@@ -762,8 +764,26 @@ def scathapro(root):
     return rows
 
 
+def oneconfig(root):
+    rows = []
+    for path in sources(root, "*.kt") + sources(root, "*.java"):
+        src = Source(path)
+        if not re.search(r":\s*Config\s*\(|\bextends\s+Config\b", src.code):
+            continue
+        for m in re.finditer(r"@(\w+)\s*\(", src.code):
+            if m.group(1) not in ONECONFIG_OPTIONS:
+                continue
+            args, _, j = src.args(m.end() - 1)
+            f = ONECONFIG_FIELD.match(src.code, j + 1)
+            if not f:
+                continue
+            name = f.group(1) or f.group(2)
+            rows.append((name, BOOL if m.group(1) in ("Switch", "Checkbox") else "other", tidy(literal(named(args, "title"))) or humanize(name)))
+    return rows
+
+
 KINDS = {"skyhanni": skyhanni, "midnight": midnight, "serialentry": serialentry, "stella": stella, "devonian": devonian, "scathapro": scathapro, "yacl": yacl, "nofrills": nofrills, "firmament": firmament, "odin": odin,
-         "dsl": dsl, "noba": noba, "sba": sba, "none": lambda root: []}
+         "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "none": lambda root: []}
 
 
 def extract(kind, root):

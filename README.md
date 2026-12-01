@@ -16,7 +16,7 @@ Includes the [desktop app](rust) for managing shared and unique mod settings, a 
 
 ## Status
 
-[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-23-4cc4a2)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.3-4cc4a2)](#supported-mods)
+[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-24-4cc4a2)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.3-4cc4a2)](#supported-mods)
 
 <sub>* Supported mods: mods whose shared features are compared directly (listed in [features.jsonc](features.jsonc)). Other Hypixel SkyBlock mods found in your `config` folder still show up in the **Unique** tab so you can search and edit their settings, even though they aren’t compared with other mods.</sub>
 
@@ -43,9 +43,9 @@ You can also search, filter, and edit any setting in the **Shared** and **Unique
 
 ## Supported mods
 
-Works with 23 Fabric mods for Minecraft 1.21.5 to 26.3:
+Works with 24 Fabric mods for Minecraft 1.21.5 to 26.3:
 
-[Aaron’s Mod](https://modrinth.com/mod/aaron-mod), [Bazaar Utils](https://modrinth.com/mod/bazaar-utils), [BtrBz](https://modrinth.com/mod/btrbz), [Catharsis](https://modrinth.com/mod/catharsis), [Custom Scoreboard](https://modrinth.com/mod/skyblock-custom-scoreboard), [Devonian](https://modrinth.com/mod/devonian), [Feesh](https://modrinth.com/mod/feesh), [Firmament](https://modrinth.com/mod/firmament), [Modern Warp Menu](https://modrinth.com/mod/modern-warp-menu), [Noba](https://modrinth.com/mod/noba), [NoFrills](https://modrinth.com/mod/nofrills), [Odin](https://modrinth.com/mod/odin), [Scatha-Pro](https://modrinth.com/mod/scatha-pro), [Secret Routes](https://modrinth.com/mod/secret-routes-mod), [SkyblockAddons](https://modrinth.com/mod/skyblockaddons-unofficial), [SkyBlock Enhancements](https://modrinth.com/mod/skyblock-enhancements), [Skyblock Enhanced Storage](https://modrinth.com/mod/skyblock-enhanced-storage), [Skyblock Overhaul](https://modrinth.com/mod/skyblock-overhaul), [Skyblocker](https://modrinth.com/mod/skyblocker-liap), [SkyCubed](https://modrinth.com/mod/skycubed), [SkyHanni](https://modrinth.com/mod/skyhanni), [SkyOcean](https://modrinth.com/mod/skyocean), and [Stella](https://modrinth.com/mod/stella).
+[Aaron’s Mod](https://modrinth.com/mod/aaron-mod), [Bazaar Utils](https://modrinth.com/mod/bazaar-utils), [BtrBz](https://modrinth.com/mod/btrbz), [Catharsis](https://modrinth.com/mod/catharsis), [Custom Scoreboard](https://modrinth.com/mod/skyblock-custom-scoreboard), [Devonian](https://modrinth.com/mod/devonian), [Feesh](https://modrinth.com/mod/feesh), [Firmament](https://modrinth.com/mod/firmament), [Legacy Skyblock](https://modrinth.com/mod/legacyskyblock), [Modern Warp Menu](https://modrinth.com/mod/modern-warp-menu), [Noba](https://modrinth.com/mod/noba), [NoFrills](https://modrinth.com/mod/nofrills), [Odin](https://modrinth.com/mod/odin), [Scatha-Pro](https://modrinth.com/mod/scatha-pro), [Secret Routes](https://modrinth.com/mod/secret-routes-mod), [SkyblockAddons](https://modrinth.com/mod/skyblockaddons-unofficial), [SkyBlock Enhancements](https://modrinth.com/mod/skyblock-enhancements), [Skyblock Enhanced Storage](https://modrinth.com/mod/skyblock-enhanced-storage), [Skyblock Overhaul](https://modrinth.com/mod/skyblock-overhaul), [Skyblocker](https://modrinth.com/mod/skyblocker-liap), [SkyCubed](https://modrinth.com/mod/skycubed), [SkyHanni](https://modrinth.com/mod/skyhanni), [SkyOcean](https://modrinth.com/mod/skyocean), and [Stella](https://modrinth.com/mod/stella).
 
 Want another mod supported? [Open an issue](https://github.com/hxpeerr/skyblock-config-manager/issues/new).
 

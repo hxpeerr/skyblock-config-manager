@@ -648,6 +648,7 @@ event.winter.jyrreTimer.showInactive	bool
 event.winter.newYearCakeReminder	bool
 event.winter.reindrakeWarpHelper	bool
 event.yearOfThePig.linesToDraw	MutableList<ShinyOrbLineType>
+event.yearOfThePig.petWarning	bool
 event.yearOfThePig.shinyOrbTracker.enabled	bool
 event.yearOfThePig.shinyOrbTracker.holdingItems	bool
 event.yearOfTheSeal.beachBallTracker.enabled	bool

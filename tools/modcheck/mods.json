@@ -22,7 +22,8 @@
     "BazaarUtils": {"repo": "https://github.com/mkram17/Bazaar-Utils", "branch": "modern", "kind": "serialentry"},
     "ModernWarpMenu": {"repo": "https://github.com/Yukkuritaku/ModernWarpMenu", "kind": "serialentry"},
     "SecretRoutes": {"repo": "https://github.com/yourboykyle/SecretRoutes", "kind": "serialentry"},
-    "ScathaPro": {"repo": "https://github.com/NamelessJu/Scatha-Pro", "kind": "scathapro"}
+    "ScathaPro": {"repo": "https://github.com/NamelessJu/Scatha-Pro", "kind": "scathapro"},
+    "LegacySkyblock": {"repo": "https://github.com/TomekoYT/LegacySkyblock", "kind": "oneconfig"}
   },
   "discovery": {"min_downloads": 100000, "min_stars": 50, "max_age_days": 180},
   "ignore": {
