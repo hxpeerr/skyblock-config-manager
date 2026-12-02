@@ -375,6 +375,11 @@ partyCommands.transfer	enum
 partyCommands.warp	enum
 partyFinder.buttons	bool
 partyFinder.enabled	bool
+phantomleafSolver.colorCorrect	color
+phantomleafSolver.colorRadius	color
+phantomleafSolver.colorSoundMatch	color
+phantomleafSolver.colorUncertain	color
+phantomleafSolver.correctThreshold	int
 phantomleafSolver.enabled	bool
 pillarAlert.enabled	bool
 platformHighlight.enabled	bool

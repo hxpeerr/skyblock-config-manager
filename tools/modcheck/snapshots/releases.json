@@ -1,10 +1,10 @@
 {
   "AaronsMod": {
-    "modrinth": "3.1.1+26.2"
+    "modrinth": "3.2.0+26.3"
   },
   "BazaarUtils": {
-    "modrinth": "0.6.2-beta.4+mc26.1.2",
-    "curseforge": "0.6.2-beta.4+mc26.2"
+    "modrinth": "0.6.2-beta.5+mc26.3",
+    "curseforge": "0.6.2-beta.5-mc26.3"
   },
   "BtrBz": {
     "modrinth": "0.15.1-alpha+26.2"
@@ -45,7 +45,7 @@
     "modrinth": "0.4.1"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.1-26.3"
+    "modrinth": "0.8.1-beta.3-26.3"
   },
   "ScathaPro": {
     "modrinth": "2.7"

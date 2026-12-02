@@ -75,6 +75,7 @@ dungeons.dungeonMap.mapScaling	float
 dungeons.dungeonMap.roomLabelType	roomlabeltype
 dungeons.dungeonMap.showOutline	bool
 dungeons.dungeonMap.showRoomLabels	bool
+dungeons.dungeonMap.showScoreMap	bool
 dungeons.dungeonMap.showSelfHead	bool
 dungeons.dungeonScore.dungeonCryptsMessage	string
 dungeons.dungeonScore.dungeonCryptsMessageThreshold	integer

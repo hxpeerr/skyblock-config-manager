@@ -458,6 +458,7 @@ Secret Clicked.settings.Box In Boss	bool
 Secret Clicked.settings.Box color	color
 Secret Clicked.settings.Box style	selector
 Secret Clicked.settings.Chime In Boss	bool
+Secret Clicked.settings.Close Chest On Input	bool
 Secret Clicked.settings.Depth check	bool
 Secret Clicked.settings.Item Boxes	bool
 Secret Clicked.settings.Locked Color	color
