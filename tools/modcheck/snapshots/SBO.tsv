@@ -1,6 +1,7 @@
 Burrows.ChainEndColor	color
 Burrows.SpadeGuessOptimizerColor	color
 Burrows.arrowGuess	bool
+Burrows.avoidDeadMobHitbox	bool
 Burrows.chainEndTitleDistance	int
 Burrows.closeBurrowDetection	bool
 Burrows.curveSpadeGuess	bool
@@ -57,6 +58,7 @@ General.hubChunkCache	bool
 General.legionOverlay	bool
 General.phoenixAnnouncer	bool
 General.pickuplogOverlay	bool
+General.toggleEverythingOff	bool
 Keybinds.loadout1	keybind
 Keybinds.loadout10	keybind
 Keybinds.loadout11	keybind
@@ -117,12 +119,15 @@ Trackers.excludeCoinsFromProfit	bool
 Trackers.fourEyedFish	bool
 Trackers.hideLsStats	bool
 Trackers.hideUnobtainedItems	bool
+Trackers.lootPlaytimeInHours	bool
 Trackers.magicFindTracker	bool
 Trackers.resetSessionOnGameRestart	bool
 Trackers.statsTracker	bool
 Trackers.trackerBackgroundOpacity	int
 Warps.badWarpDistance	int
+Warps.chainEndsLast	bool
 Warps.dontWarpIfBurrowClose	bool
+Warps.groupNearbyBurrows	bool
 Warps.ignoreYLevel	bool
 Warps.showTitleWhenWarpAvailable	bool
 Warps.warpDiff	int
