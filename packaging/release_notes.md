@@ -1,7 +1,4 @@
-## 4.1.8
+## 4.1.9
 
-- New supported mod: Legacy Skyblock.
-- New shared feature: Upgradable enchantments, for Firmament and Legacy Skyblock.
-- New shared feature: Hide action bar defense, for Odin and Legacy Skyblock.
-- New shared feature: Hide action bar true defense, for SkyBlockAddons and Legacy Skyblock.
-- Legacy Skyblock is now part of the Middle click fix and Missing enchantments features.
+- New shared feature: Dungeon score map, for Skyblocker and Stella.
+- New shared feature: Close secret chests on key press, for Odin and Devonian.
