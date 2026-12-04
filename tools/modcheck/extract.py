@@ -313,6 +313,8 @@ def skyhanni(root):
                 walk(sub, prefix + field + ".", depth + 1)
             elif opt:
                 is_bool = re.fullmatch(r"(?:Property<)?Boolean>?\??", typ) or (not typ and re.match(r"(?:true|false)\b|Property\.of\((?:true|false)\)", init))
+                if not typ and "@ConfigEditorKeyMapping" in ann:
+                    typ = "InputConstants.Key"
                 rows.append((prefix + field, BOOL if is_bool else (typ or base or "other"), unescape(opt.group(1))))
 
     walk(resolve("SkyHanniConfig", None), "", 0)

@@ -356,6 +356,7 @@ config.dungeonWaypoints$itemOutline	color
 config.dungeonWaypoints$leverFilled	color
 config.dungeonWaypoints$leverOutline	color
 config.dungeonWaypoints$lineWidth	slider
+config.dungeonWaypoints$onlyRareRooms	bool
 config.dungeonWaypoints$princeFilled	color
 config.dungeonWaypoints$princeOutline	color
 config.dungeonWaypoints$redstoneFilled	color

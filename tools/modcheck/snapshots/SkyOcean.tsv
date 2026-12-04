@@ -172,6 +172,7 @@ modifyIndicator	enum
 overlays.craftHelper	obj
 overlays.cropFeverCoinRain	obj
 overlays.mamow	obj
+overlays.sackHud	obj
 prefixGradient	enum
 slayer.enableBlazeHighlight	bool
 slayer.highlightBigBoys	bool
