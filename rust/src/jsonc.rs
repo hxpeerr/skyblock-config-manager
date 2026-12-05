@@ -97,48 +97,24 @@ pub enum Indent {
 }
 
 pub fn detect_indent(text: &str) -> Indent {
-    let body = text.trim();
+    let (clean, _) = strip_comments(text);
+    let body = clean.trim();
     if !body.contains('\n') {
         return Indent::OneLine;
     }
-    let b = body.as_bytes();
-    if !matches!(b.first(), Some(b'{') | Some(b'[')) {
+    if !body.starts_with(['{', '[']) {
         return Indent::Spaces(2);
     }
-    let skip_blanks = |mut i: usize| {
-        while i < b.len() && (b[i] == b' ' || b[i] == b'\t') {
-            i += 1;
-        }
-        i
-    };
-    let after_bracket = skip_blanks(1);
-    let mut starts = vec![after_bracket];
-    if body[after_bracket..].starts_with("/*") {
-        let mut from = after_bracket + 2;
-        while let Some(n) = body[from..].find("*/") {
-            starts.push(from + n + 2);
-            from += n + 1;
-        }
-        starts.remove(0);
-        starts.push(after_bracket);
-    }
-    for s in starts {
-        let mut i = skip_blanks(s);
-        if b.get(i) == Some(&b'\r') {
-            i += 1;
-        }
-        if b.get(i) != Some(&b'\n') {
+    for line in body.lines().skip(1) {
+        let content = line.trim_start_matches([' ', '\t']);
+        if content.trim().is_empty() || content.starts_with(['}', ']']) {
             continue;
         }
-        let ws_start = i + 1;
-        let ws_end = skip_blanks(ws_start);
-        if ws_end == ws_start {
+        let ws = &line[..line.len() - content.len()];
+        if ws.is_empty() {
             continue;
         }
-        if body[ws_end..].chars().next().is_some_and(|c| !c.is_whitespace()) {
-            let ws = &body[ws_start..ws_end];
-            return if ws.contains('\t') { Indent::Tab } else { Indent::Spaces(ws.len()) };
-        }
+        return if ws.contains('\t') { Indent::Tab } else { Indent::Spaces(ws.len()) };
     }
     Indent::Spaces(2)
 }
@@ -233,6 +209,13 @@ mod tests {
         assert_eq!(detect_indent("{ /* x */\n  \"a\": 1\n}"), Indent::Spaces(2));
         assert_eq!(detect_indent("{\n\n  \"a\": 1\n}"), Indent::Spaces(2));
         assert_eq!(detect_indent("{\r\n   \"a\": 1\r\n}"), Indent::Spaces(3));
+        assert_eq!(detect_indent("{ // my settings\n    \"a\": 1\n}"), Indent::Spaces(4));
+        assert_eq!(detect_indent("{\n\n    \"a\": 1\n}"), Indent::Spaces(4));
+        assert_eq!(detect_indent("{ /* one\n two */\n    \"a\": 1\n}"), Indent::Spaces(4));
+        assert_eq!(detect_indent("// header\n{\n\t\"a\": 1\n}"), Indent::Tab);
+        assert_eq!(detect_indent("{\n// note\n    \"a\": \"//x\"\n}"), Indent::Spaces(4));
+        assert_eq!(detect_indent("{\"u\": \"https://x\"} // done\n"), Indent::OneLine);
+        assert_eq!(detect_indent("{\n}"), Indent::Spaces(2));
     }
 
     #[test]
