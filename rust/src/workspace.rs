@@ -453,11 +453,13 @@ impl Workspace {
         for &u in &self.changed {
             by_file.entry(self.settings[u].cf).or_default().push(u);
         }
+        let folder = self.folder.clone().unwrap_or_default();
         for cf in self.dirty_files() {
             let file = &mut self.files[cf];
             let name = file.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let shown = file.path.strip_prefix(&folder).unwrap_or(&file.path).to_string_lossy().replace('\\', "/");
             if let Err(e) = write_one(file, &name, &when) {
-                errors.push(format!("{name}: {e}"));
+                errors.push(format!("{shown}: {e}"));
                 continue;
             }
             for &u in &by_file[&cf] {
@@ -465,7 +467,7 @@ impl Workspace {
                 s.orig = s.value.clone();
                 self.changed.remove(&u);
             }
-            saved.push(name);
+            saved.push(shown);
         }
         (saved, errors)
     }
@@ -580,5 +582,28 @@ mod tests {
         assert!(ws.shared.is_empty());
         assert!(ws.settings.iter().all(|s| s.feature.is_none() && !s.shared));
         assert!(ws.conflicts().2.is_empty());
+    }
+
+    #[test]
+    fn saved_files_are_named_by_their_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("skyhanni")).unwrap();
+        std::fs::create_dir_all(dir.path().join("noba")).unwrap();
+        std::fs::write(dir.path().join("skyhanni/config.json"), r#"{"chat": {"peekChat": 0}}"#).unwrap();
+        std::fs::write(dir.path().join("noba/config.json"), r#"{"misc": {"on": false}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        for u in 0..ws.settings.len() {
+            let flipped = match &ws.settings[u].value {
+                Value::Bool(b) => Value::Bool(!b),
+                _ => serde_json::json!(7),
+            };
+            ws.set_value(u, flipped).unwrap();
+        }
+        let (mut saved, errors) = ws.save();
+        saved.sort();
+        assert!(errors.is_empty(), "{errors:?}");
+        assert_eq!(saved, ["noba/config.json", "skyhanni/config.json"]);
     }
 }

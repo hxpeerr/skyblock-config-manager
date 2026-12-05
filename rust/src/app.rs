@@ -429,7 +429,12 @@ impl App {
         let (saved, errors) = self.ws.save();
         self.changed();
         if !saved.is_empty() {
-            self.note(&format!("Saved {} ({}). Originals are kept as .bak_* files.", plural(saved.len(), "file"), saved.join(", ")));
+            self.log(&format!("Saved {}: {}. Originals are kept as .bak_* files.", plural(saved.len(), "file"), saved.join(", ")));
+            if let [one] = saved.as_slice() {
+                self.say(&format!("Saved {one}. The original is kept as a .bak_* file."));
+            } else {
+                self.say(&format!("Saved {}; see Activity for the list. Originals are kept as .bak_* files.", plural(saved.len(), "file")));
+            }
         }
         if !errors.is_empty() {
             for e in &errors {
@@ -789,12 +794,14 @@ impl App {
 
     fn status_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(&self.status).color(MUTED));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let n = self.ws.changed.len();
                 if n > 0 {
                     ui.label(RichText::new(plural(n, "unsaved change")).color(ACCENT));
                 }
+                ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                    ui.add(egui::Label::new(RichText::new(&self.status).color(MUTED)).truncate());
+                });
             });
         });
     }
@@ -825,6 +832,22 @@ impl App {
         });
         ui.add_space(6.0);
 
+        egui::Panel::bottom("activity")
+            .resizable(true)
+            .default_size(170.0)
+            .size_range(70.0..=520.0)
+            .frame(egui::Frame::new().inner_margin(egui::Margin { top: 12, ..Default::default() }))
+            .show(ui, |ui| {
+                ui.label(RichText::new("Activity").color(MUTED));
+                egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0, LINE)).inner_margin(8.0).show(ui, |ui| {
+                    egui::ScrollArea::vertical().stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
+                        for line in &self.activity {
+                            ui.label(RichText::new(line).monospace().color(MUTED));
+                        }
+                    });
+                });
+            });
+
         let names: Vec<String> = self.ws.set.mods.keys().cloned().chain(self.ws.mods.values().filter(|m| m.auto).map(|m| m.name.clone())).collect();
         let row_h = 26.0;
         let by_mod = &self.counts.0;
@@ -832,7 +855,8 @@ impl App {
             TableBuilder::new(ui)
                 .id_salt("overview")
                 .striped(true)
-                .vscroll(false)
+                .vscroll(true)
+                .min_scrolled_height(80.0)
                 .cell_layout(Layout::left_to_right(Align::Center))
                 .column(Column::exact(175.0))
                 .column(Column::initial(280.0).at_least(120.0).clip(true))
@@ -890,17 +914,6 @@ impl App {
                         }
                     });
                 });
-        });
-
-        ui.add_space(14.0);
-        ui.label(RichText::new("Activity").color(MUTED));
-        egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0, LINE)).inner_margin(8.0).show(ui, |ui| {
-            ui.set_min_size(ui.available_size());
-            egui::ScrollArea::vertical().stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
-                for line in &self.activity {
-                    ui.label(RichText::new(line).monospace().color(MUTED));
-                }
-            });
         });
     }
 
