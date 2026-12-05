@@ -1,4 +1,3 @@
-## 4.1.9
+## 4.1.10
 
-- New shared feature: Dungeon score map, for Skyblocker and Stella.
-- New shared feature: Close secret chests on key press, for Odin and Devonian.
+- Nothing changes in the app or the mod list. This release only updates the tools that watch the supported mods for changes.

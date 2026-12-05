@@ -43,10 +43,12 @@ Alerts.alertOnWormTheFishCaught	bool
 Alerts.alertOnWormholeGone	bool
 Alerts.autoShareNessieDestination	bool
 Alerts.deployableExpiresSoonSeconds	int
+Alerts.ownRareDropAlertTemplates	obj
 Alerts.ownSeaCreatureAlertTemplates	obj
+Alerts.partyRareDropAlertTemplates	obj
 Alerts.partySeaCreatureAlertTemplates	obj
 Alerts.puddleJumperTimerSeconds	int
-Alerts.rareDropAlertShowPriceFor	enum
+Alerts.rareDropAlertDurationTicks	int
 Alerts.seaCreatureAlertDurationTicks	int
 Alerts.seaCreaturesCountThreshold_CrimsonIsle	int
 Alerts.seaCreaturesCountThreshold_CrystalHollows	int

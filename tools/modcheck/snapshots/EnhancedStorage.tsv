@@ -1,6 +1,9 @@
 animatedItemRefreshRate	animateditemrefreshrate
 autoScrollToOpenPage	autoscrollmode
 backgroundType	backgroundtype
+borderlessPages	bool
+buttonPosition	buttonposition
+cacheLiveSlots	bool
 cachePageRendering	bool
 cardSpacing	int
 collapseSectionsWhileDragging	bool
@@ -20,6 +23,7 @@ hidePagesWithoutCopies	bool
 highlightCopies	highlightcopiesmode
 horizontalMargin	int
 innerPadding	int
+instantPageOpen	bool
 inventoryPosition	inventoryposition
 invertScrollDirection	bool
 itemListFavoritesWidth	int
@@ -30,6 +34,7 @@ modWidgetGap	int
 modWidgetSpacing	modwidgetspacing
 navigationPanel	navigationpanelside
 openFirstPageOnExpand	bool
+openPageInCenter	bool
 overlayCentering	overlaycentering
 overlayGuiScale	int
 overlayScrollSpeed	int
@@ -47,6 +52,7 @@ saveCursorPosition	bool
 saveCursorPositionWindow	double
 scrollbarGap	int
 searchBarAutofocus	bool
+searchBarPosition	searchbarposition
 searchHighlightColor	string
 searchHighlightOpacity	int
 searchMode	searchmode
@@ -62,4 +68,5 @@ showThemeButton	bool
 showToolkitButton	bool
 skyHanniChestValuePosition	skyhannichestvalueposition
 slotSize	slotsize
+smoothScrolling	bool
 wasdPageNavigation	bool
