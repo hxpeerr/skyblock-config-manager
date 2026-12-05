@@ -8,8 +8,50 @@ pub fn parse_jsonc(text: &str) -> Result<(Value, bool), String> {
         return Ok((v, false));
     }
     let (clean, found) = strip_comments(text);
-    let clean = strip_trailing_commas(&clean);
+    let clean = strip_trailing_commas(&quote_bare_keys(&clean));
     serde_json::from_str::<Value>(&clean).map(|v| (v, found)).map_err(|e| e.to_string())
+}
+
+fn quote_bare_keys(text: &str) -> String {
+    let b = text.as_bytes();
+    let starts = |c: u8| c.is_ascii_alphabetic() || c == b'_' || c == b'$';
+    let continues = |c: u8| c.is_ascii_alphanumeric() || c == b'_' || c == b'$';
+    let mut out = String::with_capacity(text.len() + 64);
+    let (mut i, mut last, mut prev) = (0, 0, 0u8);
+    while i < b.len() {
+        let c = b[i];
+        if c == b'"' {
+            i += string_len(b, i).unwrap_or(1);
+            prev = b'"';
+            continue;
+        }
+        if starts(c) && matches!(prev, b'{' | b',') {
+            let mut end = i;
+            while end < b.len() && continues(b[end]) {
+                end += 1;
+            }
+            let mut k = end;
+            while k < b.len() && b[k].is_ascii_whitespace() {
+                k += 1;
+            }
+            if b.get(k) == Some(&b':') {
+                out.push_str(&text[last..i]);
+                out.push('"');
+                out.push_str(&text[i..end]);
+                out.push('"');
+                last = end;
+            }
+            prev = b[end - 1];
+            i = end;
+            continue;
+        }
+        if !c.is_ascii_whitespace() {
+            prev = c;
+        }
+        i += 1;
+    }
+    out.push_str(&text[last..]);
+    out
 }
 
 fn string_len(b: &[u8], start: usize) -> Option<usize> {
@@ -199,6 +241,25 @@ mod tests {
         let (v, c) = parse_jsonc("{\"a\": [1,],}").unwrap();
         assert!(!c);
         assert_eq!(v["a"][0], 1);
+    }
+
+    #[test]
+    fn json5_bare_keys() {
+        let text = "{\n\tmodEnabled: true,\n\trouteType: \"ROUTE_FOW\",\n\t$x_1: [1, true, null, false],\n\tdisabledRooms: [],\n\
+                    \tnested: {inner: \"a: b, c: d\", \"q\": 1, deeper : {k: {}}},\n\ttrue: \"key named true\",\n}";
+        let (v, c) = parse_jsonc(text).unwrap();
+        assert!(!c);
+        assert_eq!(v["modEnabled"], true);
+        assert_eq!(v["routeType"], "ROUTE_FOW");
+        assert_eq!(v["$x_1"], serde_json::json!([1, true, null, false]));
+        assert_eq!(v["nested"]["inner"], "a: b, c: d");
+        assert_eq!(v["nested"]["q"], 1);
+        assert!(v["nested"]["deeper"]["k"].is_object());
+        assert_eq!(v["true"], "key named true");
+        let (v, c) = parse_jsonc("{\n  // note {a: 1}\n  s: \"{x: 1}\", /* b: 2 */ t: false\n}").unwrap();
+        assert!(c);
+        assert_eq!(v, serde_json::json!({"s": "{x: 1}", "t": false}));
+        assert!(parse_jsonc("{\n  modEnabled true\n}").is_err());
     }
 
     #[test]
