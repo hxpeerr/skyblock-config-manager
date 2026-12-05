@@ -3240,7 +3240,7 @@ dependencies = [
 
 [[package]]
 name = "skyblock-config-manager"
-version = "4.1.12"
+version = "4.1.13"
 dependencies = [
  "chrono",
  "eframe",
