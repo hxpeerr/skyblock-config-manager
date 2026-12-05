@@ -12,7 +12,7 @@ Runs on Windows, Linux, and macOS, including Apple silicon.
 
 Includes the [desktop app](rust) for managing shared and unique mod settings, a [feature list](features.jsonc) that maps duplicate settings across mods, and [check scripts](tools/modcheck) that watch for added or renamed settings. No in-game mods or extra launcher plugins needed.
 
-[**Download**](#download), [How to use](#how-to-use), [Supported mods](#supported-mods), [Build from source](#build-from-source), [Request a mod](https://github.com/hxpeerr/skyblock-config-manager/issues/new)
+[**Download**](#download), [How to use](#how-to-use), [Supported mods](#supported-mods), [Request a mod](https://github.com/hxpeerr/skyblock-config-manager/issues/new)
 
 ## Status
 
