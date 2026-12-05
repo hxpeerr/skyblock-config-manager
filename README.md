@@ -35,7 +35,7 @@ Get the files for your system from the [latest release](https://github.com/hxpee
 ## How to use
 
 1. Close Minecraft so running mods don’t overwrite your changes.
-2. Open the app. It finds your Minecraft `config` folder on its own; otherwisem, click `Browse…` to pick it.
+2. Open the app. It finds your Minecraft `config` folder on its own; otherwise, click `Browse…` to pick it.
 3. On the **Priorities** tab, pick the mod you want to keep for each area. You can also change any single feature to use a different mod, or turn it **Off in every mod**.
 4. Click **Resolve conflicts**, then **Save changes** (`Ctrl+S` / `Cmd+S`).
 
