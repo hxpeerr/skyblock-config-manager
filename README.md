@@ -49,18 +49,6 @@ Works with 24 Fabric mods for Minecraft 1.21.5 to 26.3:
 
 Want another mod supported? [Open an issue](https://github.com/hxpeerr/skyblock-config-manager/issues/new).
 
-## Build from source
-
-Requires Rust 1.85 or newer. On Linux, install `libx11-dev libxkbcommon-dev libwayland-dev` first.
-
-```bash
-git clone https://github.com/hxpeerr/skyblock-config-manager.git
-cd skyblock-config-manager/rust
-cargo build --release --bin SkyblockConfigManager
-```
-
-Run the tests with `cargo test --no-default-features`.
-
 ## Disclaimer
 
 This tool only reads and edits local config files already on your computer.
