@@ -1,3 +1,5 @@
-## 4.1.10
+## 4.1.11
 
-- Nothing changes in the app or the mod list. This release only updates the tools that watch the supported mods for changes.
+- The mod list on the Overview tab now scrolls, so every mod and the Activity log stay visible in a small window. You can drag the top edge of Activity to resize it.
+- After saving, the message at the bottom no longer runs off the window, and Activity names each saved file with its folder, such as skyhanni/config.json.
+- Saving a config that has a comment or a blank line right after its opening { now keeps the file's own indentation.
