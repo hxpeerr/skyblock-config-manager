@@ -45,7 +45,7 @@
     "modrinth": "0.4.1"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.3-26.3"
+    "modrinth": "0.8.1-beta.4-26.3"
   },
   "ScathaPro": {
     "modrinth": "2.7"
@@ -60,10 +60,10 @@
     "modrinth": "1.10.1.1"
   },
   "SkyHanni": {
-    "modrinth": "9.6.0"
+    "modrinth": "9.7.0"
   },
   "SkyOcean": {
-    "modrinth": "1.18.2",
+    "modrinth": "1.19.0",
     "curseforge": "1.8.1-1.21.5"
   },
   "SkyblockEnhancements": {
