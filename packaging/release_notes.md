@@ -1,3 +1,3 @@
-## 4.1.13
+## 4.1.14
 
-- Secret Routes' settings can be read again. Its newer versions save their config with names that have no quote marks around them (like modEnabled: true), which the app reported as unreadable.
+- No changes to the app or the mod list.

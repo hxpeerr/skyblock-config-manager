@@ -10,6 +10,7 @@ collapseSectionsWhileDragging	bool
 columnGap	int
 copyHighlightColor	string
 copyHighlightOpacity	int
+customOpenSound	string
 customPageTitleStyle	pagetitlestyle
 customSlotSize	slotsize
 enableOverlay	bool
@@ -23,6 +24,7 @@ hidePagesWithoutCopies	bool
 highlightCopies	highlightcopiesmode
 horizontalMargin	int
 innerPadding	int
+instantOpenSound	bool
 instantPageOpen	bool
 inventoryPosition	inventoryposition
 invertScrollDirection	bool
@@ -35,6 +37,8 @@ modWidgetSpacing	modwidgetspacing
 navigationPanel	navigationpanelside
 openFirstPageOnExpand	bool
 openPageInCenter	bool
+openSound	opensound
+openSoundVolume	int
 overlayCentering	overlaycentering
 overlayGuiScale	int
 overlayScrollSpeed	int

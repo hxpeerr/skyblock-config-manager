@@ -47,6 +47,7 @@ General.bobberOverlay	bool
 General.chunkCacheAboveServerOnly	bool
 General.chunkCacheAreas	strings
 General.chunkCacheHubIslandOnly	bool
+General.chunkCachePersistent	bool
 General.chunkCacheRenderHubIslandOnly	bool
 General.chunkCacheWorkEverywhere	bool
 General.disableAchievements	bool
@@ -112,10 +113,9 @@ Rare Mobs.shareRareMobInPublicChat	bool
 Rare Mobs.soundHpAlert	double
 Rare Mobs.sphinxSolver	bool
 Themes.backgroundBlur	bool
-Trackers.afkTimeout	int
 Trackers.assumeAllLS	bool
 Trackers.combineLootLines	bool
-Trackers.excludeCoinsFromProfit	bool
+Trackers.excludeCoaFromProfit	bool
 Trackers.fourEyedFish	bool
 Trackers.hideLsStats	bool
 Trackers.hideUnobtainedItems	bool
