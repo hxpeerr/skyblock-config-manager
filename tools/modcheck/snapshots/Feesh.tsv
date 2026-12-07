@@ -9,6 +9,7 @@ Alerts.alertOnDeployableExpiresSoon	bool
 Alerts.alertOnDeployableTypes	select
 Alerts.alertOnFishingBagDisabled	bool
 Alerts.alertOnFishingFestivalEnded	bool
+Alerts.alertOnFishingWithWrongTool	bool
 Alerts.alertOnGoldenFishSpawn	bool
 Alerts.alertOnHotspotGone	bool
 Alerts.alertOnHotspotSeen	bool
