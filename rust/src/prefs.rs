@@ -10,7 +10,7 @@ const HOME_PREFS: &str = ".skyblock_config_manager.json";
 const PORTABLE_CACHE: &str = "skyblock_config_manager.features.jsonc";
 const HOME_CACHE: &str = ".skyblock_config_manager.features.jsonc";
 pub const USER_FEATURES: &str = "features.jsonc";
-const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Misc")];
+const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Visuals")];
 
 pub fn exe_dir() -> Option<PathBuf> {
     std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf))

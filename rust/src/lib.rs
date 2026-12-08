@@ -1,5 +1,6 @@
 pub mod features;
 pub mod fsutil;
+pub mod instance;
 pub mod jars;
 pub mod jsonc;
 pub mod prefs;

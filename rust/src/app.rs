@@ -10,6 +10,7 @@ use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
 use scm::features::{self, FeatureSet, Source};
+use scm::instance;
 use scm::prefs;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
 use scm::text::{fmt, plural};
@@ -166,6 +167,7 @@ enum Then {
     Load(String),
     Quit,
     Save,
+    SaveWhileRunning,
     Restart(PathBuf),
 }
 
@@ -327,6 +329,7 @@ impl App {
         }
         self.edit = None;
         let folder = self.ws.folder.clone().unwrap_or_default();
+        self.follow_instance_version(&folder);
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         self.remember();
@@ -404,10 +407,25 @@ impl App {
     }
 
     fn save(&mut self) {
-        let files = self.ws.dirty_files();
-        if files.is_empty() {
+        if self.ws.dirty_files().is_empty() {
             return self.say("Nothing to save.");
         }
+        if self.ws.folder.as_deref().is_some_and(instance::game_running) {
+            self.dialog = Some(Dialog::Confirm {
+                title: "Minecraft is running".into(),
+                text: "Minecraft is running from this folder. Mods save their settings again when the game closes,                        which can undo these changes.
+
+Close the game first, then save. Save anyway?"
+                    .into(),
+                then: Then::SaveWhileRunning,
+            });
+            return;
+        }
+        self.save_checked();
+    }
+
+    fn save_checked(&mut self) {
+        let files = self.ws.dirty_files();
         let folder = self.ws.folder.clone().unwrap_or_default();
         let risky: Vec<String> = files
             .iter()
@@ -446,6 +464,17 @@ impl App {
                 self.log(&format!("Could not save {e}"));
             }
             self.dialog = Some(Dialog::Error { title: "Some files weren't saved".into(), text: errors.join("\n") });
+        }
+    }
+
+    fn follow_instance_version(&mut self, folder: &Path) {
+        let Some((version, source)) = instance::game_version(folder) else { return };
+        if !self.ws.set.game_versions.contains(&version) {
+            self.log(&format!("This instance runs Minecraft {version} (from {source}), which the mod list doesn't cover yet.                                Setting names and mod update checks still use {}.", self.ws.game_version));
+        } else if version != self.ws.game_version {
+            self.prefs.insert("game_version".into(), Value::String(version.clone()));
+            self.ws.set_game_version(&version);
+            self.log(&format!("This instance runs Minecraft {version} (from {source}), so setting names and mod update checks now use it."));
         }
     }
 
@@ -938,32 +967,34 @@ impl App {
     fn priorities(&mut self, ui: &mut egui::Ui) {
         let (_, by_area, by_feature) = &self.counts;
         egui::Panel::left("areas").resizable(false).exact_size(190.0).frame(egui::Frame::new().fill(PANEL).inner_margin(4.0)).show(ui, |ui| {
-            for a in &self.ws.set.areas {
-                let live = self.ws.choices.contains_key(a);
-                let n = by_area.get(a).copied().unwrap_or(0);
-                let selected = *a == self.area;
-                let (count, color) = if n > 0 { (n.to_string(), BAD) } else if live { ("✔".to_string(), GOOD) } else { (String::new(), DIM) };
-                let resp = ui.horizontal(|ui| {
-                    ui.set_min_height(30.0);
-                    let name_color = if selected { ACCENT } else if live { FG } else { DIM };
-                    ui.add_space(8.0);
-                    ui.label(RichText::new(a).color(name_color));
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            egui::ScrollArea::vertical().id_salt("areas-scroll").auto_shrink([false, false]).show(ui, |ui| {
+                for a in &self.ws.set.areas {
+                    let live = self.ws.choices.contains_key(a);
+                    let n = by_area.get(a).copied().unwrap_or(0);
+                    let selected = *a == self.area;
+                    let (count, color) = if n > 0 { (n.to_string(), BAD) } else if live { ("✔".to_string(), GOOD) } else { (String::new(), DIM) };
+                    let resp = ui.horizontal(|ui| {
+                        ui.set_min_height(30.0);
+                        let name_color = if selected { ACCENT } else if live { FG } else { DIM };
                         ui.add_space(8.0);
-                        ui.label(RichText::new(count).color(color));
+                        ui.label(RichText::new(a).color(name_color));
+                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                            ui.add_space(8.0);
+                            ui.label(RichText::new(count).color(color));
+                        });
                     });
-                });
-                let rect = resp.response.rect;
-                let click = ui.interact(rect, Id::unique(("area", a)), Sense::click());
-                if selected {
-                    ui.painter().rect_filled(rect, CornerRadius::same(3), SELECT.gamma_multiply(0.6));
-                } else if click.hovered() {
-                    ui.painter().rect_filled(rect, CornerRadius::same(3), HOVER.gamma_multiply(0.3));
+                    let rect = resp.response.rect;
+                    let click = ui.interact(rect, Id::unique(("area", a)), Sense::click());
+                    if selected {
+                        ui.painter().rect_filled(rect, CornerRadius::same(3), SELECT.gamma_multiply(0.6));
+                    } else if click.hovered() {
+                        ui.painter().rect_filled(rect, CornerRadius::same(3), HOVER.gamma_multiply(0.3));
+                    }
+                    if click.clicked() {
+                        self.actions.push(Action::Area(a.clone()));
+                    }
                 }
-                if click.clicked() {
-                    self.actions.push(Action::Area(a.clone()));
-                }
-            }
+            });
         });
 
         egui::CentralPanel::default_margins().frame(egui::Frame::new().inner_margin(egui::Margin { left: 22, ..Default::default() })).show(ui, |ui| {
@@ -1289,6 +1320,7 @@ impl App {
                 match then {
                     Then::Load(folder) => self.load_now(&folder),
                     Then::Save => self.save_now(),
+                    Then::SaveWhileRunning => self.save_checked(),
                     Then::Restart(target) => self.restart_now(&target),
                     Then::Quit => {
                         self.allow_close = true;
