@@ -2,12 +2,19 @@
   "AaronsMod": {
     "modrinth": "3.2.0+26.3"
   },
+  "Athen": {
+    "modrinth": "0.4.4"
+  },
   "BazaarUtils": {
     "modrinth": "0.6.2-beta.5+mc26.3",
     "curseforge": "0.6.2-beta.5-mc26.3"
   },
   "BtrBz": {
     "modrinth": "0.15.1-alpha+26.2"
+  },
+  "CaribouStonks": {
+    "modrinth": "1.3.1+26.3",
+    "github": "v1.3.1"
   },
   "Catharsis": {
     "modrinth": "1.0.0-beta.23"
@@ -37,12 +44,20 @@
   "NoFrills": {
     "modrinth": "0.4.17"
   },
+  "NoammAddons": {
+    "modrinth": "1.3.6",
+    "github": "1.3.6"
+  },
   "Noba": {
     "modrinth": "1.4.0+26.3",
     "github": "1.4.0"
   },
   "Odin": {
     "modrinth": "0.4.1"
+  },
+  "RFU": {
+    "modrinth": "1.21.1+26.1",
+    "github": "v1.21.1"
   },
   "SBO": {
     "modrinth": "0.8.1-beta.4-26.3"

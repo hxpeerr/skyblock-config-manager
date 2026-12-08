@@ -1,0 +1,172 @@
+Backend Settings.decisionMade	bool
+Backend Settings.loadScConfigFromBackend	bool
+Backend Settings.shareDyeData	bool
+Daily Streaks.autoHideCompletedHud	bool
+Daily Streaks.completionVolume	int
+Daily Streaks.dailyStreakHudEnabled	bool
+Daily Streaks.showLoginNotification	bool
+Developer.backEndEnvironment	string
+Developer.bypassHypixelCheck	bool
+Developer.isInSkyblock	bool
+Developer.suppressTextureSignatureLogs	bool
+Developer.webSocketEnvironment	string
+Drops.displayedRareDrops	enums
+Drops.dyeDrops	draggable
+Drops.lootshareMessage	bool
+Drops.rareDrop	obj
+Drops.rareDropMessageFormat	string
+Drops.rareDropPartyChat	bool
+Drops.rareDrops	draggable
+Drops.rareDropsDisplayDataOrder	draggable
+Drops.rareDropsDisplayDyes	bool
+Drops.rareDropsOnlyWhenFishing	bool
+General Fishing.bobbinTimeBonuses	enums
+General Fishing.customBinds	obj
+General Fishing.customWaterColor	color
+General Fishing.customWaterDarkColor	color
+General Fishing.customWaterDisableFog	bool
+General Fishing.customWaterHighlightColor	color
+General Fishing.customWaterLiquid	enum
+General Fishing.customWaterMidtoneColor	color
+General Fishing.deployable	obj
+General Fishing.deployableExpiredPartyMessage	bool
+General Fishing.deployableTimerDisplay	enums
+General Fishing.disableOnRareSC	bool
+General Fishing.doubleHookMessages	strings
+General Fishing.failCast	obj
+General Fishing.fishTrackingItems	enums
+General Fishing.fishTrackingOnlyWhenFishing	bool
+General Fishing.fishingTime	int
+General Fishing.lavaTextureOpacity	float
+General Fishing.missingRodPiece	obj
+General Fishing.muteAnnoyingSounds	bool
+General Fishing.muteNonRfuSounds	bool
+General Fishing.noBait	obj
+General Fishing.noFishingArmor	obj
+General Fishing.noMobyDuck	obj
+General Fishing.pauseSessionOnWindowReached	bool
+General Fishing.randomDoubleHookMessages	bool
+General Fishing.rodTimerCustom	obj
+General Fishing.rodTimerReadyText	string
+General Fishing.rodTimerSound	bool
+General Fishing.rodTimerStyle	enum
+General Fishing.showActualBaitCount	bool
+General Fishing.waterTextureOpacity	float
+Hot Spots.autoShareHotspot	bool
+Hot Spots.autoShareHotspotChat	enum
+Hot Spots.hideHotspotTextWhenInside	bool
+Hot Spots.hotspotBorderOpacity	int
+Hot Spots.hotspotExpired	obj
+Hot Spots.hotspotPointerPriority	draggable
+Hot Spots.noTikiMask	obj
+Hot Spots.outsideHotspot	obj
+Ink Fishing.fishTrackingOnlyWhenFishing	bool
+Ink Fishing.goalInk	int
+Ink Fishing.inkTrackingItems	enums
+Ink Fishing.noChumBucket	obj
+Ink Fishing.noRain	obj
+Ink Fishing.rain	obj
+Jerry Fishing.reindrake	obj
+Lava Fishing.customLavaColor	color
+Lava Fishing.customLavaDarkColor	color
+Lava Fishing.customLavaDisableFog	bool
+Lava Fishing.customLavaHideFire	bool
+Lava Fishing.customLavaHighlightColor	color
+Lava Fishing.customLavaLiquid	enum
+Lava Fishing.customLavaMidtoneColor	color
+Lava Fishing.highlightItemsToSell	bool
+Lava Fishing.jawbusDeath	obj
+Lava Fishing.jawbusInvulnerabilityTimer	bool
+Lava Fishing.jawbus_hard_mode	bool
+Lava Fishing.lavaTextureOpacity	float
+Lava Fishing.plhlegblastGlow	bool
+Lava Fishing.showCrimsonIsleWorldBorder	bool
+Lava Fishing.vanquisherPartyMessageFishing	string
+Lava Fishing.vanquisherPartyMessageNoFishing	string
+Lava Fishing.waterTextureOpacity	float
+Lotus Atoll.frogcoinBlessingDisplay	bool
+Lotus Atoll.lilypadSizeDisplay	bool
+Other.achievementTrackerDisplay	bool
+Other.achievementVolume	int
+Other.autoAcceptPlayers	bool
+Other.autoLoadResourcePacks	bool
+Other.autoUpdateEmojis	bool
+Other.bestiaryDisplay	bool
+Other.deleteOldResourcePacks	bool
+Other.dyeDisplay	bool
+Other.emojiReleaseUrl	string
+Other.fixFailedCasts	bool
+Other.fullInventory	obj
+Other.globallyVisiblePlayerEquipment	enums
+Other.hiddenMessageTypes	enums
+Other.hideNearbyPlayersOnlyWhenFishing	bool
+Other.hideNearbyPlayersRadius	int
+Other.littlefoot	obj
+Other.lobbyTracking	bool
+Other.outdatedCake	bool
+Other.partyFinderAlert	bool
+Other.partyFinderGuiScale	enum
+Other.partyInviteMsgs	bool
+Other.partyRequeueAlert	bool
+Other.patchElementaMemoryLeaks	bool
+Other.patchElementaTextBleed	bool
+Other.patchSkyOceanTextWidth	bool
+Other.petDisplay	bool
+Other.petLevelUp	obj
+Other.removeNetherFog	bool
+Other.renderChatCoords	bool
+Other.requiredChars	int
+Other.returnCompletesEmoji	bool
+Other.saveResourcePacks	bool
+Other.seasonalEffects	bool
+Other.showActualArrowCount	bool
+Other.tooltipGuiScale	enum
+Other.tpsDisplay	bool
+Other.visiblePlayerEquipment	enums
+Other.walkthroughAcknowledged	bool
+Other.zoomEtherwarp	bool
+Party.partyCommandListMode	enum
+Party.partyCommandPrefix	string
+Party.spamCooldown	float
+Party.toggleAllInviteCommand	bool
+Party.toggleCoordsCommand	bool
+Party.toggleDropCommand	bool
+Party.toggleHelpCommand	bool
+Party.togglePbCommand	bool
+Party.toggleScCommand	bool
+Party.toggleSchCommand	bool
+Party.toggleSinceCommand	bool
+Party.toggleStreakCommand	bool
+Party.toggleToggleWarpCommand	bool
+Party.toggleTransferCommand	bool
+Party.toggleXphCommand	bool
+Party.warpOnMutedMessage	bool
+Sea Creatures.bobbinTimeDeathMessage	bool
+Sea Creatures.catchMessageTemplate	string
+Sea Creatures.coloredShurikenBar	bool
+Sea Creatures.dhText	string
+Sea Creatures.doubleHookCatchMessageTemplate	string
+Sea Creatures.filledLsRange	bool
+Sea Creatures.killTimePersonalBest	bool
+Sea Creatures.lootshareRange	bool
+Sea Creatures.rareCocoonPartyMessage	string
+Sea Creatures.rareMessageOutsideParty	string
+Sea Creatures.rarePartyMessage	string
+Sea Creatures.rareSc	obj
+Sea Creatures.rareScDisplayDataOrder	draggable
+Sea Creatures.rareScGlow	bool
+Sea Creatures.rareScOnlyWhenFishing	bool
+Sea Creatures.timeToKill	bool
+Trophy Fishing.customTrophyFishMessage	string
+Trophy Fishing.customTrophyFrogMessage	string
+Trophy Fishing.customTrophyPityCount	string
+Trophy Fishing.displayRecentTrophies	bool
+Trophy Fishing.displayedTrophyFishes	enums
+Trophy Fishing.displayedTrophyFrogs	enums
+Trophy Fishing.showDiamondPity	bool
+Trophy Fishing.showGoldPity	bool
+Trophy Fishing.slugfishTimer	bool
+Trophy Fishing.sulphurSkitterMode	enum
+Trophy Fishing.trophySackShowBreakdown	bool
+Trophy Fishing.trophySackShowEmpty	bool
+rfuConfigVersion	int

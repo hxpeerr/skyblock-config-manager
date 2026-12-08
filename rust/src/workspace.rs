@@ -9,7 +9,7 @@ use crate::features::FeatureSet;
 use crate::fsutil::{atomic_write, copy_with_times, find_files, read_text, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
-use crate::text::{fmt, is_debug, make_label};
+use crate::text::{fmt, is_debug, is_layout, make_label};
 use crate::value::{leaves, node_mut, same, Seg};
 use crate::versions::{switch_names, State};
 use crate::{MAX_FILE_BYTES, OFF};
@@ -40,6 +40,7 @@ pub struct Setting {
     pub rec: Option<Value>,
     pub order: (usize, usize, usize, usize),
     pub locked: bool,
+    pub layout: bool,
 }
 
 impl Setting {
@@ -144,10 +145,30 @@ impl Workspace {
     pub fn new(set: Arc<FeatureSet>, priority: HashMap<String, String>, overrides: HashMap<String, String>,
                game_version: &str) -> Workspace {
         let features = features_of(&set);
-        Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
-                    settings: Vec::new(), index: HashMap::new(), changed: BTreeSet::new(), priority, overrides, features,
-                    choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(), unique: Vec::new(),
-                    ruled: Vec::new() }
+        let mut ws = Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
+                                 settings: Vec::new(), index: HashMap::new(), changed: BTreeSet::new(), priority, overrides,
+                                 features, choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(),
+                                 unique: Vec::new(), ruled: Vec::new() };
+        ws.move_overrides();
+        ws
+    }
+
+    fn move_overrides(&mut self) {
+        let keys: HashSet<&str> = self.features.iter().map(|f| f.key.as_str()).collect();
+        let mut stale: Vec<String> = self.overrides.keys().filter(|k| !keys.contains(k.as_str())).cloned().collect();
+        stale.sort();
+        for old in stale {
+            let moved = self
+                .features
+                .iter()
+                .filter(|f| old.strip_suffix(f.name.as_str()).is_some_and(|area| area.len() > 1 && area.ends_with('/')))
+                .max_by_key(|f| f.name.len());
+            if let Some(f) = moved.filter(|f| !self.overrides.contains_key(&f.key)) {
+                let key = f.key.clone();
+                let mod_name = self.overrides.remove(&old).expect("listed above");
+                self.overrides.insert(key, mod_name);
+            }
+        }
     }
 
     pub fn load(&mut self, folder: &Path) -> Result<(), String> {
@@ -198,6 +219,7 @@ impl Workspace {
     pub fn set_feature_set(&mut self, set: Arc<FeatureSet>) {
         self.features = features_of(&set);
         self.set = set;
+        self.move_overrides();
         if self.folder.is_some() {
             self.resolve_features();
             self.recompute();
@@ -304,14 +326,20 @@ impl Workspace {
             }
         }
         self.choices = self.set.areas.iter().filter_map(|a| choices.remove(a).map(|p| (a.clone(), p))).collect();
-        self.owner = self
-            .choices
-            .iter()
-            .map(|(area, pool)| {
-                let want = self.priority.get(area).filter(|w| pool.contains(w));
-                (area.clone(), want.cloned().unwrap_or_else(|| pool[0].clone()))
-            })
-            .collect();
+        let split: HashMap<&str, &str> = self.set.split_from.iter().map(|(new, old)| (new.as_str(), old.as_str())).collect();
+        let mut owner: HashMap<String, String> = HashMap::new();
+        for later in [false, true] {
+            for (area, pool) in self.choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
+                let want = self
+                    .priority
+                    .get(area)
+                    .or_else(|| split.get(area.as_str()).and_then(|old| owner.get(*old)))
+                    .filter(|w| pool.contains(w))
+                    .cloned();
+                owner.insert(area.clone(), want.unwrap_or_else(|| pool[0].clone()));
+            }
+        }
+        self.owner = owner;
 
         let (mut ruled, mut seen) = (Vec::new(), HashSet::new());
         for f in &mut self.features {
@@ -363,7 +391,7 @@ impl Workspace {
         let mut shared: Vec<usize> = ruled.iter().copied().filter(|&u| self.settings[u].shared).collect();
         shared.sort_by_key(|&u| self.settings[u].order);
         self.shared = shared;
-        self.unique = self.settings.iter().filter(|s| !s.shared).map(|s| s.uid).collect();
+        self.unique = self.settings.iter().filter(|s| !s.shared && !s.layout).map(|s| s.uid).collect();
         self.ruled = ruled;
     }
 
@@ -547,7 +575,7 @@ impl Building {
                 self.settings.push(Setting {
                     uid, mod_name: name.into(), cf, path: real, key: key.clone(), label, value: value.clone(),
                     orig: value.clone(), hay, shared: false, domain: String::new(), feature: None, rec: None,
-                    order: (0, 0, 0, 0), locked: is_debug(&shown),
+                    order: (0, 0, 0, 0), locked: is_debug(&shown), layout: is_layout(&shown, value),
                 });
                 info.settings.push(uid);
                 self.index.entry((name.to_string(), key)).or_insert(uid);
@@ -582,6 +610,50 @@ mod tests {
         assert!(ws.shared.is_empty());
         assert!(ws.settings.iter().all(|s| s.feature.is_none() && !s.shared));
         assert!(ws.conflicts().2.is_empty());
+    }
+
+    #[test]
+    fn overrides_follow_features_into_split_areas() {
+        let set = Arc::new(FeatureSet::builtin());
+        let overrides = HashMap::from([("Misc/Copy chat".to_string(), "Firmament".to_string()),
+                                       ("Dungeons/Wither door / key highlight".to_string(), OFF.to_string()),
+                                       ("GUI/HUD/TPS display".to_string(), "Odin".to_string()),
+                                       ("Misc/Hide fog".to_string(), "Noba".to_string()),
+                                       ("Visuals/Hide fog".to_string(), "Skyblocker".to_string()),
+                                       ("Misc/Gone feature".to_string(), "Odin".to_string())]);
+        let ws = Workspace::new(Arc::clone(&set), HashMap::new(), overrides, &set.default_game_version);
+        assert_eq!(ws.overrides["Chat/Copy chat"], "Firmament");
+        assert_eq!(ws.overrides["Dungeons/Wither door / key highlight"], OFF);
+        assert_eq!(ws.overrides["GUI/HUD/TPS display"], "Odin");
+        assert_eq!(ws.overrides["Visuals/Hide fog"], "Skyblocker");
+        assert_eq!(ws.overrides["Misc/Hide fog"], "Noba");
+        assert_eq!(ws.overrides["Misc/Gone feature"], "Odin");
+        assert!(!ws.overrides.contains_key("Misc/Copy chat"));
+        assert_eq!(ws.overrides.len(), 6);
+    }
+
+    #[test]
+    fn split_areas_follow_their_old_area_until_picked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"),
+                       r#"[{"name": "Highlight", "enabled": true}, {"name": "Secret Clicked", "enabled": true}]"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("skyhanni")).unwrap();
+        std::fs::write(dir.path().join("skyhanni/config.json"),
+                       r#"{"dungeon": {"secretChime": {"enabled": true}, "objectHighlighter": {"starred": {"highlight": true}}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert_eq!(ws.choices["Secrets"][0], "SkyHanni");
+        assert_eq!(ws.owner["Dungeons"], "Odin");
+        assert_eq!(ws.owner["Secrets"], "Odin");
+        ws.set_priority("Dungeons", "SkyHanni");
+        assert_eq!(ws.owner["Secrets"], "SkyHanni");
+        ws.set_priority("Secrets", "Odin");
+        ws.set_priority("Dungeons", "Odin");
+        assert_eq!(ws.owner["Secrets"], "Odin");
+        ws.set_priority("Dungeons", "SkyHanni");
+        assert_eq!(ws.owner["Secrets"], "Odin");
     }
 
     #[test]

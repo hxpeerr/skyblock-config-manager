@@ -23,7 +23,11 @@
     "ModernWarpMenu": {"repo": "https://github.com/Yukkuritaku/ModernWarpMenu", "kind": "serialentry"},
     "SecretRoutes": {"repo": "https://github.com/yourboykyle/SecretRoutes", "kind": "serialentry"},
     "ScathaPro": {"repo": "https://github.com/NamelessJu/Scatha-Pro", "kind": "scathapro"},
-    "LegacySkyblock": {"repo": "https://github.com/TomekoYT/LegacySkyblock", "kind": "oneconfig"}
+    "LegacySkyblock": {"repo": "https://github.com/TomekoYT/LegacySkyblock", "kind": "oneconfig"},
+    "CaribouStonks": {"repo": "https://github.com/Siroz555/CaribouStonks", "kind": "serialentry"},
+    "Athen": {"repo": "https://github.com/skies-starred/Athen", "kind": "athen"},
+    "NoammAddons": {"repo": "https://github.com/Noamm9/NoammAddons", "kind": "noamm"},
+    "RFU": {"repo": "https://github.com/Ricciow/RiccioFishingUtils-Modern", "kind": "dsl"}
   },
   "discovery": {"min_downloads": 100000, "min_stars": 50, "max_age_days": 180},
   "ignore": {

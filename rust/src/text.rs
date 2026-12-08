@@ -105,6 +105,24 @@ pub fn is_debug(segments: &[String]) -> bool {
     segments.iter().any(|s| is_debug_segment(s))
 }
 
+const PLACE_WORDS: &[&str] = &["position", "positions", "pos"];
+const LAYOUT_WORDS: &[&str] = &["scale", "scaling", "anchor", "align", "alignment", "coords"];
+
+pub fn is_layout(segments: &[String], value: &Value) -> bool {
+    let Some((leaf, parents)) = segments.split_last() else { return false };
+    let lower = |s: &str| split_words(s).iter().map(|w| w.to_lowercase()).collect::<Vec<_>>();
+    let leaf_words = lower(leaf);
+    let has = |list: &[&str]| leaf_words.iter().any(|w| list.contains(&w.as_str()));
+    let placed = parents.iter().any(|p| lower(p).iter().any(|w| PLACE_WORDS.contains(&w.as_str())));
+    match value {
+        _ if matches!(norm(leaf).as_str(), "x" | "y" | "gridprecision") => true,
+        Value::Bool(_) => placed && has(&["center", "scale"]),
+        _ if has(LAYOUT_WORDS) => true,
+        Value::String(_) => placed && has(PLACE_WORDS),
+        _ => placed && leaf.eq_ignore_ascii_case("z"),
+    }
+}
+
 pub fn fmt(value: &Value, limit: usize) -> String {
     let text = match value {
         Value::Null => return "—".into(),
@@ -150,6 +168,30 @@ mod tests {
         for s in ["hideGuiInDebugMenu", "debugHud", "extraDebugInfo", "developer-capes", "Dev Size", "device", "mode"] {
             assert!(!is_debug_segment(s), "{s}");
         }
+    }
+
+    #[test]
+    fn layout_rule() {
+        let layout = |path: &[&str], v: Value| is_layout(&path.iter().map(|x| x.to_string()).collect::<Vec<_>>(), &v);
+        assert!(layout(&["gui", "titlePosition", "x"], serde_json::json!(485)));
+        assert!(layout(&["fishing", "bobberTimer", "pos", "centerX"], Value::Bool(false)));
+        assert!(layout(&["mining", "corpseTracker", "position", "ignoreCustomScale"], Value::Bool(false)));
+        assert!(layout(&["Kuudra Info", "settings", "Health Display", "scale"], serde_json::json!(1.0)));
+        assert!(layout(&["dungeons", "dungeonMap", "mapScaling"], serde_json::json!(1.0)));
+        assert!(layout(&["features", "HEALTH_BAR", "guiScale"], serde_json::json!(4.5)));
+        assert!(layout(&["features", "HEALTH_BAR", "anchorPoint"], serde_json::json!("BOTTOM_MIDDLE")));
+        assert!(layout(&["features", "HEALTH_BAR", "coords"], serde_json::json!([0.1, 0.2])));
+        assert!(layout(&["inventory", "itemPickupLog", "alignment"], serde_json::json!("TOP")));
+        assert!(layout(&["uiAndVisuals", "bars", "barPositions", "healthBarPosition"], serde_json::json!("LAYER1")));
+        assert!(layout(&["uiAndVisuals", "itemPosition", "z"], serde_json::json!(0)));
+        assert!(layout(&["fpsElement", "gridPrecision"], serde_json::json!(5)));
+        assert!(!layout(&["uiAndVisuals", "itemPosition", "cancelEquipAnimation"], Value::Bool(false)));
+        assert!(!layout(&["inventory", "helper", "harp", "guiScale"], Value::Bool(true)));
+        assert!(!layout(&["Arrows Device", "settings", "Marked Position"], serde_json::json!("#55FFFF7F")));
+        assert!(!layout(&["saveCursorPositionFilterMode"], serde_json::json!("ALL")));
+        assert!(!layout(&["hoppityEventStats", "530", "finalLeaderboardPosition", "position"], serde_json::json!(-1)));
+        assert!(!layout(&["Arrow Align", "enabled"], Value::Bool(true)));
+        assert!(!layout(&["dungeons", "devices", "solveArrowAlign"], Value::Bool(true)));
     }
 
     #[test]
