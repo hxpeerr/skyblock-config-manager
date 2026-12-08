@@ -1,6 +1,6 @@
 [package]
 name = "skyblock-config-manager"
-version = "4.1.16"
+version = "4.1.17"
 edition = "2024"
 rust-version = "1.85"
 description = "Keeps each Hypixel SkyBlock feature switched on in only one of your Fabric mods."
@@ -27,6 +27,7 @@ regex = "1.13.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order", "arbitrary_precision"] }
 sha1 = "0.11.0"
+sysinfo = { version = "0.36.1", default-features = false, features = ["system"] }
 tempfile = "3.27.0"
 ureq = { version = "3.5.2", features = ["platform-verifier"] }
 zip = { version = "9.7.0", default-features = false, features = ["deflate"] }

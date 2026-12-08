@@ -1,8 +1,9 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use indexmap::IndexMap;
+use regex::Regex;
 use serde_json::Value;
 
 use crate::features::FeatureSet;
@@ -501,6 +502,30 @@ impl Workspace {
     }
 }
 
+pub const KEEP_BACKUPS: usize = 5;
+
+static BACKUP_STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{8}_\d{6})(?:_(\d+))?$").unwrap());
+
+fn prune_backups(path: &Path, name: &str) {
+    let Some(dir) = path.parent() else { return };
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    let prefix = format!("{name}.bak_");
+    let mut backups: Vec<((String, u64), PathBuf)> = entries
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|e| {
+            let file = e.file_name().to_string_lossy().into_owned();
+            let c = BACKUP_STAMP.captures(file.strip_prefix(&prefix)?)?;
+            let n = c.get(2).map_or(0, |m| m.as_str().parse().unwrap_or(u64::MAX));
+            Some(((c[1].to_string(), n), e.path()))
+        })
+        .collect();
+    backups.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, old) in backups.into_iter().skip(KEEP_BACKUPS) {
+        let _ = std::fs::remove_file(old);
+    }
+}
+
 fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String> {
     if let Some(st) = file.stamp {
         if stamp(&file.path).map_err(|e| e.to_string())? != st {
@@ -516,6 +541,7 @@ fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String
         }
         copy_with_times(&file.path, &bak).map_err(|e| e.to_string())?;
         file.backup = Some(bak);
+        prune_backups(&file.path, name);
     }
     let text = to_json_text(&file.raw, &file.indent) + "\n";
     atomic_write(&file.path, &text).map_err(|e| e.to_string())?;
@@ -654,6 +680,43 @@ mod tests {
         assert_eq!(ws.owner["Secrets"], "Odin");
         ws.set_priority("Dungeons", "SkyHanni");
         assert_eq!(ws.owner["Secrets"], "Odin");
+    }
+
+    #[test]
+    fn saving_keeps_only_the_newest_backups() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::create_dir_all(d.join("skyhanni")).unwrap();
+        std::fs::write(d.join("skyhanni/config.json"), r#"{"chat": {"peekChat": 0}}"#).unwrap();
+        let old = ["20250101_000000", "20250102_000000", "20250103_000000", "20250104_000000", "20250105_000000",
+                   "20250105_000000_1", "20250105_000000_2", "20250105_000000_10"];
+        for stamp in old {
+            std::fs::write(d.join(format!("skyhanni/config.json.bak_{stamp}")), "{}").unwrap();
+        }
+        for other in ["config.json.bak_mine", "other.json.bak_20240101_000000", "config.json.bak_20240101_000000.txt"] {
+            std::fs::write(d.join("skyhanni").join(other), "{}").unwrap();
+        }
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(d).unwrap();
+        let u = ws.settings.iter().position(|s| s.key == "chat.peekChat").unwrap();
+        ws.set_value(u, serde_json::json!(3)).unwrap();
+        let (_, errors) = ws.save();
+        assert!(errors.is_empty(), "{errors:?}");
+        let mut left: Vec<String> = std::fs::read_dir(d.join("skyhanni")).unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n != "config.json")
+            .collect();
+        left.sort();
+        let newest = ws.files[0].backup.as_ref().unwrap().file_name().unwrap().to_string_lossy().into_owned();
+        let mut want: Vec<String> = ["config.json.bak_20250105_000000_10", "config.json.bak_20250105_000000_2",
+                                     "config.json.bak_20250105_000000_1", "config.json.bak_20250105_000000"]
+            .iter().map(|s| s.to_string())
+            .chain([newest, "config.json.bak_mine".into(), "other.json.bak_20240101_000000".into(),
+                    "config.json.bak_20240101_000000.txt".into()])
+            .collect();
+        want.sort();
+        assert_eq!(left, want);
     }
 
     #[test]
