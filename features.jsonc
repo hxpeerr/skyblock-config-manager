@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 8,
+  "revision": 9,
   "game_versions": ["26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -27,52 +27,56 @@
     "ModernWarpMenu": {"files": ["modernwarpmenu.json"], "id": "modernwarpmenu", "slug": "modern-warp-menu"},
     "SecretRoutes": {"files": ["SecretRoutes/xyz.yourboykyle.secretroutes.config.json"], "id": "secretroutesmod", "slug": "secret-routes-mod"},
     "ScathaPro": {"files": ["scathapro/configV2.json"], "id": "scathapro", "slug": "scatha-pro"},
-    "LegacySkyblock": {"files": ["legacyskyblock.json"], "id": "legacyskyblock", "slug": "legacyskyblock"}
+    "LegacySkyblock": {"files": ["legacyskyblock.json"], "id": "legacyskyblock", "slug": "legacyskyblock"},
+    "CaribouStonks": {"files": ["cariboustonks.json"], "id": "cariboustonks", "slug": "cariboustonks"},
+    "Athen": {"files": ["athen/config/Config.json"], "id": "athen", "slug": "athen"},
+    "NoammAddons": {"files": ["NoammAddons/config.json"], "id": "noammaddons", "slug": "noammaddons"},
+    "RFU": {"files": ["rfu/settings.jsonc"], "id": "rfu", "slug": "rfu"}
   },
-  "areas": ["Dungeons", "Kuudra", "Slayers", "Farming", "Mining", "Foraging", "Hunting", "Fishing", "Events", "Rift", "GUI/HUD", "Inventory", "Tooltips", "Auction House", "Bazaar", "Misc"],
+  "areas": ["Dungeons", "Floor 7", "Secrets", "Kuudra", "Slayers", "Farming", "Mining", "Foraging", "Hunting", "Fishing", "Events", "Rift", "GUI/HUD", "Inventory", "Tooltips", "Auction House", "Bazaar", "Chat", "Visuals", "Controls", "Misc"],
+  "split_areas": {"Floor 7": "Dungeons", "Secrets": "Dungeons", "Chat": "Misc", "Visuals": "Misc", "Controls": "Misc"},
   "features": [
     {"area": "Dungeons", "name": "Dungeon map", "mods": {
       "Odin": "Dungeon Map.enabled",
       "Skyblocker": "dungeons.dungeonMap.enableMap",
       "SkyBlockAddons": "*DUNGEONS_MAP_DISPLAY.value",
       "Devonian": "config.dungeonMap",
-      "Stella": "*mapEnabled"
+      "Stella": "*mapEnabled",
+      "NoammAddons": "config.Dungeon Map.enabled"
     }},
     {"area": "Dungeons", "name": "Dungeon score map", "mods": {
       "Skyblocker": "dungeons.dungeonMap.showScoreMap",
       "Stella": "*scoreMapEnabled"
     }},
-    {"area": "Dungeons", "name": "Terminal solvers", "mods": {
-      "Odin": "Terminal Solver.enabled",
-      "NoFrills": "terminalSolvers.enabled",
-      "Skyblocker": ["dungeons.terminals.solveColor", "dungeons.terminals.solveOrder", "dungeons.terminals.solveStartsWith", "dungeons.terminals.solveSameColor"],
-      "Devonian": "config.terminalSolvers"
-    }},
     {"area": "Dungeons", "name": "Puzzle solvers", "mods": {
       "Odin": "Puzzle Solvers.enabled",
       "Skyblocker": ["dungeons.puzzleSolvers.solveTicTacToe", "dungeons.puzzleSolvers.solveThreeWeirdos", "dungeons.puzzleSolvers.creeperSolver", "dungeons.puzzleSolvers.blazeSolver", "dungeons.puzzleSolvers.solveBoulder", "dungeons.puzzleSolvers.solveIceFill", "dungeons.puzzleSolvers.solveSilverfish", "dungeons.puzzleSolvers.solveTrivia", "dungeons.puzzleSolvers.solveTeleportMaze", "dungeons.puzzleSolvers.waterboardOneFlow"],
-      "Devonian": ["config.blazeSolver", "config.boulderSolver", "config.creeperBeamsSolver", "config.iceFillSolver", "config.icePathSolver", "config.teleportMazeSolver", "config.threeWeirdosSolver", "config.ticTacToeSolver", "config.triviaSolver", "config.waterBoardSolver"]
+      "Devonian": ["config.blazeSolver", "config.boulderSolver", "config.creeperBeamsSolver", "config.iceFillSolver", "config.icePathSolver", "config.teleportMazeSolver", "config.threeWeirdosSolver", "config.ticTacToeSolver", "config.triviaSolver", "config.waterBoardSolver"],
+      "NoammAddons": "config.Puzzle Solvers.enabled"
     }},
     {"area": "Dungeons", "name": "Starred mob highlight", "mods": {
       "Odin": "Highlight.enabled",
       "Skyblocker": "dungeons.starredMobGlow",
       "NoFrills": "starredMobHighlight.enabled",
       "SkyHanni": "dungeon.objectHighlighter.starred.highlight",
-      "Devonian": "config.boxStarMob"
+      "Devonian": "config.boxStarMob",
+      "NoammAddons": "config.Star Mob ESP.enabled"
     }},
     {"area": "Dungeons", "name": "Livid solver", "mods": {
       "Odin": "Livid Solver.enabled",
       "Skyblocker": "dungeons.livid.enableLividColorGlow",
       "NoFrills": "lividSolver.enabled",
       "SkyHanni": "dungeon.lividFinder.enabled",
-      "Devonian": "config.lividSolver"
+      "Devonian": "config.lividSolver",
+      "NoammAddons": "config.Livid Solver.enabled"
     }},
     {"area": "Dungeons", "name": "Spirit leap menu", "mods": {
       "Odin": "Leap Menu.enabled",
       "Skyblocker": "dungeons.leapOverlay.enableLeapOverlay",
       "NoFrills": "leapOverlay.enabled",
       "SkyHanni": "dungeon.spiritLeapOverlay.enabled",
-      "Devonian": "config.customLeapGui"
+      "Devonian": "config.customLeapGui",
+      "NoammAddons": "config.Leap Menu.configSettings.Leap Menu"
     }},
     {"area": "Dungeons", "name": "Croesus chest helper", "mods": {
       "Odin": "Croesus.enabled",
@@ -85,40 +89,23 @@
       "Odin": "Blood Camp.enabled",
       "Skyblocker": "dungeons.bloodCampHelper",
       "SkyHanni": "dungeon.bloodCampTimer",
-      "Devonian": "config.campHelper"
+      "Devonian": "config.campHelper",
+      "NoammAddons": "config.Blood Camp.configSettings.Blood Camp Helper"
     }},
     {"area": "Dungeons", "name": "Wither door / key highlight", "mods": {
       "Odin": "Door Highlight.enabled",
       "Skyblocker": ["dungeons.doorHighlight.enableDoorHighlight", "dungeons.highlightDoorKeys"],
       "NoFrills": "witherKeyHighlight.enabled",
       "Devonian": "config.boxDoors",
-      "Stella": "*boxWitherDoors"
-    }},
-    {"area": "Dungeons", "name": "Secret chime", "mods": {
-      "NoFrills": "secretChime.enabled",
-      "SkyHanni": "dungeon.secretChime.enabled",
-      "Odin": "Secret Clicked.enabled",
-      "Devonian": "config.secretsSound"
-    }},
-    {"area": "Dungeons", "name": "Close secret chests on key press", "mods": {
-      "Odin": "Secret Clicked.settings.Close Chest On Input",
-      "Devonian": "config.closeChestOnKey"
-    }},
-    {"area": "Dungeons", "name": "Wither dragon timers", "mods": {
-      "Odin": "Wither Dragons.enabled",
-      "NoFrills": "witherDragons.enabled",
-      "AaronsMod": ["skyblock.m7.dragonSpawnTimers", "skyblock.m7.dragonSpawnNotifications"],
-      "Devonian": ["config.dragonSpawnTimer", "config.dragonSpawnAlert"]
+      "Stella": "*boxWitherDoors",
+      "NoammAddons": "config.Door Keys.enabled"
     }},
     {"area": "Dungeons", "name": "Terracotta timer", "mods": {
       "Odin": "Terracotta Timer.enabled",
       "NoFrills": "terracottaTimer.enabled",
-      "Devonian": "config.terracottaTimer"
-    }},
-    {"area": "Dungeons", "name": "Melody message", "mods": {
-      "Odin": "Melody Message.enabled",
-      "NoFrills": "melodyMessage.enabled",
-      "Devonian": "config.melodyMessage"
+      "Devonian": "config.terracottaTimer",
+      "CaribouStonks": "instance.theCatacombs.bossSadanTerracottaTimers",
+      "NoammAddons": "config.Terracotta Timer.enabled"
     }},
     {"area": "Dungeons", "name": "Mimic message", "mods": {
       "Odin": "Mimic.enabled",
@@ -133,20 +120,16 @@
     {"area": "Dungeons", "name": "Auto requeue", "mods": {
       "Odin": "Dungeon Queue.enabled",
       "NoFrills": "autoRequeue.enabled",
-      "Devonian": "config.autoRequeueDungeons"
+      "Devonian": "config.autoRequeueDungeons",
+      "NoammAddons": "config.Auto Requeue.enabled"
     }},
     {"area": "Dungeons", "name": "Dungeon chest value", "mods": {
       "NoFrills": "dungeonChestValue.enabled",
       "Skyblocker": "dungeons.dungeonChestProfit.enableProfitCalculator",
       "SkyHanni": "combat.instanceChestProfit.enabled",
       "SkyBlockAddons": "*DUNGEON_PROFIT_OVERLAY.value",
-      "Devonian": "config.chestProfit"
-    }},
-    {"area": "Dungeons", "name": "Device solvers", "mods": {
-      "NoFrills": "deviceSolvers.enabled",
-      "Odin": ["Simon Says.enabled", "Arrows Device.enabled", "Arrow Align.enabled"],
-      "Skyblocker": ["dungeons.devices.solveSimonSays", "dungeons.devices.solveLightsOn", "dungeons.devices.solveArrowAlign", "dungeons.devices.solveTargetPractice"],
-      "Devonian": ["config.arrowAlignSolver", "config.sharpShooterSolver", "config.simonSaysSolver"]
+      "Devonian": "config.chestProfit",
+      "NoammAddons": "config.Chest Profit.enabled"
     }},
     {"area": "Dungeons", "name": "Duplicate class alert", "mods": {
       "NoFrills": "dupeClassAlert.enabled",
@@ -156,34 +139,15 @@
       "NoFrills": "leapMessage.enabled",
       "Odin": "Leap Menu.settings.Leap Announce",
       "Skyblocker": "dungeons.leapOverlay.enableLeapMessage",
-      "Stella": "*leapAnnounce"
-    }},
-    {"area": "Dungeons", "name": "King relic helper", "mods": {
-      "NoFrills": "relicHighlight.enabled",
-      "Odin": "King Relic.enabled"
-    }},
-    {"area": "Dungeons", "name": "Terminal waypoints", "mods": {
-      "Odin": "Terminals Status.enabled",
-      "Skyblocker": ["dungeons.terminalHud.enableTerminalHud", "dungeons.goldor.enableGoldorWaypoints"],
-      "SkyHanni": "dungeon.terminalWaypoints",
-      "Devonian": "config.terminalDisplay",
-      "Stella": "*termNumbers"
+      "Stella": "*leapAnnounce",
+      "NoammAddons": "config.Leap Menu.configSettings.Announce Leap"
     }},
     {"area": "Dungeons", "name": "Party finder player stats", "mods": {
       "Odin": "Better Party Finder.enabled",
       "AaronsMod": "skyblock.dungeons.dungeonFinderPlayerStats",
-      "Devonian": "config.partyFinderStats"
-    }},
-    {"area": "Dungeons", "name": "Dragon health display", "mods": {
-      "AaronsMod": "skyblock.m7.dragonHealthDisplay",
-      "NoFrills": "witherDragons.health",
-      "Odin": "Wither Dragons.settings.Dragon Health",
-      "Devonian": "config.dragonHealth"
-    }},
-    {"area": "Dungeons", "name": "Dragon statue boxes", "mods": {
-      "AaronsMod": "skyblock.m7.dragonBoundingBoxes",
-      "Odin": "Wither Dragons.settings.Dragon Boxes",
-      "Devonian": "config.dragonBoxes"
+      "Devonian": "config.partyFinderStats",
+      "Athen": "data.partyFinderJoinStats",
+      "NoammAddons": "config.Party Finder.configSettings.Join Stats"
     }},
     {"area": "Dungeons", "name": "Teammate nametags", "mods": {
       "NoFrills": "classNametags.enabled",
@@ -211,7 +175,8 @@
       "Skyblocker": "dungeons.dungeonScore.enableScoreHUD",
       "NoFrills": "scoreCalculator.enabled",
       "Odin": "Map Info.enabled",
-      "Devonian": "config.dungeonScoreDisplay"
+      "Devonian": "config.dungeonScoreDisplay",
+      "NoammAddons": "config.Score Calculator.enabled"
     }},
     {"area": "Dungeons", "name": "270 and 300 score alerts", "mods": {
       "Skyblocker": ["dungeons.dungeonScore.enableDungeonScore270Message", "dungeons.dungeonScore.enableDungeonScore270Title", "dungeons.dungeonScore.enableDungeonScore300Message", "dungeons.dungeonScore.enableDungeonScore300Title"],
@@ -219,20 +184,6 @@
       "Odin": "Map Info.settings.300 Score Alert",
       "Devonian": "config.scoreAlert",
       "Stella": "*scoreAlerts"
-    }},
-    {"area": "Dungeons", "name": "Player secrets tracker", "mods": {
-      "Skyblocker": "dungeons.playerSecretsTracker",
-      "Odin": "Secrets Counter.enabled",
-      "Devonian": "config.TeamSecretsStats"
-    }},
-    {"area": "Dungeons", "name": "Secret waypoints", "mods": {
-      "Skyblocker": "dungeons.secretWaypoints.enableSecretWaypoints",
-      "Stella": "*secretWaypoints",
-      "Devonian": "config.dungeonWaypoints"
-    }},
-    {"area": "Dungeons", "name": "Secret routes", "mods": {
-      "Stella": "*secretRoutes",
-      "SecretRoutes": "modEnabled"
     }},
     {"area": "Dungeons", "name": "Room name display", "mods": {
       "Devonian": "config.currentRoomName",
@@ -244,13 +195,92 @@
     }},
     {"area": "Dungeons", "name": "Dungeon splits", "mods": {
       "Odin": "Splits.enabled",
-      "Devonian": ["config.runSplits", "config.bossSplits"]
+      "Devonian": ["config.runSplits", "config.bossSplits"],
+      "NoammAddons": "config.Run Splits.enabled"
     }},
     {"area": "Dungeons", "name": "Crypt reminder", "mods": {
       "Skyblocker": "dungeons.dungeonScore.enableDungeonCryptsMessage",
       "Stella": "*cryptReminder"
     }},
-    {"area": "Dungeons", "name": "Secret bat highlight", "mods": {
+    {"area": "Floor 7", "name": "Terminal solvers", "mods": {
+      "Odin": "Terminal Solver.enabled",
+      "NoFrills": "terminalSolvers.enabled",
+      "Skyblocker": ["dungeons.terminals.solveColor", "dungeons.terminals.solveOrder", "dungeons.terminals.solveStartsWith", "dungeons.terminals.solveSameColor"],
+      "Devonian": "config.terminalSolvers",
+      "Athen": "data.terminalSolvers",
+      "NoammAddons": "config.Terminal Solver.enabled"
+    }},
+    {"area": "Floor 7", "name": "Wither dragon timers", "mods": {
+      "Odin": "Wither Dragons.enabled",
+      "NoFrills": "witherDragons.enabled",
+      "AaronsMod": ["skyblock.m7.dragonSpawnTimers", "skyblock.m7.dragonSpawnNotifications"],
+      "Devonian": ["config.dragonSpawnTimer", "config.dragonSpawnAlert"],
+      "CaribouStonks": "instance.theCatacombs.witherKing.showSpawnTime",
+      "NoammAddons": "config.Wither Dragons.configSettings.Dragon Timer "
+    }},
+    {"area": "Floor 7", "name": "Melody message", "mods": {
+      "Odin": "Melody Message.enabled",
+      "NoFrills": "melodyMessage.enabled",
+      "Devonian": "config.melodyMessage"
+    }},
+    {"area": "Floor 7", "name": "Device solvers", "mods": {
+      "NoFrills": "deviceSolvers.enabled",
+      "Odin": ["Simon Says.enabled", "Arrows Device.enabled", "Arrow Align.enabled"],
+      "Skyblocker": ["dungeons.devices.solveSimonSays", "dungeons.devices.solveLightsOn", "dungeons.devices.solveArrowAlign", "dungeons.devices.solveTargetPractice"],
+      "Devonian": ["config.arrowAlignSolver", "config.sharpShooterSolver", "config.simonSaysSolver"],
+      "NoammAddons": ["config.Arrow Align.enabled", "config.Simon Says.enabled"]
+    }},
+    {"area": "Floor 7", "name": "King relic helper", "mods": {
+      "NoFrills": "relicHighlight.enabled",
+      "Odin": "King Relic.enabled",
+      "NoammAddons": "config.M7 Relics.enabled"
+    }},
+    {"area": "Floor 7", "name": "Terminal waypoints", "mods": {
+      "Odin": "Terminals Status.enabled",
+      "Skyblocker": ["dungeons.terminalHud.enableTerminalHud", "dungeons.goldor.enableGoldorWaypoints"],
+      "SkyHanni": "dungeon.terminalWaypoints",
+      "Devonian": "config.terminalDisplay",
+      "Stella": "*termNumbers",
+      "Athen": "data.terminalWaypoints"
+    }},
+    {"area": "Floor 7", "name": "Dragon health display", "mods": {
+      "AaronsMod": "skyblock.m7.dragonHealthDisplay",
+      "NoFrills": "witherDragons.health",
+      "Odin": "Wither Dragons.settings.Dragon Health",
+      "Devonian": "config.dragonHealth",
+      "NoammAddons": "config.Wither Dragons.configSettings.Dragon Health"
+    }},
+    {"area": "Floor 7", "name": "Dragon statue boxes", "mods": {
+      "AaronsMod": "skyblock.m7.dragonBoundingBoxes",
+      "Odin": "Wither Dragons.settings.Dragon Boxes",
+      "Devonian": "config.dragonBoxes"
+    }},
+    {"area": "Secrets", "name": "Secret chime", "mods": {
+      "NoFrills": "secretChime.enabled",
+      "SkyHanni": "dungeon.secretChime.enabled",
+      "Odin": "Secret Clicked.enabled",
+      "Devonian": "config.secretsSound",
+      "NoammAddons": "config.Secrets.configSettings.Secret Sound"
+    }},
+    {"area": "Secrets", "name": "Close secret chests on key press", "mods": {
+      "Odin": "Secret Clicked.settings.Close Chest On Input",
+      "Devonian": "config.closeChestOnKey"
+    }},
+    {"area": "Secrets", "name": "Player secrets tracker", "mods": {
+      "Skyblocker": "dungeons.playerSecretsTracker",
+      "Odin": "Secrets Counter.enabled",
+      "Devonian": "config.TeamSecretsStats"
+    }},
+    {"area": "Secrets", "name": "Secret waypoints", "mods": {
+      "Skyblocker": "dungeons.secretWaypoints.enableSecretWaypoints",
+      "Stella": "*secretWaypoints",
+      "Devonian": "config.dungeonWaypoints"
+    }},
+    {"area": "Secrets", "name": "Secret routes", "mods": {
+      "Stella": "*secretRoutes",
+      "SecretRoutes": "modEnabled"
+    }},
+    {"area": "Secrets", "name": "Secret bat highlight", "mods": {
       "NoFrills": "secretBatHighlight.enabled",
       "Devonian": "config.highlightBat"
     }},
@@ -258,7 +288,8 @@
       "Odin": "Supply Helper.enabled",
       "Skyblocker": "crimsonIsle.kuudra.supplyWaypoints",
       "NoFrills": "supplyHighlight.enabled",
-      "Devonian": "config.cratesWaypoints"
+      "Devonian": "config.cratesWaypoints",
+      "Athen": "data.supplyWaypoints"
     }},
     {"area": "Kuudra", "name": "Pearl waypoints", "mods": {
       "Odin": "Pearl Waypoints.enabled",
@@ -272,11 +303,13 @@
     {"area": "Kuudra", "name": "Kuudra highlight", "mods": {
       "Odin": "Kuudra Info.enabled",
       "Skyblocker": "crimsonIsle.kuudra.kuudraGlow",
-      "NoFrills": "kuudraHitbox.enabled"
+      "NoFrills": "kuudraHitbox.enabled",
+      "Athen": "data.kuudraInfo.highlight"
     }},
     {"area": "Kuudra", "name": "Fresh tools timer", "mods": {
       "Odin": "Fresh Tools.enabled",
-      "NoFrills": "freshTimer.enabled"
+      "NoFrills": "freshTimer.enabled",
+      "Athen": "data.freshTools"
     }},
     {"area": "Kuudra", "name": "Fuel / drop-off waypoints", "mods": {
       "Skyblocker": "crimsonIsle.kuudra.fuelWaypoints",
@@ -302,21 +335,27 @@
     {"area": "Slayers", "name": "Boss spawn alert", "mods": {
       "Skyblocker": "slayers.bossSpawnAlert",
       "NoFrills": "spawnAlert.enabled",
-      "Noba": "slayers.alerts.bossSpawn"
+      "Noba": "slayers.alerts.bossSpawn",
+      "CaribouStonks": "slayer.bossSpawnAlert"
     }},
     {"area": "Slayers", "name": "Miniboss spawn alert", "mods": {
       "Skyblocker": "slayers.miniBossSpawnAlert",
       "NoFrills": "slayerMinibossAlert.enabled",
-      "Noba": "slayers.alerts.minibossSpawn"
+      "Noba": "slayers.alerts.minibossSpawn",
+      "CaribouStonks": "slayer.minibossSpawnAlert",
+      "Athen": "data.minibossAlert"
     }},
     {"area": "Slayers", "name": "Boss highlight", "mods": {
       "NoFrills": "bossHighlight.enabled",
-      "SkyOcean": "*slayer.highlightOwnBoss"
+      "SkyOcean": "*slayer.highlightOwnBoss",
+      "CaribouStonks": "slayer.highlightBoss",
+      "Athen": "data.slayerHighlights"
     }},
     {"area": "Slayers", "name": "Miniboss highlight", "mods": {
       "NoFrills": "slayerMinibossHighlight.enabled",
       "SkyOcean": "*slayer.highlightMini",
-      "SkyHanni": "slayer.slayerMinibossHighlight"
+      "SkyHanni": "slayer.slayerMinibossHighlight",
+      "CaribouStonks": "slayer.highlightMiniboss"
     }},
     {"area": "Slayers", "name": "Voidgloom beacon", "mods": {
       "Skyblocker": "slayers.endermanSlayer.highlightBeacons",
@@ -332,7 +371,8 @@
     {"area": "Slayers", "name": "Blaze attunement", "mods": {
       "Skyblocker": "slayers.blazeSlayer.attunementHighlights",
       "SkyOcean": "*slayer.enableBlazeHighlight",
-      "Noba": "slayers.inferno.highlightHellionShield"
+      "Noba": "slayers.inferno.highlightHellionShield",
+      "Athen": "data.attunementDisplay"
     }},
     {"area": "Slayers", "name": "Riftstalker steak alert", "mods": {
       "Skyblocker": "slayers.vampireSlayer.enableSteakStakeIndicator",
@@ -342,7 +382,8 @@
       "Skyblocker": "slayers.slainTime",
       "NoFrills": "killTimer.enabled",
       "Noba": ["slayers.killTime.enabled", "slayers.bossKillTime"],
-      "Devonian": "config.bossSlainTime"
+      "Devonian": "config.bossSlainTime",
+      "Athen": "data.slayerTimers"
     }},
     {"area": "Slayers", "name": "Fire pillar display", "mods": {
       "NoFrills": "pillarAlert.enabled",
@@ -381,7 +422,8 @@
     {"area": "Farming", "name": "Pest finder", "mods": {
       "SkyHanni": ["garden.pests.pestFinder.showDisplay", "garden.pests.pestFinder.showPlotInWorld"],
       "Skyblocker": {"1.21.5-1.21.8": "farming.garden.pestHighlighter", "other": "farming.pestHighlighter.enabled"},
-      "SkyOcean": "*garden.deskPestHighlight"
+      "SkyOcean": "*garden.deskPestHighlight",
+      "CaribouStonks": "farming.garden.pestsLocator"
     }},
     {"area": "Farming", "name": "Visitor helper", "mods": {
       "SkyHanni": "garden.visitors.shoppingList.enabled",
@@ -433,7 +475,8 @@
       "Skyblocker": "mining.glacite.enableCorpseFinder",
       "NoFrills": "corpseHighlight.enabled",
       "SkyOcean": "*mineshaft.corpseWaypoint",
-      "Noba": "mining.glaciteMineshaft.corpseLocator"
+      "Noba": "mining.glaciteMineshaft.corpseLocator",
+      "CaribouStonks": "mining.mineshaft.corpseFinder"
     }},
     {"area": "Mining", "name": "Corpse profit tracker", "mods": {
       "SkyHanni": "mining.glaciteMineshaft.corpseTracker.enabled",
@@ -511,7 +554,8 @@
     }},
     {"area": "Foraging", "name": "Mute phantoms", "mods": {
       "SkyHanni": "foraging.mutePhantoms",
-      "SkyOcean": "*galatea.muteThePhantoms"
+      "SkyOcean": "*galatea.muteThePhantoms",
+      "CaribouStonks": "vanilla.sound.mutePhantom"
     }},
     {"area": "Foraging", "name": "Mute fusion machine", "mods": {
       "Noba": "galatea.muteFusionMachine",
@@ -524,7 +568,8 @@
     {"area": "Foraging", "name": "Hide tree break blocks", "mods": {
       "Noba": "galatea.hideFloatingBlocks",
       "SkyHanni": "foraging.trees.cleanView.hideTreeBlocks",
-      "NoFrills": "noRender.treeBits"
+      "NoFrills": "noRender.treeBits",
+      "CaribouStonks": "foraging.hideTreeBreakAnimation"
     }},
     {"area": "Foraging", "name": "Mute tree breaking", "mods": {
       "Noba": "galatea.muteTreeChopping",
@@ -532,7 +577,8 @@
     }},
     {"area": "Hunting", "name": "Shard tracker", "mods": {
       "SkyHanni": "hunting.shardTracker.enabled",
-      "NoFrills": "shardTracker.enabled"
+      "NoFrills": "shardTracker.enabled",
+      "CaribouStonks": "hunting.trackingShards.hud.enabled"
     }},
     {"area": "Hunting", "name": "Lasso alert", "mods": {
       "SkyHanni": "hunting.lassoDisplay",
@@ -547,7 +593,8 @@
     {"area": "Hunting", "name": "Trevor the Trapper helper", "mods": {
       "SkyBlockAddons": "*TREVOR_THE_TRAPPER_FEATURES.value",
       "SkyHanni": "misc.trevorTheTrapper.solver",
-      "Skyblocker": "otherLocations.barn.enablePeltAnimalHighlighter"
+      "Skyblocker": "otherLocations.barn.enablePeltAnimalHighlighter",
+      "NoammAddons": "config.Trevor Helper.enabled"
     }},
     {"area": "Hunting", "name": "Hideon highlight", "mods": {
       "Noba": "hunting.mobHighlight.hideon",
@@ -557,7 +604,8 @@
       "SkyHanni": "fishing.bobberTimer.enabled",
       "SkyOcean": "*fishing.bobberTime",
       "SBO": "*bobberOverlay",
-      "Noba": "fishing.bobberTimer.enabled"
+      "Noba": "fishing.bobberTimer.enabled",
+      "CaribouStonks": "fishing.bobberTimerDisplay"
     }},
     {"area": "Fishing", "name": "Hide other players' bobbers", "mods": {
       "Skyblocker": "helpers.fishing.hideOtherPlayersRods",
@@ -568,7 +616,8 @@
     {"area": "Fishing", "name": "Lava replacement", "mods": {
       "SkyHanni": "fishing.lavaReplacement.enabled",
       "SkyOcean": "*fishing.lavaReplacement",
-      "Feesh": "*replaceLavaWithWater"
+      "Feesh": "*replaceLavaWithWater",
+      "NoammAddons": "config.Lava To Water.enabled"
     }},
     {"area": "Fishing", "name": "Fishing hook display", "mods": {
       "SkyHanni": "fishing.fishingHookDisplay.enabled",
@@ -581,11 +630,13 @@
       "Noba": "fishing.seaCreatureAlert.enabled",
       "SkyHanni": "fishing.rareCatches.alertOwnCatches",
       "SkyBlockAddons": "*LEGENDARY_SEA_CREATURE_WARNING.value",
-      "Feesh": "*alertOnRareSeaCreatures"
+      "Feesh": "*alertOnRareSeaCreatures",
+      "CaribouStonks": "fishing.rareSeaCreatureWarning"
     }},
     {"area": "Fishing", "name": "Hotspot radar guesser", "mods": {
       "NoFrills": "radarSolver.enabled",
-      "SkyHanni": "fishing.guessHotspotRadar"
+      "SkyHanni": "fishing.guessHotspotRadar",
+      "CaribouStonks": "fishing.hotspotRadarGuess"
     }},
     {"area": "Fishing", "name": "Trophy fish counter", "mods": {
       "SkyHanni": "fishing.trophyFishing.chatMessages.enabled",
@@ -600,7 +651,8 @@
     {"area": "Fishing", "name": "Rare sea creature party message", "mods": {
       "Noba": "fishing.announceSeaCreatures.enabled",
       "SkyHanni": "fishing.rareCatches.announceRareInParty",
-      "Feesh": "*shareRareSeaCreatures"
+      "Feesh": "*shareRareSeaCreatures",
+      "CaribouStonks": "fishing.rareSeaCreaturePartyAnnouncer"
     }},
     {"area": "Fishing", "name": "Thunder spark highlight", "mods": {
       "Noba": "fishing.highlightThunderSparks.enabled",
@@ -665,7 +717,8 @@
       "SkyHanni": "event.hoppityEggs.waypoints.enabled",
       "Skyblocker": "helpers.chocolateFactory.enableEggFinder",
       "NoFrills": "hoppitySolver.enabled",
-      "Noba": "events.hoppity.eggGuess"
+      "Noba": "events.hoppity.eggGuess",
+      "CaribouStonks": "events.hoppityHunt.eggFinderGuess"
     }},
     {"area": "Events", "name": "Chocolate factory helper", "mods": {
       "SkyHanni": "inventory.chocolateFactory.enabled",
@@ -690,7 +743,8 @@
     }},
     {"area": "Rift", "name": "Ubik cube reminder", "mods": {
       "Noba": "rift.splitStealAlert",
-      "SkyHanni": "rift.area.mountaintop.ubikReminder"
+      "SkyHanni": "rift.area.mountaintop.ubikReminder",
+      "CaribouStonks": "general.reminders.ubikCube"
     }},
     {"area": "Rift", "name": "Blobbercyst highlight", "mods": {
       "Skyblocker": "otherLocations.rift.blobbercystGlow",
@@ -708,7 +762,9 @@
     {"area": "GUI/HUD", "name": "TPS display", "mods": {
       "SkyHanni": "gui.tpsDisplay",
       "AaronsMod": "uiAndVisuals.tpsHud.enableTpsHud",
-      "Devonian": "config.tpsDisplay"
+      "Devonian": "config.tpsDisplay",
+      "CaribouStonks": "uiAndVisuals.tpsHud.enabled",
+      "RFU": "Other.tpsDisplay"
     }},
     {"area": "GUI/HUD", "name": "Health / mana bars", "mods": {
       "Skyblocker": "uiAndVisuals.bars.enableBars",
@@ -746,19 +802,23 @@
     {"area": "GUI/HUD", "name": "FPS display", "mods": {
       "Firmament": "hud.fps-count",
       "AaronsMod": "uiAndVisuals.fpsHud.enableFpsHud",
-      "Devonian": "config.fpsDisplay"
+      "Devonian": "config.fpsDisplay",
+      "CaribouStonks": "uiAndVisuals.fpsHud.enabled"
     }},
     {"area": "GUI/HUD", "name": "Ping display", "mods": {
       "Firmament": "hud.ping-count",
       "AaronsMod": "uiAndVisuals.pingHud.enablePingHud",
-      "Devonian": "config.pingDisplay"
+      "Devonian": "config.pingDisplay",
+      "CaribouStonks": "uiAndVisuals.pingHud.enabled"
     }},
     {"area": "GUI/HUD", "name": "Pet info display", "mods": {
       "Firmament": "pets.pet-overlay",
       "SkyBlockAddons": "*PET_DISPLAY.value",
       "SkyHanni": "misc.pets.display.general.enabled",
       "Devonian": "config.petDisplay",
-      "Stella": "*petDisplay"
+      "Stella": "*petDisplay",
+      "NoammAddons": "config.Pet Display.configSettings.Pet Display",
+      "RFU": "Other.petDisplay"
     }},
     {"area": "GUI/HUD", "name": "Hide fire overlay", "mods": {
       "AaronsMod": "uiAndVisuals.overlays.hideFireOverlay",
@@ -785,7 +845,8 @@
       "SkyBlockAddons": "*DEPLOYABLE_STATUS_DISPLAY.value",
       "SkyHanni": "combat.deployable.enabled",
       "Devonian": "config.deployables",
-      "Feesh": "*deployablesTimerOverlay"
+      "Feesh": "*deployablesTimerOverlay",
+      "CaribouStonks": "uiAndVisuals.deployables.enabled"
     }},
     {"area": "GUI/HUD", "name": "Legion display", "mods": {
       "SBO": "*legionOverlay",
@@ -818,7 +879,8 @@
     }},
     {"area": "GUI/HUD", "name": "Spring boots display", "mods": {
       "Odin": "Spring Boots.enabled",
-      "Devonian": "config.springBootsProgress"
+      "Devonian": "config.springBootsProgress",
+      "NoammAddons": "config.Spring Boots.enabled"
     }},
     {"area": "Inventory", "name": "Inventory buttons", "mods": {
       "Firmament": null,
@@ -833,7 +895,8 @@
       "AaronsMod": "refinements.input.dontResetCursorPosition",
       "SkyBlockAddons": "*DONT_RESET_CURSOR_INVENTORY.value",
       "Devonian": "config.noCursorReset",
-      "SkyblockEnhancements": "saveCursorPosition"
+      "SkyblockEnhancements": "saveCursorPosition",
+      "CaribouStonks": "vanilla.stopCursorResetPosition"
     }},
     {"area": "Inventory", "name": "Anvil helper", "mods": {
       "SkyHanni": "inventory.anvilCombineHelper",
@@ -856,7 +919,10 @@
       "Skyblocker": "general.itemInfoDisplay.itemRarityBackgrounds",
       "Firmament": "item-rarity-cosmetics.background",
       "Noba": "inventory.itemRarityHighlight.enabled",
-      "Devonian": "config.itemRarityBackground"
+      "Devonian": "config.itemRarityBackground",
+      "CaribouStonks": "uiAndVisuals.itemRarityBackground.enabled",
+      "Athen": "data.itemRarityBackground",
+      "NoammAddons": "config.Item Rarity.enabled"
     }},
     {"area": "Inventory", "name": "Accessories helper", "mods": {
       "Skyblocker": "general.itemTooltip.enableAccessoriesHelper",
@@ -877,7 +943,9 @@
       "Odin": "Slot Binds.enabled",
       "Devonian": "config.slotBinding",
       "SkyblockEnhancements": "enableSlotBinding",
-      "Stella": "*slotLocking.bind"
+      "Stella": "*slotLocking.bind",
+      "Athen": "data.slotBinds",
+      "NoammAddons": "config.Slot Binding.enabled"
     }},
     {"area": "Inventory", "name": "Middle click fix", "mods": {
       "NoFrills": "middleClickFix.enabled",
@@ -889,16 +957,20 @@
       "NoFrills": "activePetHighlight.enabled",
       "Noba": "inventory.highlightActivePet.enabled",
       "Firmament": "pets.highlight-pet",
-      "Devonian": "config.showSelectedPet"
+      "Devonian": "config.showSelectedPet",
+      "CaribouStonks": "uiAndVisuals.highlightSelectedPet",
+      "NoammAddons": "config.Pet Display.configSettings.Highlight Active pet"
     }},
     {"area": "Inventory", "name": "Hide recipe book", "mods": {
       "Firmament": "fixes.hide-recipe-book",
       "NoFrills": "noRender.recipeBook",
-      "Devonian": "config.removeRecipeBook"
+      "Devonian": "config.removeRecipeBook",
+      "NoammAddons": "config.Tweaks.configSettings.Hide Recipe Book"
     }},
     {"area": "Inventory", "name": "Backpack preview", "mods": {
       "SkyOcean": "*lore_modifiers.enableStoragePreview",
-      "SkyBlockAddons": "*SHOW_BACKPACK_PREVIEW.value"
+      "SkyBlockAddons": "*SHOW_BACKPACK_PREVIEW.value",
+      "CaribouStonks": "uiAndVisuals.storagePreview"
     }},
     {"area": "Inventory", "name": "Slot locking", "mods": {
       "NoFrills": "slotLocking.enabled",
@@ -920,12 +992,16 @@
     {"area": "Inventory", "name": "Storage overlay", "mods": {
       "Skyblocker": "uiAndVisuals.storageOverlay.enabled",
       "Firmament": "storage-overlay.always-replace",
-      "EnhancedStorage": "enableOverlay"
+      "EnhancedStorage": "enableOverlay",
+      "NoammAddons": "config.Storage Overlay.enabled"
     }},
     {"area": "Inventory", "name": "Item protection", "mods": {
       "NoFrills": "itemProtection.enabled",
       "Devonian": "config.protectItem",
-      "SkyblockEnhancements": "enableRarityDropGuard"
+      "SkyblockEnhancements": "enableRarityDropGuard",
+      "CaribouStonks": "general.itemProtection.enabled",
+      "Athen": "data.protectItems",
+      "NoammAddons": "config.Protect Item.enabled"
     }},
     {"area": "Tooltips", "name": "Price tooltips", "mods": {
       "Skyblocker": ["general.itemTooltip.enableLowestBIN", "general.itemTooltip.enableAvgBIN", "general.itemTooltip.enableBazaarPrice"],
@@ -934,11 +1010,14 @@
       "Firmament": "price-data.enable-always",
       "Devonian": "config.itemValue",
       "SkyblockEnhancements": ["enablePriceTooltips", "showBazaarBuySell"],
-      "BtrBz": "productInfo.priceTooltipEnabled"
+      "BtrBz": "productInfo.priceTooltipEnabled",
+      "CaribouStonks": ["general.stonks.auctionTooltipPrice", "general.stonks.bazaarTooltipPrice"],
+      "Athen": "data.itemValue"
     }},
     {"area": "Tooltips", "name": "NPC sell price", "mods": {
       "Skyblocker": "general.itemTooltip.enableNPCPrice",
-      "NoFrills": "priceTooltips.npc"
+      "NoFrills": "priceTooltips.npc",
+      "CaribouStonks": "general.stonks.npcTooltipPrice"
     }},
     {"area": "Tooltips", "name": "Motes price", "mods": {
       "Skyblocker": "general.itemTooltip.enableMotesPrice",
@@ -948,13 +1027,15 @@
     {"area": "Tooltips", "name": "Estimated item value", "mods": {
       "SkyHanni": "inventory.estimatedItemValues.enabled",
       "Skyblocker": "general.itemTooltip.enableEstimatedItemValue",
-      "Devonian": "config.estimatedValue"
+      "Devonian": "config.estimatedValue",
+      "CaribouStonks": "general.stonks.itemValueTooltip"
     }},
     {"area": "Tooltips", "name": "Created date", "mods": {
       "Skyblocker": "general.itemTooltip.enableObtainedDate",
       "NoFrills": "infoTooltips.createdDate",
       "Firmament": "lore-timers.show-creation",
-      "Devonian": "config.itemAge"
+      "Devonian": "config.itemAge",
+      "CaribouStonks": "misc.showObtainedDateTooltip"
     }},
     {"area": "Tooltips", "name": "Museum info", "mods": {
       "Skyblocker": "general.itemTooltip.enableMuseumInfo",
@@ -966,7 +1047,8 @@
       "NoFrills": "infoTooltips.dungeonQuality",
       "SkyBlockAddons": "*SHOW_ITEM_DUNGEON_FLOOR.value",
       "SkyOcean": "*lore_modifiers.dungeonQuality",
-      "Devonian": "config.dungeonItemStats"
+      "Devonian": "config.dungeonItemStats",
+      "Athen": "data.itemQuality"
     }},
     {"area": "Tooltips", "name": "SkyBlock item ID", "mods": {
       "NoFrills": "infoTooltips.skyblockId",
@@ -985,7 +1067,9 @@
       "Noba": "inventory.enchantmentTooltips.modifyTooltips",
       "SkyBlockAddons": "*ENCHANTMENT_LORE_PARSING.value",
       "AaronsMod": "skyblock.enchantments.rainbowMaxEnchants",
-      "Devonian": "config.customEnchantLore"
+      "Devonian": "config.customEnchantLore",
+      "Athen": "data.coloredEnchants",
+      "NoammAddons": "config.Enchant Colors.enabled"
     }},
     {"area": "Tooltips", "name": "Roman numerals as numbers", "mods": {
       "SkyHanni": "misc.replaceRomanNumerals",
@@ -1005,7 +1089,8 @@
       "Firmament": "missing-enchantments.enabled",
       "SkyBlockAddons": "*ENCHANTMENT_LORE_PARSING.settings.SHOW_MISSING_ENCHANTS",
       "SkyblockEnhancements": "showMissingEnchantments",
-      "LegacySkyblock": "showMissingEnchantments"
+      "LegacySkyblock": "showMissingEnchantments",
+      "Athen": "data.missingEnchants"
     }},
     {"area": "Tooltips", "name": "Upgradable enchantments", "mods": {
       "Firmament": "missing-enchantments.show-upgradable-enchantments",
@@ -1013,11 +1098,15 @@
     }},
     {"area": "Tooltips", "name": "Scrollable tooltips", "mods": {
       "Devonian": "config.scrollableTooltip",
-      "SkyblockEnhancements": "enableTooltipScroll"
+      "SkyblockEnhancements": "enableTooltipScroll",
+      "CaribouStonks": "vanilla.scrollableTooltip.enabled",
+      "Athen": "data.scrollableTooltip"
     }},
     {"area": "Tooltips", "name": "Armor hex color", "mods": {
       "NoFrills": "infoTooltips.hexColor",
-      "Devonian": "config.armorHexColor"
+      "Devonian": "config.armorHexColor",
+      "CaribouStonks": "misc.showHexOnDyedItemEverywhere",
+      "Athen": "data.itemTweaks.showItemHex"
     }},
     {"area": "Auction House", "name": "Copy underbid price", "mods": {
       "SkyHanni": "inventory.auctions.autoCopyUnderbidPrice",
@@ -1036,7 +1125,8 @@
       "Skyblocker": "helpers.bazaar.enableBazaarHelper",
       "Devonian": "config.bazaarOverlay",
       "BtrBz": "orderHighlight.enabled",
-      "BazaarUtils": "orderStatusHighlight.enabled"
+      "BazaarUtils": "orderStatusHighlight.enabled",
+      "CaribouStonks": "general.stonks.bazaarOrderTracker"
     }},
     {"area": "Bazaar", "name": "Re-order cancelled orders", "mods": {
       "SkyHanni": "inventory.bazaar.cancelledBuyOrderClipboard",
@@ -1055,145 +1145,235 @@
       "SkyHanni": "inventory.bazaar.dailyLimitTracker",
       "BazaarUtils": "orderLimit.enabled"
     }},
-    {"area": "Misc", "name": "Etherwarp overlay", "mods": {
-      "Odin": "Etherwarp.enabled",
-      "Firmament": "etherwarp-overlay.etherwarp-overlay",
-      "NoFrills": "etherwarpOverlay.enabled",
-      "Skyblocker": "uiAndVisuals.teleportOverlay.enableTeleportOverlays",
-      "Noba": "uiAndVisuals.etherwarpOverlay.enabled",
-      "Devonian": "config.etherwarpOverlay"
-    }},
-    {"area": "Misc", "name": "Auto sprint", "mods": {
-      "Odin": "Auto Sprint.enabled",
-      "NoFrills": "autoSprint.enabled",
-      "Firmament": "fixes.auto-sprint",
-      "Devonian": "config.autoSprint",
-      "SkyblockEnhancements": "autoSprint"
-    }},
-    {"area": "Misc", "name": "Wardrobe keybinds", "mods": {
-      "Odin": "Wardrobe Keybinds.enabled",
-      "NoFrills": "wardrobeKeybinds.enabled",
-      "Firmament": "wardrobe-keybinds.wardrobe-keybinds",
-      "Devonian": "config.wardrobeKeybinds"
-    }},
-    {"area": "Misc", "name": "Loadout keybinds", "mods": {
-      "Odin": "Loadout Keybinds.enabled",
-      "NoFrills": "loadoutKeybinds.enabled",
-      "Devonian": "config.loadoutKeybinds",
-      "SBO": "*loadoutKeybinds"
-    }},
-    {"area": "Misc", "name": "Command keybinds", "mods": {
-      "Odin": "Command Keybinds.enabled",
-      "NoFrills": "customKeybinds.enabled"
-    }},
-    {"area": "Misc", "name": "Party chat commands", "mods": {
+    {"area": "Chat", "name": "Party chat commands", "mods": {
       "Odin": "Chat Commands.enabled",
       "NoFrills": "partyCommands.enabled",
       "Noba": "chat.chatCommands.party.enabled",
       "Firmament": "party-commands.enable",
       "SBO": ["*warpCommand", "*allinviteCommand", "*transferCommand", "*moteCommand", "*timeCommand", "*tpsCommand"],
       "Devonian": "config.partyCommands",
-      "Feesh": "*enablePartyCommands"
+      "Feesh": "*enablePartyCommands",
+      "CaribouStonks": "misc.partyCommands.enabled"
     }},
-    {"area": "Misc", "name": "Chat waypoints", "mods": {
+    {"area": "Chat", "name": "Chat waypoints", "mods": {
       "Skyblocker": "uiAndVisuals.waypoints.enableChatWaypoints",
       "NoFrills": "chatWaypoints.enabled",
       "Noba": "uiAndVisuals.temporaryWaypoints.enabled",
       "Odin": "Temporary Waypoints.enabled",
       "SBO": "*patcherWaypoints",
-      "Devonian": "config.chatWaypoint"
+      "Devonian": "config.chatWaypoint",
+      "CaribouStonks": "uiAndVisuals.sharedPositionWaypoint.enabled"
     }},
-    {"area": "Misc", "name": "Hide lightning", "mods": {
+    {"area": "Chat", "name": "Copy chat", "mods": {
+      "AaronsMod": "refinements.chat.copyChatMessages",
+      "Noba": "chat.copyChat.enabled",
+      "SkyHanni": "chat.copyChat",
+      "Firmament": "copy-chat.copy-chat",
+      "SkyBlockAddons": "*CHAT_MESSAGE_COPYING.value",
+      "Devonian": "config.copyChat",
+      "CaribouStonks": "chat.copyChat",
+      "NoammAddons": "config.Chat.configSettings.Ctrl Click to Copy"
+    }},
+    {"area": "Chat", "name": "Chat image preview", "mods": {
+      "Firmament": "chat-links.image-enabled",
+      "AaronsMod": "uiAndVisuals.imagePreview.enableImagePreview"
+    }},
+    {"area": "Chat", "name": "Hide implosion messages", "mods": {
+      "Noba": "chat.filters.hideImplosionDamageMessage",
+      "SBO": "*hideImplosionMSG"
+    }},
+    {"area": "Chat", "name": "Guild bridge formatting", "mods": {
+      "SkyOcean": "*chat.enableBridgeFormatter",
+      "Noba": "chat.guildBridgeFormatting.enabled"
+    }},
+    {"area": "Chat", "name": "Hide Blazetekk radio messages", "mods": {
+      "SkyOcean": "*chat.hideBlazetekkMessages",
+      "Noba": "chat.filters.hideBlazetekkRadio"
+    }},
+    {"area": "Chat", "name": "Show chat command on hover", "mods": {
+      "NoFrills": "commandTooltip.enabled",
+      "SkyBlockAddons": "*SHOW_CLICKABLE_MESSAGES_CONTENT.value"
+    }},
+    {"area": "Chat", "name": "Hide autopet messages", "mods": {
+      "SBO": "*hideAutoPetMSG",
+      "Noba": "chat.filters.hideAutopetMessages",
+      "SkyHanni": "misc.pets.hideAutopet"
+    }},
+    {"area": "Chat", "name": "Hide sack messages", "mods": {
+      "SBO": "*hideSacksMSG",
+      "SkyHanni": "chat.hideSacksChange"
+    }},
+    {"area": "Chat", "name": "Hide teleport pad messages", "mods": {
+      "SkyBlockAddons": "*DISABLE_TELEPORT_PAD_MESSAGES.value",
+      "SkyHanni": "chat.filterType.teleportPads"
+    }},
+    {"area": "Chat", "name": "Hide profile join messages", "mods": {
+      "Noba": "chat.filters.hideProfileInfo",
+      "SkyHanni": "chat.filterType.profileJoin"
+    }},
+    {"area": "Chat", "name": "Scroll peeked chat", "mods": {
+      "Noba": "chat.chatPeek.scrollable",
+      "Firmament": "fixes.peek-chat-scroll"
+    }},
+    {"area": "Chat", "name": "Chat emotes", "mods": {
+      "Odin": "Chat Commands.settings.Chat Emotes",
+      "Devonian": "config.chatEmotes",
+      "NoammAddons": "config.Chat.configSettings.Chat Emoji"
+    }},
+    {"area": "Chat", "name": "Compact repeated chat messages", "mods": {
+      "Devonian": "config.compactChat",
+      "SkyCubed": "*chat.compactChat"
+    }},
+    {"area": "Visuals", "name": "Etherwarp overlay", "mods": {
+      "Odin": "Etherwarp.enabled",
+      "Firmament": "etherwarp-overlay.etherwarp-overlay",
+      "NoFrills": "etherwarpOverlay.enabled",
+      "Skyblocker": "uiAndVisuals.teleportOverlay.enableTeleportOverlays",
+      "Noba": "uiAndVisuals.etherwarpOverlay.enabled",
+      "Devonian": "config.etherwarpOverlay",
+      "CaribouStonks": "uiAndVisuals.overlay.etherWarp",
+      "NoammAddons": "config.Etherwarp.configSettings.Etherwarp Overlay"
+    }},
+    {"area": "Visuals", "name": "Hide lightning", "mods": {
       "AaronsMod": "uiAndVisuals.world.hideLightning",
       "SkyOcean": {"1.21.5-1.21.11": "*misc.hideLightning", "other": "*environmental.hideLightning"},
       "Noba": "uiAndVisuals.renderingTweaks.hideLightningBolt",
       "NoFrills": "noRender.lightning",
       "Devonian": "config.removeLightning"
     }},
-    {"area": "Misc", "name": "Command shortcuts", "mods": {
-      "NoFrills": "commandShortcuts.enabled",
-      "Skyblocker": "general.shortcuts.enableShortcuts"
-    }},
-    {"area": "Misc", "name": "Hide loading screen", "mods": {
+    {"area": "Visuals", "name": "Hide loading screen", "mods": {
       "NoFrills": "noLoadingScreen.enabled",
       "AaronsMod": "uiAndVisuals.world.hideWorldLoadingScreen",
-      "Devonian": "config.disableWorldLoadingScreen"
+      "Devonian": "config.disableWorldLoadingScreen",
+      "CaribouStonks": "vanilla.hideWorldLoadingScreen"
     }},
-    {"area": "Misc", "name": "No front camera view", "mods": {
+    {"area": "Visuals", "name": "No front camera view", "mods": {
       "NoFrills": "noFrontPerspective.enabled",
       "Noba": "uiAndVisuals.renderingTweaks.removeFrontFacingThirdPerson",
       "Odin": "Camera.enabled",
-      "Devonian": "config.removeFrontView"
+      "Devonian": "config.removeFrontView",
+      "Athen": "data.cameraHelper._front"
     }},
-    {"area": "Misc", "name": "Hide damage splash", "mods": {
+    {"area": "Visuals", "name": "Hide damage splash", "mods": {
       "NoFrills": "noDamageSplash.enabled",
-      "SkyHanni": "combat.hideDamageSplash"
+      "SkyHanni": "combat.hideDamageSplash",
+      "NoammAddons": "config.Damage Splash.configSettings.Hide Damage Nametag"
     }},
-    {"area": "Misc", "name": "Copy chat", "mods": {
-      "AaronsMod": "refinements.chat.copyChatMessages",
-      "Noba": "chat.copyChat.enabled",
-      "SkyHanni": "chat.copyChat",
-      "Firmament": "copy-chat.copy-chat",
-      "SkyBlockAddons": "*CHAT_MESSAGE_COPYING.value",
-      "Devonian": "config.copyChat"
+    {"area": "Visuals", "name": "Hide entity fire", "mods": {
+      "SkyOcean": "*misc.hideEntityFire",
+      "NoFrills": "noRender.entityFire",
+      "Devonian": "config.hideEntityFire",
+      "CaribouStonks": "vanilla.mob.hideFireOnEntities"
+    }},
+    {"area": "Visuals", "name": "Hide entity glow", "mods": {
+      "NoFrills": "noRender.entityGlow",
+      "Devonian": "config.removeGlowEffect"
+    }},
+    {"area": "Visuals", "name": "Show own nametag", "mods": {
+      "SkyOcean": "*misc.showOwnNameTag",
+      "Noba": "uiAndVisuals.nametagTweaks.showOwnNametag",
+      "Devonian": "config.ownNameTag",
+      "SkyCubed": "*render.showOwnTag",
+      "CaribouStonks": "vanilla.displayOwnNametagUsername"
+    }},
+    {"area": "Visuals", "name": "Hide nametag background", "mods": {
+      "AaronsMod": "uiAndVisuals.nameTags.hideNameTagBackground",
+      "Noba": "uiAndVisuals.nametagTweaks.removeBackground",
+      "Devonian": "config.disableNametagBackground"
+    }},
+    {"area": "Visuals", "name": "Nametag text shadow", "mods": {
+      "AaronsMod": "uiAndVisuals.nameTags.shadowedNameTags",
+      "Noba": "uiAndVisuals.nametagTweaks.addTextShadow",
+      "Devonian": "config.nametagShadow"
+    }},
+    {"area": "Visuals", "name": "Fullbright", "mods": {
+      "NoFrills": "fullbright.enabled",
+      "Devonian": "config.fullbright",
+      "SkyblockEnhancements": "enableFullbright"
+    }},
+    {"area": "Visuals", "name": "Hide fog", "mods": {
+      "AaronsMod": "uiAndVisuals.world.hideFog",
+      "NoFrills": "noRender.fog",
+      "Devonian": "config.disableFog"
+    }},
+    {"area": "Visuals", "name": "Hide explosion particles", "mods": {
+      "NoFrills": "noRender.explosions",
+      "Odin": "Render Optimizer.settings.Hide Explosion Particles",
+      "Devonian": "config.removeExplosionParticle"
+    }},
+    {"area": "Visuals", "name": "Hide block break particles", "mods": {
+      "NoFrills": "noRender.breakParticles",
+      "Devonian": "config.removeBlockBreakParticle"
+    }},
+    {"area": "Visuals", "name": "Hide death animation", "mods": {
+      "Odin": "Render Optimizer.settings.Hide Death Animation",
+      "Devonian": "config.noDeathAnimation"
+    }},
+    {"area": "Visuals", "name": "Block overlay", "mods": {
+      "Devonian": "config.blockOverlay",
+      "Stella": "*overlayEnabled",
+      "NoammAddons": "config.Block Overlay.enabled"
+    }},
+    {"area": "Controls", "name": "Auto sprint", "mods": {
+      "Odin": "Auto Sprint.enabled",
+      "NoFrills": "autoSprint.enabled",
+      "Firmament": "fixes.auto-sprint",
+      "Devonian": "config.autoSprint",
+      "SkyblockEnhancements": "autoSprint",
+      "NoammAddons": "config.Auto Sprint.enabled"
+    }},
+    {"area": "Controls", "name": "Wardrobe keybinds", "mods": {
+      "Odin": "Wardrobe Keybinds.enabled",
+      "NoFrills": "wardrobeKeybinds.enabled",
+      "Firmament": "wardrobe-keybinds.wardrobe-keybinds",
+      "Devonian": "config.wardrobeKeybinds",
+      "Athen": "data.wardrobeKeybinds",
+      "NoammAddons": "config.Wardrobe Keybinds.enabled"
+    }},
+    {"area": "Controls", "name": "Loadout keybinds", "mods": {
+      "Odin": "Loadout Keybinds.enabled",
+      "NoFrills": "loadoutKeybinds.enabled",
+      "Devonian": "config.loadoutKeybinds",
+      "SBO": "*loadoutKeybinds",
+      "Athen": "data.loadoutKeybinds",
+      "NoammAddons": "config.Loadout Keybinds.enabled"
+    }},
+    {"area": "Controls", "name": "Command keybinds", "mods": {
+      "Odin": "Command Keybinds.enabled",
+      "NoFrills": "customKeybinds.enabled"
+    }},
+    {"area": "Controls", "name": "Command shortcuts", "mods": {
+      "NoFrills": "commandShortcuts.enabled",
+      "Skyblocker": "general.shortcuts.enableShortcuts",
+      "NoammAddons": "config.Command Shortcuts.enabled"
+    }},
+    {"area": "Controls", "name": "Hotbar scroll lock", "mods": {
+      "AaronsMod": "refinements.input.disableScrollLooping",
+      "NoFrills": "hotbarScrollLock.enabled",
+      "Devonian": "config.disableHotbarScrolling"
+    }},
+    {"area": "Controls", "name": "Confirm signs with Enter", "mods": {
+      "Skyblocker": "uiAndVisuals.inputCalculator.closeSignsWithEnter",
+      "Devonian": "config.signEnterKey",
+      "SkyblockEnhancements": "enterToConfirmSign",
+      "CaribouStonks": "vanilla.closeSignWithEnter"
+    }},
+    {"area": "Controls", "name": "Prevent placing weapons", "mods": {
+      "Devonian": "config.preventPlacingWeapons",
+      "SkyblockEnhancements": "preventWeaponPlacement",
+      "NoammAddons": "config.No Item Place.enabled"
     }},
     {"area": "Misc", "name": "Fairy soul waypoints", "mods": {
       "Firmament": "fairy-souls.show",
       "Skyblocker": "helpers.fairySouls.enableFairySoulsHelper"
     }},
-    {"area": "Misc", "name": "Chat image preview", "mods": {
-      "Firmament": "chat-links.image-enabled",
-      "AaronsMod": "uiAndVisuals.imagePreview.enableImagePreview"
-    }},
-    {"area": "Misc", "name": "Hide entity fire", "mods": {
-      "SkyOcean": "*misc.hideEntityFire",
-      "NoFrills": "noRender.entityFire",
-      "Devonian": "config.hideEntityFire"
-    }},
-    {"area": "Misc", "name": "Hide entity glow", "mods": {
-      "NoFrills": "noRender.entityGlow",
-      "Devonian": "config.removeGlowEffect"
-    }},
-    {"area": "Misc", "name": "Hide implosion messages", "mods": {
-      "Noba": "chat.filters.hideImplosionDamageMessage",
-      "SBO": "*hideImplosionMSG"
-    }},
     {"area": "Misc", "name": "Mute stereo pants", "mods": {
       "SkyOcean": "*misc.stereoPantsMute",
       "SkyHanni": "misc.muteStereoPants"
     }},
-    {"area": "Misc", "name": "Guild bridge formatting", "mods": {
-      "SkyOcean": "*chat.enableBridgeFormatter",
-      "Noba": "chat.guildBridgeFormatting.enabled"
-    }},
     {"area": "Misc", "name": "Pet drop rarity", "mods": {
       "SkyOcean": "*scatha.replacePetMessage",
       "SkyHanni": "chat.rareDropMessages.petRarity"
-    }},
-    {"area": "Misc", "name": "Hide Blazetekk radio messages", "mods": {
-      "SkyOcean": "*chat.hideBlazetekkMessages",
-      "Noba": "chat.filters.hideBlazetekkRadio"
-    }},
-    {"area": "Misc", "name": "Show own nametag", "mods": {
-      "SkyOcean": "*misc.showOwnNameTag",
-      "Noba": "uiAndVisuals.nametagTweaks.showOwnNametag",
-      "Devonian": "config.ownNameTag",
-      "SkyCubed": "*render.showOwnTag"
-    }},
-    {"area": "Misc", "name": "Hide nametag background", "mods": {
-      "AaronsMod": "uiAndVisuals.nameTags.hideNameTagBackground",
-      "Noba": "uiAndVisuals.nametagTweaks.removeBackground",
-      "Devonian": "config.disableNametagBackground"
-    }},
-    {"area": "Misc", "name": "Nametag text shadow", "mods": {
-      "AaronsMod": "uiAndVisuals.nameTags.shadowedNameTags",
-      "Noba": "uiAndVisuals.nametagTweaks.addTextShadow",
-      "Devonian": "config.nametagShadow"
-    }},
-    {"area": "Misc", "name": "Hotbar scroll lock", "mods": {
-      "AaronsMod": "refinements.input.disableScrollLooping",
-      "NoFrills": "hotbarScrollLock.enabled",
-      "Devonian": "config.disableHotbarScrolling"
     }},
     {"area": "Misc", "name": "Low arrows warning", "mods": {
       "SkyBlockAddons": "*NO_ARROWS_LEFT_ALERT.value",
@@ -1208,19 +1388,6 @@
       "SkyBlockAddons": "*BROOD_MOTHER_ALERT.value",
       "SkyHanni": "combat.broodmother.alertOnSpawn"
     }},
-    {"area": "Misc", "name": "Show chat command on hover", "mods": {
-      "NoFrills": "commandTooltip.enabled",
-      "SkyBlockAddons": "*SHOW_CLICKABLE_MESSAGES_CONTENT.value"
-    }},
-    {"area": "Misc", "name": "Hide autopet messages", "mods": {
-      "SBO": "*hideAutoPetMSG",
-      "Noba": "chat.filters.hideAutopetMessages",
-      "SkyHanni": "misc.pets.hideAutopet"
-    }},
-    {"area": "Misc", "name": "Hide sack messages", "mods": {
-      "SBO": "*hideSacksMSG",
-      "SkyHanni": "chat.hideSacksChange"
-    }},
     {"area": "Misc", "name": "Vanquisher announce", "mods": {
       "Noba": "crimsonIsle.announceVanquisher.enabled",
       "SkyHanni": "crimsonIsle.vanquisherShare.enabled"
@@ -1229,73 +1396,18 @@
       "Noba": "crimsonIsle.minibossTimers.enabled",
       "SkyHanni": "crimsonIsle.minibossRespawnTimer"
     }},
-    {"area": "Misc", "name": "Hide teleport pad messages", "mods": {
-      "SkyBlockAddons": "*DISABLE_TELEPORT_PAD_MESSAGES.value",
-      "SkyHanni": "chat.filterType.teleportPads"
-    }},
-    {"area": "Misc", "name": "Hide profile join messages", "mods": {
-      "Noba": "chat.filters.hideProfileInfo",
-      "SkyHanni": "chat.filterType.profileJoin"
-    }},
-    {"area": "Misc", "name": "Scroll peeked chat", "mods": {
-      "Noba": "chat.chatPeek.scrollable",
-      "Firmament": "fixes.peek-chat-scroll"
-    }},
     {"area": "Misc", "name": "Calendar dates", "mods": {
       "Skyblocker": "helpers.enableDateCalculator",
-      "NoFrills": "calendarDate.enabled"
+      "NoFrills": "calendarDate.enabled",
+      "CaribouStonks": "misc.calendarAndEventsDateTooltip"
     }},
     {"area": "Misc", "name": "Spider's Den relics", "mods": {
       "Skyblocker": "otherLocations.spidersDen.relics.enableRelicsHelper",
       "SkyHanni": "misc.spiderRelicPathfinder"
     }},
-    {"area": "Misc", "name": "Fullbright", "mods": {
-      "NoFrills": "fullbright.enabled",
-      "Devonian": "config.fullbright",
-      "SkyblockEnhancements": "enableFullbright"
-    }},
-    {"area": "Misc", "name": "Hide fog", "mods": {
-      "AaronsMod": "uiAndVisuals.world.hideFog",
-      "NoFrills": "noRender.fog",
-      "Devonian": "config.disableFog"
-    }},
-    {"area": "Misc", "name": "Hide explosion particles", "mods": {
-      "NoFrills": "noRender.explosions",
-      "Odin": "Render Optimizer.settings.Hide Explosion Particles",
-      "Devonian": "config.removeExplosionParticle"
-    }},
-    {"area": "Misc", "name": "Hide block break particles", "mods": {
-      "NoFrills": "noRender.breakParticles",
-      "Devonian": "config.removeBlockBreakParticle"
-    }},
-    {"area": "Misc", "name": "Hide death animation", "mods": {
-      "Odin": "Render Optimizer.settings.Hide Death Animation",
-      "Devonian": "config.noDeathAnimation"
-    }},
-    {"area": "Misc", "name": "Chat emotes", "mods": {
-      "Odin": "Chat Commands.settings.Chat Emotes",
-      "Devonian": "config.chatEmotes"
-    }},
-    {"area": "Misc", "name": "Compact repeated chat messages", "mods": {
-      "Devonian": "config.compactChat",
-      "SkyCubed": "*chat.compactChat"
-    }},
-    {"area": "Misc", "name": "Confirm signs with Enter", "mods": {
-      "Skyblocker": "uiAndVisuals.inputCalculator.closeSignsWithEnter",
-      "Devonian": "config.signEnterKey",
-      "SkyblockEnhancements": "enterToConfirmSign"
-    }},
-    {"area": "Misc", "name": "Prevent placing weapons", "mods": {
-      "Devonian": "config.preventPlacingWeapons",
-      "SkyblockEnhancements": "preventWeaponPlacement"
-    }},
     {"area": "Misc", "name": "Fancy warp menu", "mods": {
       "SkyBlockAddons": "*FANCY_WARP_MENU.value",
       "ModernWarpMenu": "general.warpMenuEnabled"
-    }},
-    {"area": "Misc", "name": "Block overlay", "mods": {
-      "Devonian": "config.blockOverlay",
-      "Stella": "*overlayEnabled"
     }}
   ],
   "preferred": [

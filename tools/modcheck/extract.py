@@ -784,8 +784,74 @@ def oneconfig(root):
     return rows
 
 
+def camel(name):
+    words = [w.lower() for w in re.split(r"[ _-]", name) if w.strip()]
+    return "".join(w if i == 0 else w[:1].upper() + w[1:] for i, w in enumerate(words))
+
+
+def athen(root):
+    rows = []
+    options = {"switch": BOOL, "slider": "slider", "selector": "selector", "textInput": "text", "colorPicker": "color", "keybind": "keybind"}
+    for path in sources(root):
+        src = Source(path)
+        for m in re.finditer(r"\bobject\s+\w+\s*:\s*Module\s*\(", src.code):
+            args, _, end = src.args(m.end() - 1)
+            name = literal(named(args, "name") or (positional(args) or [None])[0])
+            if not name:
+                continue
+            key = camel(name)
+            rows.append((f"data.{key}", BOOL, name))
+            span = src.body(end + 1)
+            if not span:
+                continue
+            a, b = span
+            for o in re.finditer(r"\bval\s+`?([\w$]+)`?\s*(by|=)\s*\w+\s*\.\s*(\w+)\s*\(", src.code[a:b]):
+                prop, how, kind = o.groups()
+                if kind not in options:
+                    continue
+                oargs, _, oend = src.args(a + o.end() - 1)
+                label = literal((positional(oargs) or [None])[0])
+                unique = re.match(r"(?:\s*\.\s*\w+\s*\([^()]*\))*?\s*\.\s*unique\s*\(\s*\"([^\"]+)\"", src.clean[oend + 1:oend + 400])
+                if unique:
+                    option = unique.group(1)
+                elif how == "by":
+                    option = prop
+                else:
+                    continue
+                rows.append((f"data.{key}.{option}", options[kind], f"{name} > {label or humanize(option)}"))
+    return rows
+
+
+def noamm(root):
+    rows = []
+    def space_caps(s):
+        return re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", re.sub(r"(?<=[a-z])(?=[A-Z])", " ", s)).strip()
+    for path in sources(root):
+        src = Source(path)
+        for m in re.finditer(r"\bobject\s+(\w+)\s*:\s*Feature\s*\(", src.code):
+            args, _, end = src.args(m.end() - 1)
+            pos = positional(args)
+            name = literal(named(args, "name") or (pos[1] if len(pos) > 1 else None)) or space_caps(m.group(1))
+            json_name = literal(named(args, "jsonName") or (pos[3] if len(pos) > 3 else None)) or name
+            rows.append((f"config.{json_name}.enabled", BOOL, name))
+            span = src.body(end + 1)
+            if not span:
+                continue
+            a, b = span
+            for s in re.finditer(r"\b(\w+Setting)\s*(?:<[^>]*>)?\s*\(", src.code[a:b]):
+                sargs, _, send = src.args(a + s.end() - 1)
+                label = literal(named(sargs, "name") or (positional(sargs) or [None])[0])
+                if not label:
+                    continue
+                renamed = re.match(r"(?:\s*\.\s*\w+\s*\([^()]*\))*?\s*\.\s*jsonName\s*\(\s*\"([^\"]+)\"", src.clean[send + 1:send + 400])
+                setting = renamed.group(1) if renamed else label
+                typ = BOOL if s.group(1) == "ToggleSetting" else s.group(1).removesuffix("Setting").lower()
+                rows.append((f"config.{json_name}.configSettings.{setting}", typ, f"{name} > {label}"))
+    return rows
+
+
 KINDS = {"skyhanni": skyhanni, "midnight": midnight, "serialentry": serialentry, "stella": stella, "devonian": devonian, "scathapro": scathapro, "yacl": yacl, "nofrills": nofrills, "firmament": firmament, "odin": odin,
-         "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "none": lambda root: []}
+         "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "athen": athen, "noamm": noamm, "none": lambda root: []}
 
 
 def extract(kind, root):

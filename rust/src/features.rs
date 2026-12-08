@@ -68,6 +68,7 @@ pub struct FeatureSet {
     pub default_game_version: String,
     pub mods: IndexMap<String, ModSpec>,
     pub areas: Vec<String>,
+    pub split_from: Vec<(String, String)>,
     pub features: Vec<FeatureSpec>,
     pub preferred: Vec<Preferred>,
     pub labels: HashMap<(String, String), String>,
@@ -134,6 +135,15 @@ impl FeatureSet {
         if areas.is_empty() || areas.iter().collect::<HashSet<_>>().len() != areas.len() {
             return Err("areas is empty or lists an area twice".into());
         }
+        let mut split_from = Vec::new();
+        if let Some(v) = root.get("split_areas") {
+            for (new, old) in object(Some(v), "split_areas")? {
+                if !areas.contains(new) {
+                    return Err(format!("split_areas.{new} isn't one of the areas"));
+                }
+                split_from.push((new.clone(), string(Some(old), &format!("split_areas.{new}"))?));
+            }
+        }
 
         let mut features = Vec::new();
         for (i, f) in array(root.get("features"), "features")?.iter().enumerate() {
@@ -178,6 +188,7 @@ impl FeatureSet {
             default_game_version,
             mods,
             areas,
+            split_from,
             features,
             preferred,
             labels,
@@ -328,5 +339,14 @@ mod tests {
     fn rejects_unknown_areas() {
         let text = BUILTIN.replacen("{\"area\": \"Dungeons\"", "{\"area\": \"Nowhere\"", 1);
         assert!(FeatureSet::parse(&text, Source::BuiltIn).is_err());
+    }
+    #[test]
+    fn split_areas_name_real_areas() {
+        let set = FeatureSet::builtin();
+        assert!(set.split_from.iter().any(|(new, old)| new == "Chat" && old == "Misc"));
+        let text = BUILTIN.replacen("\"split_areas\": {\"Floor 7\"", "\"split_areas\": {\"Floor 8\"", 1);
+        assert!(FeatureSet::parse(&text, Source::BuiltIn).unwrap_err().contains("Floor 8"));
+        let text = BUILTIN.replacen("\"split_areas\": {", "\"unused\": {", 1);
+        assert!(FeatureSet::parse(&text, Source::BuiltIn).unwrap().split_from.is_empty());
     }
 }

@@ -329,7 +329,7 @@ impl App {
         let folder = self.ws.folder.clone().unwrap_or_default();
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
-        prefs::save_prefs(&self.prefs);
+        self.remember();
         self.ws.attach_installed();
         let mut lines = Vec::new();
         for m in self.ws.mods.values() {
@@ -345,6 +345,11 @@ impl App {
         let locked = self.ws.settings.iter().filter(|s| s.locked).count();
         if locked > 0 {
             lines.push(format!("Locked {}: they're shown in gray and can't be edited.", plural(locked, "debug setting")));
+        }
+        let layout = self.ws.settings.iter().filter(|s| s.layout && !s.shared).count();
+        if layout > 0 {
+            lines.push(format!("Left {} out of the Unique tab: HUD positions and scales are easier to set in each mod's own editor.",
+                               plural(layout, "HUD position or scale setting")));
         }
         for l in lines {
             self.log(&l);
@@ -848,7 +853,20 @@ impl App {
                 });
             });
 
-        let names: Vec<String> = self.ws.set.mods.keys().cloned().chain(self.ws.mods.values().filter(|m| m.auto).map(|m| m.name.clone())).collect();
+        let names: Vec<String> = self.ws.set.mods.keys().cloned()
+            .chain(self.ws.mods.values().filter(|m| m.auto).map(|m| m.name.clone()))
+            .filter(|n| self.ws.mods.get(n).is_some_and(|m| m.loaded() || m.installed.is_some() || !m.errors.is_empty()))
+            .collect();
+        if names.is_empty() {
+            let text = if self.ws.folder.is_some() {
+                "None of the supported mods were found in this config folder or the mods folder next to it."
+            } else {
+                "Load your config folder to see your mods."
+            };
+            ui.add_space(8.0);
+            ui.label(RichText::new(text).color(MUTED));
+            return;
+        }
         let row_h = 26.0;
         let by_mod = &self.counts.0;
         egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0, LINE)).show(ui, |ui| {

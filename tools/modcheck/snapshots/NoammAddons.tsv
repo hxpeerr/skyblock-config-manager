@@ -1,0 +1,832 @@
+config.Abilities.configSettings.Ability Keybind	keybind
+config.Abilities.configSettings.Auto Use Ultimate	bool
+config.Abilities.configSettings.Auto delay	slider
+config.Abilities.configSettings.Ultimate Keybind	keybind
+config.Abilities.enabled	bool
+config.Animations.configSettings.Disable equip animation	bool
+config.Animations.configSettings.Disable hand movement	bool
+config.Animations.configSettings.Disable swing animation	bool
+config.Animations.configSettings.Ignore Haste	bool
+config.Animations.configSettings.Item Scale	slider
+config.Animations.configSettings.Reset	button
+config.Animations.configSettings.Rotation X	slider
+config.Animations.configSettings.Rotation Y	slider
+config.Animations.configSettings.Rotation Z	slider
+config.Animations.configSettings.Swing Speed	slider
+config.Animations.configSettings.Terminator Only	bool
+config.Animations.configSettings.X	slider
+config.Animations.configSettings.Y	slider
+config.Animations.configSettings.Z	slider
+config.Animations.configSettings.swingX	slider
+config.Animations.configSettings.swingY	slider
+config.Animations.configSettings.swingZ	slider
+config.Animations.enabled	bool
+config.Architect Draft.configSettings.Announce Draft	bool
+config.Architect Draft.configSettings.Auto Draft	bool
+config.Architect Draft.enabled	bool
+config.Arrow Align.configSettings.Block Wrong Clicks	bool
+config.Arrow Align.configSettings.Color Style	dropdown
+config.Arrow Align.configSettings.Invert Sneak	bool
+config.Arrow Align.configSettings.Text Color	color
+config.Arrow Align.enabled	bool
+config.Arrow Fix.enabled	bool
+config.Arrow Hit Sound.enabled	bool
+config.Arrow Poison.enabled	bool
+config.Auction Price Input.configSettings.Default mode	dropdown
+config.Auction Price Input.configSettings.Remember Input	multicheckbox
+config.Auction Price Input.enabled	bool
+config.Auto Blaze Dagger.configSettings.Swap Delay	slider
+config.Auto Blaze Dagger.enabled	bool
+config.Auto Boom.configSettings.Disable with Dungeonbreaker	bool
+config.Auto Boom.configSettings.Swap back to last held item	bool
+config.Auto Boom.enabled	bool
+config.Auto GFS.configSettings.Check Delay	slider
+config.Auto GFS.configSettings.Refill Jerry	bool
+config.Auto GFS.configSettings.Refill Leaps	bool
+config.Auto GFS.configSettings.Refill Pearl	bool
+config.Auto GFS.configSettings.Refill TNT	bool
+config.Auto GFS.configSettings.Refill Twilight	bool
+config.Auto GFS.configSettings.Refill after M7 relics	bool
+config.Auto GFS.configSettings.Refill after lightning	bool
+config.Auto GFS.configSettings.Refill in Core	bool
+config.Auto GFS.configSettings.Twilight Amount	slider
+config.Auto GFS.enabled	bool
+config.Auto I4.configSettings.Auto Debuff	bool
+config.Auto I4.configSettings.Auto Leap	bool
+config.Auto I4.configSettings.Auto Mask	bool
+config.Auto I4.configSettings.Auto Rod	bool
+config.Auto I4.configSettings.Leap Priority	dropdown
+config.Auto I4.configSettings.Leap To Melody	bool
+config.Auto I4.configSettings.Predictions	bool
+config.Auto I4.configSettings.Release Tick before Goldor	slider
+config.Auto I4.configSettings.Rotation Time	slider
+config.Auto I4.configSettings.Swap Order	dropdown
+config.Auto I4.enabled	bool
+config.Auto Requeue.configSettings.Check Party	bool
+config.Auto Requeue.configSettings.Delay	slider
+config.Auto Requeue.configSettings.Feedback	bool
+config.Auto Requeue.configSettings.Minimum Party Size	slider
+config.Auto Requeue.configSettings.Requeue Command	dropdown
+config.Auto Requeue.enabled	bool
+config.Auto Sprint.configSettings.Disable In Water	bool
+config.Auto Sprint.enabled	bool
+config.Auto Terminal.configSettings.Click Delay	rangeslider
+config.Auto Terminal.configSettings.Click Order	dropdown
+config.Auto Terminal.configSettings.Colors	bool
+config.Auto Terminal.configSettings.Fake InvWalk	bool
+config.Auto Terminal.configSettings.First Click Delay	bool
+config.Auto Terminal.configSettings.Melody	bool
+config.Auto Terminal.configSettings.Melody Skip	bool
+config.Auto Terminal.configSettings.Numbers	bool
+config.Auto Terminal.configSettings.Off Tick Clicks	bool
+config.Auto Terminal.configSettings.Red-Green	bool
+config.Auto Terminal.configSettings.Rubix	bool
+config.Auto Terminal.configSettings.Skip First Row	bool
+config.Auto Terminal.configSettings.Skip Mode	dropdown
+config.Auto Terminal.configSettings.Start-With	bool
+config.Auto Terminal.enabled	bool
+config.Blaze Dagger HUD.configSettings.Hide Attunement Warning	bool
+config.Blaze Dagger HUD.configSettings.Top Line Dagger	dropdown
+config.Blaze Dagger HUD.enabled	bool
+config.Blessing Display.configSettings.Life Blessing	bool
+config.Blessing Display.configSettings.Power Blessing	bool
+config.Blessing Display.configSettings.Power Color	color
+config.Blessing Display.configSettings.Red Color	color
+config.Blessing Display.configSettings.Stone Blessing	bool
+config.Blessing Display.configSettings.Stone Color	color
+config.Blessing Display.configSettings.Time Blessing	bool
+config.Blessing Display.configSettings.Time Color	color
+config.Blessing Display.configSettings.Wisdom Blessing	bool
+config.Blessing Display.configSettings.Wisdom Color	color
+config.Blessing Display.enabled	bool
+config.Block Overlay.configSettings.Fill Color	color
+config.Block Overlay.configSettings.Hide with Etherwarp	bool
+config.Block Overlay.configSettings.Line Width	slider
+config.Block Overlay.configSettings.Mode	dropdown
+config.Block Overlay.configSettings.Outline Color	color
+config.Block Overlay.configSettings.Phase	bool
+config.Block Overlay.enabled	bool
+config.Blood Camp.configSettings.Blood Camp Helper	bool
+config.Blood Camp.configSettings.Blood Mobs Triggerbot	bool
+config.Blood Camp.configSettings.Box Color	color
+config.Blood Camp.configSettings.Click Type	dropdown
+config.Blood Camp.configSettings.Decimal Places	slider
+config.Blood Camp.configSettings.Kill Title	bool
+config.Blood Camp.configSettings.Line Color	color
+config.Blood Camp.configSettings.Mage Only	bool
+config.Blood Camp.configSettings.Move Timer	bool
+config.Blood Camp.configSettings.Ping Compensation	bool
+config.Blood Camp.configSettings.Snap to center	bool
+config.Blood Camp.configSettings.Timer Color	color
+config.Blood Camp.enabled	bool
+config.Bossbar Health.configSettings.F7 Withers	bool
+config.Bossbar Health.configSettings.Hide BossBar	bool
+config.Bossbar Health.configSettings.The Watcher	bool
+config.Bossbar Health.configSettings.Thorn	bool
+config.Bossbar Health.enabled	bool
+config.Box3D.configSettings.Fill Opacity	slider
+config.Box3D.configSettings.Line Width	slider
+config.Box3D.configSettings.Mode	dropdown
+config.Box3D.configSettings.Outline Opacity	slider
+config.Box3D.configSettings.Phase	bool
+config.Box3D.enabled	bool
+config.Breaker Helper.configSettings.Custom Breaking Sound	bool
+config.Breaker Helper.configSettings.Prevent Mine Without Charges	bool
+config.Breaker Helper.configSettings.Prevent Secret Mine	bool
+config.Breaker Helper.enabled	bool
+config.Camera.configSettings.Camera Clip	bool
+config.Camera.configSettings.Camera Distance	slider
+config.Camera.configSettings.Custom Camera Distance	bool
+config.Camera.configSettings.Custom FOV	bool
+config.Camera.configSettings.Disable Blindness	bool
+config.Camera.configSettings.Disable Front Camera	bool
+config.Camera.configSettings.Disable Nausea	bool
+config.Camera.configSettings.Double Sneak Fix	bool
+config.Camera.configSettings.FOV	slider
+config.Camera.configSettings.Full Bright	bool
+config.Camera.configSettings.Hide Block Overlay	bool
+config.Camera.configSettings.Hide Fire Overlay	bool
+config.Camera.configSettings.Hide Portal Overlay	bool
+config.Camera.configSettings.Hide Water Overlay	bool
+config.Camera.configSettings.Riding Input Delay Fix	bool
+config.Camera.enabled	bool
+config.Chat.configSettings.Auto dialogue	bool
+config.Chat.configSettings.Chat Emoji	bool
+config.Chat.configSettings.Ctrl Click to Copy	bool
+config.Chat.configSettings.Edit Chat Hiders	button
+config.Chat.configSettings.Explosive Shot Damage	bool
+config.Chat.configSettings.Remove useless messages	bool
+config.Chat.enabled	bool
+config.Chest Profit.configSettings.Croesus Chests Profit	bool
+config.Chest Profit.configSettings.HUD Display	bool
+config.Chest Profit.configSettings.Hide Opened Chests	bool
+config.Chest Profit.configSettings.Highlight Croesus Chests	bool
+config.Chest Profit.configSettings.Highlight Rerolled Chests	bool
+config.Chest Profit.configSettings.Includes Essence	bool
+config.Chest Profit.configSettings.Reroll Value	slider
+config.Chest Profit.enabled	bool
+config.Class Colors.configSettings.Reset Colors	button
+config.Class Colors.configSettings.arch	color
+config.Class Colors.configSettings.bers	color
+config.Class Colors.configSettings.empty	color
+config.Class Colors.configSettings.heal	color
+config.Class Colors.configSettings.mage	color
+config.Class Colors.configSettings.tank	color
+config.Class Colors.enabled	bool
+config.Click Gui.configSettings.Accent Color	color
+config.Click Gui.configSettings.Open HUD Editor	button
+config.Click Gui.configSettings.Open Keybind	keybind
+config.Click Gui.configSettings.Reset Settings	button
+config.Click Gui.configSettings.Sorting	dropdown
+config.Click Gui.enabled	bool
+config.Command Shortcuts.enabled	bool
+config.Comp Test.configSettings.Click Sound	sound
+config.Comp Test.configSettings.Secondary	color
+config.Comp Test.configSettings.copy feature list	button
+config.Comp Test.configSettings.test Color	color
+config.Comp Test.configSettings.test Keybind	keybind
+config.Comp Test.configSettings.test Toggle	bool
+config.Comp Test.configSettings.test dropdown	dropdown
+config.Comp Test.configSettings.test multi checkbox	multicheckbox
+config.Comp Test.configSettings.test range slider	rangeslider
+config.Comp Test.configSettings.test slider	slider
+config.Comp Test.configSettings.test text	textinput
+config.Comp Test.enabled	bool
+config.Cosmetics.configSettings.Reload Cosmetics	button
+config.Cosmetics.configSettings.Show Badges	bool
+config.Cosmetics.configSettings.Show Custom Names	bool
+config.Cosmetics.configSettings.Show Custom Sizes	bool
+config.Cosmetics.configSettings.Show Dragon Wings	bool
+config.Cosmetics.configSettings.Show Halos	bool
+config.Cosmetics.configSettings.Show Name in Lore	bool
+config.Cosmetics.enabled	bool
+config.Damage Splash.configSettings.Hide Damage Nametag	bool
+config.Damage Splash.configSettings.Hide in Boss	bool
+config.Damage Splash.configSettings.Hide in Clear	bool
+config.Damage Splash.configSettings.Uppercase Formatting	bool
+config.Damage Splash.enabled	bool
+config.Dark Mode.configSettings.Opacity	slider
+config.Dark Mode.configSettings.Tint HUD	bool
+config.Dark Mode.enabled	bool
+config.Debuff Helper.configSettings.Blue Dragon	slider
+config.Debuff Helper.configSettings.Green Dragon	slider
+config.Debuff Helper.configSettings.Orange Dragon	slider
+config.Debuff Helper.configSettings.P1 Ticks	slider
+config.Debuff Helper.configSettings.P2 Ticks	slider
+config.Debuff Helper.configSettings.P3 Ticks	slider
+config.Debuff Helper.configSettings.P4 Ticks	slider
+config.Debuff Helper.configSettings.Play Sound	bool
+config.Debuff Helper.configSettings.Purple Dragon	slider
+config.Debuff Helper.configSettings.Red Dragon	slider
+config.Debuff Helper.configSettings.Semi-Auto	bool
+config.Debuff Helper.enabled	bool
+config.Door ESP.configSettings.Blood rush doors	bool
+config.Door ESP.configSettings.Fairy Door Color 	color
+config.Door ESP.configSettings.Has Key Color 	color
+config.Door ESP.configSettings.Highlight All Doors	bool
+config.Door ESP.configSettings.Line Width	slider
+config.Door ESP.configSettings.Mode	dropdown
+config.Door ESP.configSettings.No Key Color 	color
+config.Door ESP.configSettings.Normal Door	color
+config.Door ESP.configSettings.Normal doors	bool
+config.Door ESP.configSettings.Phase	bool
+config.Door ESP.configSettings.Room Name	bool
+config.Door ESP.configSettings.Room Secrets	bool
+config.Door ESP.enabled	bool
+config.Door Fix.enabled	bool
+config.Door Keys.configSettings.Blood Key	bool
+config.Door Keys.configSettings.Blood Key Color	color
+config.Door Keys.configSettings.Wither Key	bool
+config.Door Keys.configSettings.Wither Key Color	color
+config.Door Keys.enabled	bool
+config.Dungeon Map.enabled	bool
+config.Dungeon Waypoints.configSettings.Bat Color	color
+config.Dungeon Waypoints.configSettings.Bat Waypoints	bool
+config.Dungeon Waypoints.configSettings.Chest Color	color
+config.Dungeon Waypoints.configSettings.Chest Waypoints	bool
+config.Dungeon Waypoints.configSettings.Essence Color	color
+config.Dungeon Waypoints.configSettings.Essence Waypoints	bool
+config.Dungeon Waypoints.configSettings.Item Color	color
+config.Dungeon Waypoints.configSettings.Item Waypoints	bool
+config.Dungeon Waypoints.configSettings.Lever Color	color
+config.Dungeon Waypoints.configSettings.Lever Waypoints	bool
+config.Dungeon Waypoints.configSettings.Line Width	slider
+config.Dungeon Waypoints.configSettings.Mode	dropdown
+config.Dungeon Waypoints.configSettings.Opacity	slider
+config.Dungeon Waypoints.configSettings.Redstone Key Color	color
+config.Dungeon Waypoints.configSettings.Redstone Key Waypoints	bool
+config.Dungeon Waypoints.configSettings.Secret Waypoints	bool
+config.Dungeon Waypoints.configSettings.See Through Walls	bool
+config.Dungeon Waypoints.enabled	bool
+config.Enchant Colors.configSettings.Bad Level Color	color
+config.Enchant Colors.configSettings.Bold Max Level	bool
+config.Enchant Colors.configSettings.High Level Color	color
+config.Enchant Colors.configSettings.Levels as Numbers	bool
+config.Enchant Colors.configSettings.Max Level Color	color
+config.Enchant Colors.configSettings.Normal Level Color	color
+config.Enchant Colors.configSettings.Rainbow Max Level	bool
+config.Enchant Colors.configSettings.Rainbow Saturation	slider
+config.Enchant Colors.configSettings.Rainbow Speed	slider
+config.Enchant Colors.enabled	bool
+config.Etherwarp.configSettings.Auto Sneak	bool
+config.Etherwarp.configSettings.Auto Sneak Delay	slider
+config.Etherwarp.configSettings.Etherwarp Overlay	bool
+config.Etherwarp.configSettings.Etherwarp Sound	bool
+config.Etherwarp.configSettings.Fill Color	color
+config.Etherwarp.configSettings.Full Block	bool
+config.Etherwarp.configSettings.Invalid Fill Color 	color
+config.Etherwarp.configSettings.Invalid Outline Color 	color
+config.Etherwarp.configSettings.Left-Click Etherwarp	bool
+config.Etherwarp.configSettings.Line Width	slider
+config.Etherwarp.configSettings.Mode	dropdown
+config.Etherwarp.configSettings.Outline Color	color
+config.Etherwarp.configSettings.Phase	bool
+config.Etherwarp.configSettings.Show Fail	bool
+config.Etherwarp.configSettings.Show Overlay While Holding	bool
+config.Etherwarp.configSettings.Swing Hand	bool
+config.Etherwarp.configSettings.Zero-Ping Sound	bool
+config.Etherwarp.enabled	bool
+config.F4 Features.configSettings.Bear Color	color
+config.F4 Features.configSettings.Box Color	color
+config.F4 Features.configSettings.ESP Spirit Bear	bool
+config.F4 Features.configSettings.ESP Spirit Bow	bool
+config.F4 Features.configSettings.ESP Thorn	bool
+config.F4 Features.configSettings.Spirit Bear HUD	bool
+config.F4 Features.configSettings.Thorn Color	color
+config.F4 Features.enabled	bool
+config.F7 Titles.configSettings.Crystal Titles	bool
+config.F7 Titles.configSettings.Duration	slider
+config.F7 Titles.configSettings.Format	textinput
+config.F7 Titles.configSettings.Gate Titles	bool
+config.F7 Titles.configSettings.Lightning Timer	bool
+config.F7 Titles.configSettings.Phase Done	bool
+config.F7 Titles.configSettings.Terminal Titles	bool
+config.F7 Titles.configSettings.Wither Titles	bool
+config.F7 Titles.enabled	bool
+config.Freeze Display.configSettings.Color	color
+config.Freeze Display.configSettings.Only in Dungeons	bool
+config.Freeze Display.configSettings.Threshold	slider
+config.Freeze Display.enabled	bool
+config.Gate Highlight.configSettings.Fill Color	color
+config.Gate Highlight.configSettings.Line Width	slider
+config.Gate Highlight.configSettings.Mode	dropdown
+config.Gate Highlight.configSettings.Outline Color	color
+config.Gate Highlight.configSettings.Phase	bool
+config.Gate Highlight.enabled	bool
+config.Gyro Helper.configSettings.Box Color	color
+config.Gyro Helper.configSettings.Draw Box	bool
+config.Gyro Helper.configSettings.Draw Sucking Range	bool
+config.Gyro Helper.configSettings.Ring Color	color
+config.Gyro Helper.configSettings.Ring Width	slider
+config.Gyro Helper.enabled	bool
+config.Hidden Mobs.configSettings.Show Fels	bool
+config.Hidden Mobs.configSettings.Show Shadow Assassins	bool
+config.Hidden Mobs.configSettings.Show Stealthy	bool
+config.Hidden Mobs.enabled	bool
+config.Hub Map.configSettings.Image	dropdown
+config.Hub Map.configSettings.Image Fit Mode	dropdown
+config.Hub Map.configSettings.Image URL	textinput
+config.Hub Map.configSettings.Reload Image	button
+config.Hub Map.enabled	bool
+config.I Hate Diorite.enabled	bool
+config.I Hate Doors.configSettings.Blood Door Glass	dropdown
+config.I Hate Doors.configSettings.Entrance Door Glass	dropdown
+config.I Hate Doors.configSettings.Glass Blood Door	bool
+config.I Hate Doors.configSettings.Glass Entrance Door	bool
+config.I Hate Doors.configSettings.Glass Wither Door	bool
+config.I Hate Doors.configSettings.Wither Door Glass	dropdown
+config.I Hate Doors.enabled	bool
+config.I4 Helper.configSettings.Complete Color	color
+config.I4 Helper.configSettings.Highlight Position	dropdown
+config.I4 Helper.configSettings.Line Width	slider
+config.I4 Helper.configSettings.Mode	dropdown
+config.I4 Helper.configSettings.Phase	bool
+config.I4 Helper.configSettings.Prediction Color	color
+config.I4 Helper.configSettings.Show Prediction	bool
+config.I4 Helper.configSettings.Target Color	color
+config.I4 Helper.enabled	bool
+config.Info Display.configSettings.12 Hour Clock	bool
+config.Info Display.configSettings.CPS Display	bool
+config.Info Display.configSettings.CPS Label Color	color
+config.Info Display.configSettings.CPS Label Position	dropdown
+config.Info Display.configSettings.CPS Number Color	color
+config.Info Display.configSettings.CPS Separator Color	color
+config.Info Display.configSettings.Clock Color	color
+config.Info Display.configSettings.Clock Display	bool
+config.Info Display.configSettings.Colorize Ping	bool
+config.Info Display.configSettings.FPS Color	color
+config.Info Display.configSettings.FPS Display	bool
+config.Info Display.configSettings.Ping Color	color
+config.Info Display.configSettings.Ping Display	bool
+config.Info Display.configSettings.Show Seconds	bool
+config.Info Display.configSettings.Show ms suffix	bool
+config.Info Display.configSettings.TPS Color	color
+config.Info Display.configSettings.TPS Display	bool
+config.Info Display.enabled	bool
+config.Inventory Search.configSettings.Highlight Color	color
+config.Inventory Search.configSettings.Ignore Caps	bool
+config.Inventory Search.configSettings.Search Lore	bool
+config.Inventory Search.enabled	bool
+config.Item Overlays.configSettings.Cake Numbers	bool
+config.Item Overlays.configSettings.Enchanted Book Abbreviation	bool
+config.Item Overlays.configSettings.Enchanted Book Level	bool
+config.Item Overlays.enabled	bool
+config.Item Rarity.configSettings.Color Style	dropdown
+config.Item Rarity.configSettings.Draw on Hotbar	bool
+config.Item Rarity.configSettings.Rarity Opacity	slider
+config.Item Rarity.configSettings.Rarity Style	dropdown
+config.Item Rarity.enabled	bool
+config.Item Tooltip.configSettings.Item Prices	bool
+config.Item Tooltip.configSettings.Item Quality	bool
+config.Item Tooltip.configSettings.NPC Sell Price	bool
+config.Item Tooltip.configSettings.Scale Speed	slider
+config.Item Tooltip.configSettings.Scroll Speed	slider
+config.Item Tooltip.configSettings.Scrollable Tooltips	bool
+config.Item Tooltip.configSettings.Tooltip Scale	slider
+config.Item Tooltip.enabled	bool
+config.Lava To Water.configSettings.Color Tint	bool
+config.Lava To Water.configSettings.Hide fog	bool
+config.Lava To Water.configSettings.Tint Color	color
+config.Lava To Water.enabled	bool
+config.Leap Counter.configSettings.Alert Complete	bool
+config.Leap Counter.configSettings.Complete Text	textinput
+config.Leap Counter.enabled	bool
+config.Leap Menu.configSettings.After Blood Only	bool
+config.Leap Menu.configSettings.Announce Leap	bool
+config.Leap Menu.configSettings.Custom Leap Order	list
+config.Leap Menu.configSettings.Custom Leap Type	textinput
+config.Leap Menu.configSettings.Hide Players	bool
+config.Leap Menu.configSettings.Hide Time	slider
+config.Leap Menu.configSettings.Highlight Players in core	bool
+config.Leap Menu.configSettings.Leap Keybinds	bool
+config.Leap Menu.configSettings.Leap Menu	bool
+config.Leap Menu.configSettings.Leap Message	textinput
+config.Leap Menu.configSettings.Leap Order	dropdown
+config.Leap Menu.configSettings.Left Click Only	bool
+config.Leap Menu.configSettings.Map Leap Scale	slider
+config.Leap Menu.configSettings.Menu Scale	slider
+config.Leap Menu.configSettings.Mode	dropdown
+config.Leap Menu.configSettings.Render Mode	dropdown
+config.Leap Menu.configSettings.Show Last Door Opener	bool
+config.Leap Menu.configSettings.Tint Dead Players	bool
+config.Leap Menu.enabled	bool
+config.Livid Solver.configSettings.Hide Wrong	bool
+config.Livid Solver.configSettings.Highlight Color	color
+config.Livid Solver.configSettings.Ice Spray Sound	bool
+config.Livid Solver.configSettings.Ice Spray Title	bool
+config.Livid Solver.configSettings.Invulnerability Timer	bool
+config.Livid Solver.configSettings.Show HP	bool
+config.Livid Solver.configSettings.Tracer	bool
+config.Livid Solver.configSettings.Tracer Color	color
+config.Livid Solver.enabled	bool
+config.Loadout Keybinds.configSettings.Auto Close On Use	bool
+config.Loadout Keybinds.configSettings.Block Barrier Click	bool
+config.Loadout Keybinds.configSettings.Keep Open On	multicheckbox
+config.Loadout Keybinds.configSettings.Use Hotbar Binds	bool
+config.Loadout Keybinds.enabled	bool
+config.M7 Relics.configSettings.Block Wrong Relic	bool
+config.M7 Relics.configSettings.Box Relics	bool
+config.M7 Relics.configSettings.Full Block Anvil	bool
+config.M7 Relics.configSettings.Place Timer	bool
+config.M7 Relics.configSettings.Relic Look	bool
+config.M7 Relics.configSettings.Relic Look Time	slider
+config.M7 Relics.configSettings.Relic Place Triggerbot	bool
+config.M7 Relics.configSettings.Relic Triggerbot	bool
+config.M7 Relics.configSettings.Spawn Timer	bool
+config.M7 Relics.enabled	bool
+config.Mage Beam.configSettings.&dI am Skizo!!!!	bool
+config.Mage Beam.configSettings.Cancel Mage Beam	bool
+config.Mage Beam.configSettings.Duration	slider
+config.Mage Beam.configSettings.Fade	bool
+config.Mage Beam.configSettings.Hide Sheep	bool
+config.Mage Beam.configSettings.Line Width	slider
+config.Mage Beam.configSettings.Primary Color	color
+config.Mage Beam.enabled	bool
+config.Mask Timers.configSettings.Always Show	bool
+config.Mask Timers.configSettings.Dungeons Only	bool
+config.Mask Timers.configSettings.Invulnerability Timers	bool
+config.Mask Timers.configSettings.Proc Message	bool
+config.Mask Timers.configSettings.Proc Notification	bool
+config.Mask Timers.configSettings.Ready Notification	bool
+config.Mask Timers.configSettings.Style	dropdown
+config.Mask Timers.enabled	bool
+config.Maxors Crystals.configSettings.Place Alert	bool
+config.Maxors Crystals.configSettings.Place Timer	bool
+config.Maxors Crystals.configSettings.Spawn Timer	bool
+config.Maxors Crystals.enabled	bool
+config.Melody Alert.configSettings.Melody Message	textinput
+config.Melody Alert.configSettings.Progress Mode	dropdown
+config.Melody Alert.enabled	bool
+config.Melody Display.configSettings.Alert Duration	slider
+config.Melody Display.configSettings.Format	textinput
+config.Melody Display.configSettings.Play sound	bool
+config.Melody Display.enabled	bool
+config.Mod Hider.enabled	bool
+config.Mono Audio.enabled	bool
+config.Nametag Tweaks.configSettings.Hide Dinnerbone Nametag	bool
+config.Nametag Tweaks.configSettings.Hide Nametag Background	bool
+config.Nametag Tweaks.configSettings.Shadowed Nametag	bool
+config.Nametag Tweaks.configSettings.Show Own Nametag	bool
+config.Nametag Tweaks.enabled	bool
+config.No Item Place.enabled	bool
+config.Party Finder.configSettings.Auto Kick	bool
+config.Party Finder.configSettings.Floor	dropdown
+config.Party Finder.configSettings.Inform Kicked	bool
+config.Party Finder.configSettings.Join Stats	bool
+config.Party Finder.configSettings.Master Mode	bool
+config.Party Finder.configSettings.Maximum Seconds	slider
+config.Party Finder.configSettings.Minimum MP	slider
+config.Party Finder.configSettings.Minimum Secrets	slider
+config.Party Finder.configSettings.Show Level Req	bool
+config.Party Finder.configSettings.Show Missing Classes	bool
+config.Party Finder.configSettings.Show Missing List	bool
+config.Party Finder.configSettings.Show Player Stats	multicheckbox
+config.Party Finder.enabled	bool
+config.Party HUD.configSettings.Show Pending Invites	bool
+config.Party HUD.enabled	bool
+config.Party Helper.configSettings.Auto Party Chat	bool
+config.Party Helper.configSettings.Enabled Commands	multicheckbox
+config.Party Helper.configSettings.Leader Only	bool
+config.Party Helper.configSettings.Party Commands	bool
+config.Party Helper.configSettings.Reformat Party List	bool
+config.Party Helper.enabled	bool
+config.Pet Display.configSettings.Auto Pet Title	bool
+config.Pet Display.configSettings.Display Options	multicheckbox
+config.Pet Display.configSettings.Dungeons Only	bool
+config.Pet Display.configSettings.Highlight Active pet	bool
+config.Pet Display.configSettings.Highlight color	color
+config.Pet Display.configSettings.Pet Display	bool
+config.Pet Display.enabled	bool
+config.Pet Menu.configSettings.Favourite Pets Only	bool
+config.Pet Menu.configSettings.Hover Color	color
+config.Pet Menu.configSettings.Segment Color	color
+config.Pet Menu.configSettings.Separator Color	color
+config.Pet Menu.configSettings.Show Key Labels	bool
+config.Pet Menu.configSettings.Use Hotbar Binds	bool
+config.Pet Menu.configSettings.Wheel Scale	slider
+config.Pet Menu.enabled	bool
+config.Player HUD.configSettings.Elements	multicheckbox
+config.Player HUD.configSettings.Hide Armor bar	bool
+config.Player HUD.configSettings.Hide Food bar	bool
+config.Player HUD.configSettings.Hide Health bar	bool
+config.Player HUD.configSettings.Hide from Actionbar	multicheckbox
+config.Player HUD.enabled	bool
+config.Player Opacity.configSettings.Click Through	bool
+config.Player Opacity.configSettings.Distance	slider
+config.Player Opacity.configSettings.Dungeons only	bool
+config.Player Opacity.configSettings.Opacity	slider
+config.Player Opacity.enabled	bool
+config.Protect Item.configSettings.Protect Key	keybind
+config.Protect Item.configSettings.Protect Notification	bool
+config.Protect Item.configSettings.Protect Recombobulated	bool
+config.Protect Item.configSettings.Protect Skyblock ID	bool
+config.Protect Item.configSettings.Protect Starred	bool
+config.Protect Item.configSettings.Protect UUID	bool
+config.Protect Item.configSettings.Show Protected Items	bool
+config.Protect Item.enabled	bool
+config.Puzzle Solvers.configSettings.Answer Color	color
+config.Puzzle Solvers.configSettings.Auto Walk	bool
+config.Puzzle Solvers.configSettings.Blaze Done Message	bool
+config.Puzzle Solvers.configSettings.Blazes to Highlight	slider
+config.Puzzle Solvers.configSettings.Block Wrong Clicks	bool
+config.Puzzle Solvers.configSettings.Boulder Box Color	color
+config.Puzzle Solvers.configSettings.Click Color	color
+config.Puzzle Solvers.configSettings.Correct Chest Color	color
+config.Puzzle Solvers.configSettings.Correct Pad Color	color
+config.Puzzle Solvers.configSettings.Enabled	bool
+config.Puzzle Solvers.configSettings.Enabled 	bool
+config.Puzzle Solvers.configSettings.Enabled  	bool
+config.Puzzle Solvers.configSettings.Enabled   	bool
+config.Puzzle Solvers.configSettings.Enabled    	bool
+config.Puzzle Solvers.configSettings.Enabled     	bool
+config.Puzzle Solvers.configSettings.Enabled      	bool
+config.Puzzle Solvers.configSettings.Enabled       	bool
+config.Puzzle Solvers.configSettings.Enabled        	bool
+config.Puzzle Solvers.configSettings.Enabled         	bool
+config.Puzzle Solvers.configSettings.First Blaze	color
+config.Puzzle Solvers.configSettings.Hide Wrong Chests	bool
+config.Puzzle Solvers.configSettings.Highlight Color	color
+config.Puzzle Solvers.configSettings.Line Color	color
+config.Puzzle Solvers.configSettings.Next Click Color	color
+config.Puzzle Solvers.configSettings.Next Segment Color	color
+config.Puzzle Solvers.configSettings.Other Blazes	color
+config.Puzzle Solvers.configSettings.Phase Through Walls	bool
+config.Puzzle Solvers.configSettings.Prediction	bool
+config.Puzzle Solvers.configSettings.Prediction Color	color
+config.Puzzle Solvers.configSettings.Prevent Miss Click	bool
+config.Puzzle Solvers.configSettings.Quiz Timer	bool
+config.Puzzle Solvers.configSettings.Render Lines	bool
+config.Puzzle Solvers.configSettings.Second Blaze	color
+config.Puzzle Solvers.configSettings.Segments Color	color
+config.Puzzle Solvers.configSettings.Show All Moves	bool
+config.Puzzle Solvers.configSettings.Tracer	bool
+config.Puzzle Solvers.configSettings.Walk Style	dropdown
+config.Puzzle Solvers.configSettings.Wrong Chest Color	color
+config.Puzzle Solvers.configSettings.Wrong Pad Color	color
+config.Puzzle Solvers.enabled	bool
+config.Pvp Blink.configSettings.Blink Duration	slider
+config.Pvp Blink.configSettings.Blink Key	keybind
+config.Pvp Blink.configSettings.Mode	dropdown
+config.Pvp Blink.enabled	bool
+config.Ragnarock.configSettings.Alert Cancelled	bool
+config.Ragnarock.configSettings.Strength Gained	bool
+config.Ragnarock.enabled	bool
+config.Render Optimizer.configSettings.Hide 0 Health	bool
+config.Render Optimizer.configSettings.Hide Dead Mobs	bool
+config.Render Optimizer.configSettings.Hide Display Entities	bool
+config.Render Optimizer.configSettings.Hide Falling Blocks	bool
+config.Render Optimizer.configSettings.Hide Fire On Entities	bool
+config.Render Optimizer.configSettings.Hide Healer Fairy	bool
+config.Render Optimizer.configSettings.Hide Healer Orbs	bool
+config.Render Optimizer.configSettings.Hide Lightning Bolts	bool
+config.Render Optimizer.configSettings.Hide Non Star Mob's Nametag	bool
+config.Render Optimizer.configSettings.Hide P5 Particles	bool
+config.Render Optimizer.configSettings.Hide P5 Tentacles	bool
+config.Render Optimizer.configSettings.Hide Soul Weaver	bool
+config.Render Optimizer.configSettings.Hide Star Mobs's Nametag	bool
+config.Render Optimizer.configSettings.Hide Talisman Coins	bool
+config.Render Optimizer.configSettings.Hide XP Orbs	bool
+config.Render Optimizer.enabled	bool
+config.Room Alerts.configSettings.Cleared	bool
+config.Room Alerts.configSettings.Display Time	slider
+config.Room Alerts.configSettings.Secrets Done	bool
+config.Room Alerts.enabled	bool
+config.Run Splits.configSettings.Print Splits	bool
+config.Run Splits.configSettings.Show 300 Score Time	bool
+config.Run Splits.configSettings.Show Time Lost	bool
+config.Run Splits.configSettings.Show Wither Doors	bool
+config.Run Splits.configSettings.Total Time	bool
+config.Run Splits.enabled	bool
+config.SB Kick.configSettings.Send Party Message	bool
+config.SB Kick.enabled	bool
+config.Salvage Overlay.configSettings.50% stats Color	color
+config.Salvage Overlay.configSettings.Highlight Color	color
+config.Salvage Overlay.enabled	bool
+config.Score Calculator.configSettings.270 score Title	bool
+config.Score Calculator.configSettings.270 score message	bool
+config.Score Calculator.configSettings.300 score Title	bool
+config.Score Calculator.configSettings.300 score message	bool
+config.Score Calculator.configSettings.Force Paul	bool
+config.Score Calculator.configSettings.HUD Element	bool
+config.Score Calculator.configSettings.Hide in Boss	bool
+config.Score Calculator.configSettings.Message	textinput
+config.Score Calculator.configSettings.Message 	textinput
+config.Score Calculator.configSettings.Send Bat Message	bool
+config.Score Calculator.configSettings.Send Mimic Message	bool
+config.Score Calculator.configSettings.Send Prince Message	bool
+config.Score Calculator.configSettings.Title Message	textinput
+config.Score Calculator.configSettings.Title Message 	textinput
+config.Score Calculator.enabled	bool
+config.Scoreboard Logger.configSettings.Log Mode	dropdown
+config.Scoreboard Logger.configSettings.Only In Dungeons	bool
+config.Scoreboard Logger.configSettings.Open Logs Folder	button
+config.Scoreboard Logger.configSettings.With formatting	bool
+config.Scoreboard Logger.enabled	bool
+config.Scoreboard.configSettings.Background Opacity	slider
+config.Scoreboard.configSettings.Hide Server ID	bool
+config.Scoreboard.enabled	bool
+config.Secrets.configSettings.Button	bool
+config.Secrets.configSettings.Button Hitbox Size	slider
+config.Secrets.configSettings.Close Chest	bool
+config.Secrets.configSettings.HUD Prefix	textinput
+config.Secrets.configSettings.Highlight Clicked Secret	bool
+config.Secrets.configSettings.Highlight Color	color
+config.Secrets.configSettings.Highlight Time	slider
+config.Secrets.configSettings.Interact Delay	slider
+config.Secrets.configSettings.Lever	bool
+config.Secrets.configSettings.Lever Hitbox Size	slider
+config.Secrets.configSettings.Lever In Boss	bool
+config.Secrets.configSettings.Mushroom	bool
+config.Secrets.configSettings.Render Mode	dropdown
+config.Secrets.configSettings.Secret HUD	bool
+config.Secrets.configSettings.Secret Sound	bool
+config.Secrets.configSettings.Secrets Triggerbot	bool
+config.Secrets.configSettings.See Through Walls	bool
+config.Secrets.configSettings.Skulls	bool
+config.Secrets.configSettings.TB Options	multicheckbox
+config.Secrets.enabled	bool
+config.Simon Says.configSettings.Alert Sound	bool
+config.Simon Says.configSettings.Alerts Enabled	bool
+config.Simon Says.configSettings.Auto Start	bool
+config.Simon Says.configSettings.Block Wrong Clicks	bool
+config.Simon Says.configSettings.Button Numbers	bool
+config.Simon Says.configSettings.First Color	color
+config.Simon Says.configSettings.Number Color	color
+config.Simon Says.configSettings.Other Color	color
+config.Simon Says.configSettings.Outline	bool
+config.Simon Says.configSettings.Phase	bool
+config.Simon Says.configSettings.Progress Display	bool
+config.Simon Says.configSettings.Progress Format	textinput
+config.Simon Says.configSettings.SS Break Alert	bool
+config.Simon Says.configSettings.SS skip Compatibility	bool
+config.Simon Says.configSettings.Second Color	color
+config.Simon Says.configSettings.Send Restart Chat	bool
+config.Simon Says.configSettings.Show Title	bool
+config.Simon Says.configSettings.Start Click Delay	slider
+config.Simon Says.configSettings.Start Clicks	slider
+config.Simon Says.configSettings.Triggerbot	bool
+config.Simon Says.enabled	bool
+config.Slot Binding.configSettings.Binding key	keybind
+config.Slot Binding.configSettings.Border Color	color
+config.Slot Binding.configSettings.Draw Border	bool
+config.Slot Binding.configSettings.Draw Line	bool
+config.Slot Binding.configSettings.Hover Only	bool
+config.Slot Binding.configSettings.Line Color	color
+config.Slot Binding.configSettings.Show Bound Slots	bool
+config.Slot Binding.configSettings.bindings	map
+config.Slot Binding.enabled	bool
+config.Snappy Tappy.enabled	bool
+config.Sound Manager.enabled	bool
+config.Spring Boots.configSettings.Box Color	color
+config.Spring Boots.configSettings.Draw Box	bool
+config.Spring Boots.configSettings.Draw Mode	dropdown
+config.Spring Boots.configSettings.Render Mode	dropdown
+config.Spring Boots.configSettings.See Through Walls	bool
+config.Spring Boots.configSettings.Show in HUD	bool
+config.Spring Boots.enabled	bool
+config.Star Mob ESP.configSettings.Bat Color	color
+config.Star Mob ESP.configSettings.Fel Color	color
+config.Star Mob ESP.configSettings.Highlight Bats	bool
+config.Star Mob ESP.configSettings.Spawn Detection	bool
+config.Star Mob ESP.configSettings.Star Mob Color	color
+config.Star Mob ESP.enabled	bool
+config.Storage Overlay.configSettings.Columns	slider
+config.Storage Overlay.configSettings.Custom Names	map
+config.Storage Overlay.configSettings.Hide Non-Matching Pages	bool
+config.Storage Overlay.configSettings.Max Height	slider
+config.Storage Overlay.configSettings.Retain Scroll	bool
+config.Storage Overlay.configSettings.Scale	slider
+config.Storage Overlay.configSettings.Scroll Speed	slider
+config.Storage Overlay.configSettings.Show Custom Names	bool
+config.Storage Overlay.configSettings.Tooltip Scroll	bool
+config.Storage Overlay.enabled	bool
+config.Tac Timer.configSettings.Fill Color	color
+config.Tac Timer.configSettings.Mode	dropdown
+config.Tac Timer.configSettings.Outline Color	color
+config.Tac Timer.configSettings.Reverse Timer	bool
+config.Tac Timer.configSettings.Start Waypoint	bool
+config.Tac Timer.configSettings.Tac Prefix	bool
+config.Tac Timer.configSettings.Timer Suffix	bool
+config.Tac Timer.enabled	bool
+config.Teammate ESP.configSettings.Highlight Teammates	bool
+config.Teammate ESP.configSettings.Show Teammate Name	bool
+config.Teammate ESP.enabled	bool
+config.Term AC.configSettings.Clicks Per Second	slider
+config.Term AC.configSettings.Disable With Rend	bool
+config.Term AC.enabled	bool
+config.Terminal ESP.configSettings.Fill Color	color
+config.Terminal ESP.configSettings.Flash Color	color
+config.Terminal ESP.configSettings.Flash On Click	bool
+config.Terminal ESP.configSettings.Line Width	slider
+config.Terminal ESP.configSettings.Mode	dropdown
+config.Terminal ESP.configSettings.Outline Color	color
+config.Terminal ESP.configSettings.Phase	bool
+config.Terminal ESP.enabled	bool
+config.Terminal Solver.configSettings.1st Click Color	color
+config.Terminal Solver.configSettings.2nd Click Color	color
+config.Terminal Solver.configSettings.3rd Click Color	color
+config.Terminal Solver.configSettings.Background Color	color
+config.Terminal Solver.configSettings.Border Color	color
+config.Terminal Solver.configSettings.Break Timeout	slider
+config.Terminal Solver.configSettings.Colors	bool
+config.Terminal Solver.configSettings.Custom Menu's Scale	slider
+config.Terminal Solver.configSettings.FCD-Random	rangeslider
+config.Terminal Solver.configSettings.Max CPS	slider
+config.Terminal Solver.configSettings.Melody	bool
+config.Terminal Solver.configSettings.Melody: Column	color
+config.Terminal Solver.configSettings.Melody: Indicator	color
+config.Terminal Solver.configSettings.Melody: Wrong	color
+config.Terminal Solver.configSettings.Numbers	bool
+config.Terminal Solver.configSettings.Overlay Text Color	color
+config.Terminal Solver.configSettings.Padding	slider
+config.Terminal Solver.configSettings.Rainbow Border	bool
+config.Terminal Solver.configSettings.Rainbow Border Speed	slider
+config.Terminal Solver.configSettings.Red-Green	bool
+config.Terminal Solver.configSettings.Rubix	bool
+config.Terminal Solver.configSettings.Rubix: Negative (-)	color
+config.Terminal Solver.configSettings.Rubix: Positive (+)	color
+config.Terminal Solver.configSettings.Show Numbers	bool
+config.Terminal Solver.configSettings.Simulator Auto Next	bool
+config.Terminal Solver.configSettings.Slot Gap	slider
+config.Terminal Solver.configSettings.Slot Style	dropdown
+config.Terminal Solver.configSettings.Solution Color	color
+config.Terminal Solver.configSettings.Start-With	bool
+config.Terminal Solver.configSettings.Terminal Simulator	button
+config.Terminal Solver.configSettings.Terminal Sounds	bool
+config.Terminal Solver.configSettings.Title Text Color	color
+config.Terminal Solver.enabled	bool
+config.Terracotta Timer.enabled	bool
+config.Tick Timers.configSettings.Format	dropdown
+config.Tick Timers.configSettings.Goldor Death Ticks	bool
+config.Tick Timers.configSettings.Goldor Start Timer	bool
+config.Tick Timers.configSettings.Maxor Start	bool
+config.Tick Timers.configSettings.Prefix	bool
+config.Tick Timers.configSettings.Storm PY Timer	bool
+config.Tick Timers.configSettings.Storm Pad Timer	bool
+config.Tick Timers.configSettings.Suffix	bool
+config.Tick Timers.enabled	bool
+config.Time Changer.configSettings.Custom Time	slider
+config.Time Changer.configSettings.Time	dropdown
+config.Time Changer.enabled	bool
+config.Timer.enabled	bool
+config.Trevor Helper.configSettings.Animal ESP	bool
+config.Trevor Helper.configSettings.Auto accept	bool
+config.Trevor Helper.configSettings.Auto call	bool
+config.Trevor Helper.configSettings.Call early	slider
+config.Trevor Helper.configSettings.Cooldown Timer	bool
+config.Trevor Helper.configSettings.Elusive color	color
+config.Trevor Helper.configSettings.Endangered color	color
+config.Trevor Helper.configSettings.Show tracer	bool
+config.Trevor Helper.configSettings.Trackable color	color
+config.Trevor Helper.configSettings.Undetected color	color
+config.Trevor Helper.configSettings.Untrackable color	color
+config.Trevor Helper.enabled	bool
+config.Tweaks.configSettings.1.8 Held Skull	bool
+config.Tweaks.configSettings.Close Recipe Book	bool
+config.Tweaks.configSettings.Hide Hotbar Tooltips	bool
+config.Tweaks.configSettings.Hide Item Cooldowns	bool
+config.Tweaks.configSettings.Hide Recipe Book	bool
+config.Tweaks.configSettings.No AOTV Paths	bool
+config.Tweaks.enabled	bool
+config.Update Checker.configSettings.Auto Update	bool
+config.Update Checker.configSettings.Check For Updates	button
+config.Update Checker.configSettings.Open Latest Build/Release	button
+config.Update Checker.configSettings.Update Source	dropdown
+config.Update Checker.enabled	bool
+config.Wardrobe Keybinds.configSettings.Auto Close On Use	bool
+config.Wardrobe Keybinds.configSettings.Prevent Unequip	bool
+config.Wardrobe Keybinds.configSettings.Use Hotbar Binds	bool
+config.Wardrobe Keybinds.enabled	bool
+config.Warp Cooldown.enabled	bool
+config.WebSocket.configSettings.Muted Party Chat	bool
+config.WebSocket.enabled	bool
+config.Wither Dragons.configSettings.Arrow Stack Indicator	bool
+config.Wither Dragons.configSettings.Dragon Health	bool
+config.Wither Dragons.configSettings.Dragon Skip Box 	bool
+config.Wither Dragons.configSettings.Dragon Timer 	bool
+config.Wither Dragons.configSettings.Dragon Tracer	bool
+config.Wither Dragons.configSettings.First Dragon Only	bool
+config.Wither Dragons.configSettings.Highlight Dragons	bool
+config.Wither Dragons.configSettings.Indicator Color	color
+config.Wither Dragons.configSettings.Indicator Size	slider
+config.Wither Dragons.configSettings.Indicator Thickness	slider
+config.Wither Dragons.configSettings.Send Arrows Hit	bool
+config.Wither Dragons.configSettings.Send Dragon Time Alive	bool
+config.Wither Dragons.configSettings.Send Ice Sprayed	bool
+config.Wither Dragons.configSettings.Solo Priority	dropdown
+config.Wither Dragons.configSettings.Timer Style	dropdown
+config.Wither Dragons.configSettings.Timer Symbol	bool
+config.Wither Dragons.configSettings.Tracer Width	slider
+config.Wither Dragons.configSettings.drag prio	bool
+config.Wither Dragons.enabled	bool
+config.Wither ESP.configSettings.Goldor	color
+config.Wither ESP.configSettings.Maxor	color
+config.Wither ESP.configSettings.Necron	color
+config.Wither ESP.configSettings.Storm	color
+config.Wither ESP.enabled	bool
+config.Zero Ping Camera.configSettings.Camera Delay	slider
+config.Zero Ping Camera.configSettings.Etherwarp	bool
+config.Zero Ping Camera.configSettings.Instant Transmission	bool
+config.Zero Ping Camera.configSettings.Resync Timeout	slider
+config.Zero Ping Camera.configSettings.Wither Impact	bool
+config.Zero Ping Camera.enabled	bool
