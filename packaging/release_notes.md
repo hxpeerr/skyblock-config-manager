@@ -1,3 +1,7 @@
+## 4.1.18
+
+- No changes to the app or the mod list.
+
 ## 4.1.17
 
 - Saving while Minecraft is running from the chosen folder now asks first. Mods write their settings again when the game closes, which can undo what you saved, so close the game before saving.

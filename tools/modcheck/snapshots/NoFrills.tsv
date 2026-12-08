@@ -531,6 +531,7 @@ starredMobHighlight.style	enum
 streamerMode.baseName	string
 streamerMode.currentNick	string
 streamerMode.enabled	bool
+streamerMode.lobbyReplacement	string
 supplyHighlight.color	color
 supplyHighlight.enabled	bool
 terminalSolvers.backgroundColor	color
