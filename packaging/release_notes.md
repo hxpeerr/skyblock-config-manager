@@ -1,3 +1,10 @@
+## 4.1.19
+
+- New supported mod: Apec. Its HP and mana bars are part of the Health / mana bars feature, and its drill fuel bar is part of the Drill fuel bar feature.
+- SkyHanni moved its custom scoreboard into the separate Custom Scoreboard mod, so the Custom scoreboard feature now only uses SkyHanni on older SkyHanni versions.
+- Minecraft 26.4 is now in the list of game versions.
+- Scatha-Pro and Riccio Fishing Utils are now also checked for updates on CurseForge.
+
 ## 4.1.18
 
 - No changes to the app or the mod list.

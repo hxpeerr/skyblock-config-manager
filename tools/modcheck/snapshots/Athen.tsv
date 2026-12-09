@@ -348,8 +348,6 @@ data.slayerNametags.position	selector
 data.slayerNametags.scale	slider
 data.slayerNametags.sizing	selector
 data.slayerNametags.styles$health$effects	bool
-data.slayerSounds	bool
-data.slayerSounds.disableEnder	bool
 data.slayerStats	bool
 data.slayerStats.styleType	selector
 data.slayerTimers	bool

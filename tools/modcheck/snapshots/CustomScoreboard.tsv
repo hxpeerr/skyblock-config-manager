@@ -93,5 +93,6 @@ line_modification.tablistEventsInDungeon	bool
 line_modification.time24hFormat	bool
 outsideSkyBlock	bool
 text_shadow	bool
+unknownLinesWarning	bool
 updateEveryTick	bool
 update_notification	bool
