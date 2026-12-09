@@ -27,10 +27,13 @@
     "CaribouStonks": {"repo": "https://github.com/Siroz555/CaribouStonks", "kind": "serialentry"},
     "Athen": {"repo": "https://github.com/skies-starred/Athen", "kind": "athen"},
     "NoammAddons": {"repo": "https://github.com/Noamm9/NoammAddons", "kind": "noamm"},
-    "RFU": {"repo": "https://github.com/Ricciow/RiccioFishingUtils-Modern", "kind": "dsl"}
+    "RFU": {"repo": "https://github.com/Ricciow/RiccioFishingUtils-Modern", "kind": "dsl"},
+    "Apec": {"repo": "https://github.com/ApecMod/Apec", "kind": "apec"}
   },
   "discovery": {"min_downloads": 100000, "min_stars": 50, "max_age_days": 180},
   "ignore": {
+    "curseforge:1286702": "SkyCofl keeps its price tooltips on its server; its local settings are trade and sell protections no supported mod has",
+    "curseforge:1465941": "ScamScreener: scam warnings, which no supported mod has",
     "github:swofty-developments/hypixelrecreation": "a Hypixel server remake, not a client mod",
     "modrinth:better-hypixel-chat": "chat styling with no settings",
     "modrinth:detexturify": "removes the forced texture pack, which no supported mod does",

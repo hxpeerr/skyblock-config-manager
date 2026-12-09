@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "revision": 9,
-  "game_versions": ["26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
+  "revision": 10,
+  "game_versions": ["26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
     "NoFrills": {"files": ["NoFrills/Configuration.json", "Configuration.json"], "id": "nofrills", "slug": "nofrills"},
@@ -26,12 +26,13 @@
     "BazaarUtils": {"files": ["bazaarutils.json"], "id": "bazaarutils", "slug": "bazaar-utils", "curseforge": 1342860},
     "ModernWarpMenu": {"files": ["modernwarpmenu.json"], "id": "modernwarpmenu", "slug": "modern-warp-menu"},
     "SecretRoutes": {"files": ["SecretRoutes/xyz.yourboykyle.secretroutes.config.json"], "id": "secretroutesmod", "slug": "secret-routes-mod"},
-    "ScathaPro": {"files": ["scathapro/configV2.json"], "id": "scathapro", "slug": "scatha-pro"},
+    "ScathaPro": {"files": ["scathapro/configV2.json"], "id": "scathapro", "slug": "scatha-pro", "curseforge": 1840520},
     "LegacySkyblock": {"files": ["legacyskyblock.json"], "id": "legacyskyblock", "slug": "legacyskyblock"},
     "CaribouStonks": {"files": ["cariboustonks.json"], "id": "cariboustonks", "slug": "cariboustonks"},
     "Athen": {"files": ["athen/config/Config.json"], "id": "athen", "slug": "athen"},
     "NoammAddons": {"files": ["NoammAddons/config.json"], "id": "noammaddons", "slug": "noammaddons"},
-    "RFU": {"files": ["rfu/settings.jsonc"], "id": "rfu", "slug": "rfu"}
+    "RFU": {"files": ["rfu/settings.jsonc"], "id": "rfu", "slug": "rfu", "curseforge": 1841565},
+    "Apec": {"files": ["Apec/Settings.json"], "id": "apec", "slug": "apec", "curseforge": 393276}
   },
   "areas": ["Dungeons", "Floor 7", "Secrets", "Kuudra", "Slayers", "Farming", "Mining", "Foraging", "Hunting", "Fishing", "Events", "Rift", "GUI/HUD", "Inventory", "Tooltips", "Auction House", "Bazaar", "Chat", "Visuals", "Controls", "Misc"],
   "split_areas": {"Floor 7": "Dungeons", "Secrets": "Dungeons", "Chat": "Misc", "Visuals": "Misc", "Controls": "Misc"},
@@ -519,7 +520,8 @@
     {"area": "Mining", "name": "Drill fuel bar", "mods": {
       "Firmament": "pickaxe-info.fuel-bar",
       "SkyBlockAddons": "*DRILL_FUEL_BAR.value",
-      "Skyblocker": "mining.enableDrillFuel"
+      "Skyblocker": "mining.enableDrillFuel",
+      "Apec": "DRILL_FUEL_BAR"
     }},
     {"area": "Mining", "name": "HOTM level as stack size", "mods": {
       "SkyOcean": "*mining.hotmStackSize",
@@ -770,7 +772,8 @@
       "Skyblocker": "uiAndVisuals.bars.enableBars",
       "Odin": "Player Display.enabled",
       "SkyBlockAddons": ["*HEALTH_BAR.value", "*MANA_BAR.value"],
-      "Stella": "*bars"
+      "Stella": "*bars",
+      "Apec": ["HP_BAR", "MP_BAR"]
     }},
     {"area": "GUI/HUD", "name": "Item ability cooldowns", "mods": {
       "SkyHanni": "inventory.itemAbilities.itemAbilityCooldown",

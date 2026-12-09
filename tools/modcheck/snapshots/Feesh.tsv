@@ -90,7 +90,6 @@ Commands.terryShopPricesPriceMode	enum
 General.auctionPriceApi	enum
 General.soundMode	enum
 Items.compactRodPartTooltip	bool
-Items.katWrongPetsHighlighter	bool
 Items.showAutoRecombFlag	bool
 Items.showExpertiseKillsTooltip	bool
 Items.showMobyDuckProgress	bool

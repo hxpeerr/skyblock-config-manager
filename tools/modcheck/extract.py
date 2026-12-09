@@ -850,8 +850,20 @@ def noamm(root):
     return rows
 
 
+def apec(root):
+    path = find(root, "SettingsManager.java")
+    if path is None:
+        return []
+    src = read(path)
+    names = {m.group(1): m.group(2) for m in re.finditer(r"put\(\s*(?:SettingID\.)?([A-Z][A-Z0-9_]+)\s*,\s*new\s+Tuple<[^>]*>\s*\(\s*\"([^\"]*)\"", src)}
+    rows = []
+    for m in re.finditer(r"^\s*add\(\s*new\s+Setting\(\s*(?:SettingID\.)?([A-Z][A-Z0-9_]+)\s*,\s*(true|false)\s*\)", src, re.M):
+        rows.append((m.group(1), BOOL, names.get(m.group(1), humanize(m.group(1).lower()))))
+    return rows
+
+
 KINDS = {"skyhanni": skyhanni, "midnight": midnight, "serialentry": serialentry, "stella": stella, "devonian": devonian, "scathapro": scathapro, "yacl": yacl, "nofrills": nofrills, "firmament": firmament, "odin": odin,
-         "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "athen": athen, "noamm": noamm, "none": lambda root: []}
+         "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "athen": athen, "noamm": noamm, "apec": apec, "none": lambda root: []}
 
 
 def extract(kind, root):

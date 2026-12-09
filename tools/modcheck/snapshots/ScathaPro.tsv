@@ -10,6 +10,7 @@ achievements.pins.overlayPositionY	other
 achievements.pins.overlayScale	other
 achievements.pins.textCycle.descriptionSeconds	other
 achievements.pins.textCycle.nameSeconds	other
+achievements.pins.visibility	other
 achievements.playAlerts	bool
 achievements.playRepeatAlerts	bool
 alerts.alertTypes.antiSleepAlert.enabled	bool
@@ -52,12 +53,12 @@ miscellaneous.chatCopyButtonMode	other
 miscellaneous.chatPrefixType	other
 miscellaneous.compactLockpickMessagesEnabled	bool
 miscellaneous.dailyStreakMessages	bool
+miscellaneous.dropMessageExtension.emphasizeScathaText	other
 miscellaneous.dropMessageExtension.rarity.addRarity	other
 miscellaneous.dropMessageExtension.rarity.colored	bool
 miscellaneous.dropMessageExtension.rarity.uppercase	bool
 miscellaneous.dropMessageExtension.stats.addEffectiveMagicFind	other
 miscellaneous.dropMessageExtension.stats.addMagicFind	other
-miscellaneous.dropMessageExtension.stats.addPetLuck	other
 miscellaneous.dryStreakMessage	bool
 miscellaneous.fullBackupsLimit	other
 miscellaneous.hideUncoveredChestMessage	bool
@@ -70,9 +71,9 @@ miscellaneous.rotationLock.iconOffset.x	other
 miscellaneous.rotationLock.iconOffset.y	other
 miscellaneous.scathaDropsSlotMachine.applyRandomOffset	bool
 miscellaneous.scathaDropsSlotMachine.enabled	bool
-miscellaneous.scathaDropsSlotMachine.hidePetRarity	bool
-miscellaneous.scathaDropsSlotMachine.maxFakeScathaRarity	other
+miscellaneous.scathaDropsSlotMachine.prioritizeNearWin	bool
 miscellaneous.scathaDropsSlotMachine.scaleMultiplier	other
+miscellaneous.scathaDropsSlotMachine.scathaPetChance	other
 miscellaneous.showScathaProMenuButtons	bool
 miscellaneous.valueUpdatedMessagesEnabled	bool
 miscellaneous.wormSpawnTimerMessage	bool
