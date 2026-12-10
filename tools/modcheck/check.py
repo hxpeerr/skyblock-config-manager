@@ -496,8 +496,9 @@ def check_releases(report, features, mods, infos):
             if is_release(v) and vt(v) > vt(newest_app):
                 new_mc.setdefault(v, []).append(name)
         repo = mods.get(name, {}).get("repo")
-        if project and project.get("source_url") and repo and norm_repo(project["source_url"]) != norm_repo(repo):
-            moved.append(f"{name}: Modrinth links the source to {project['source_url']}, but tools/modcheck/mods.json has {repo}")
+        known = {norm_repo(r) for r in [repo] + mods.get(name, {}).get("old_repos", []) if r}
+        if project and project.get("source_url") and repo and norm_repo(project["source_url"]) not in known:
+            moved.append(f"{name}: Modrinth links the source to {project['source_url']}, but tools/modcheck/mods.json has {repo}. If that link is outdated, add it to `old_repos` there")
         if out.get("curseforge_found"):
             p = out["curseforge_found"]
             cf_found.append(f"{name}: {p['url']} (project {p['id']}). Add `\"curseforge\": {p['id']}` to its entry in features.jsonc so the app checks CurseForge for its updates too")
@@ -548,7 +549,7 @@ def discover(report, features, mods, config):
     ignore = mods.get("ignore", {})
     known_slugs = {m.get("slug") for m in features["mods"].values()} | {m.get("id") for m in features["mods"].values()}
     known_cf = {m.get("curseforge") for m in features["mods"].values() if m.get("curseforge")}
-    known_repos = {norm_repo(m.get("repo")) for m in mods.get("mods", {}).values() if m.get("repo")}
+    known_repos = {norm_repo(r) for m in mods.get("mods", {}).values() for r in [m.get("repo")] + m.get("old_repos", []) if r}
     known_names = {norm_name(n) for n in features["mods"]} | {norm_name(m.get("id")) for m in features["mods"].values()}
     cands = {}
 
