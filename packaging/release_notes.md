@@ -1,3 +1,11 @@
+## 4.2.0
+
+- New look. The pages are now in a sidebar, and red numbers next to Priorities and Unique show how many conflicts are left. The Minecraft version picker is at the bottom of the sidebar.
+- The green button is always the next step: choose your config folder, then Resolve conflicts, then Save changes. Buttons that can't do anything yet are grayed out.
+- The settings tables say what to fix in plain words, like "Should be Off", "Unsaved" or "Locked", instead of separate Recommended and Status columns. On/off settings have a switch you can click.
+- The Keep the mod list up to date switch moved to App updates, next to the mod list version.
+- Confirmation buttons say what they do, like Discard changes or Save anyway, instead of Yes and No.
+
 ## 4.1.20
 
 - No changes to the app or the mod list.
