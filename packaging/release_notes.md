@@ -1,3 +1,8 @@
+## 4.2.1
+
+- SBO's latest update moved most of its settings into new sections. Everything the app already handled for SBO keeps working, and SBO's new Party Commands switch is now part of the Party chat commands feature.
+- New shared features for Diana: Diana guess line, for SBO, SkyHanni and NoFrills, and Spade title on chain end and Spade title on arrow fail, for SBO and SkyHanni.
+
 ## 4.2.0
 
 - New look. The pages are now in a sidebar, and red numbers next to Priorities and Unique show how many conflicts are left. The Minecraft version picker is at the bottom of the sidebar.

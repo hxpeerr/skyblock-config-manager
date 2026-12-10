@@ -1,23 +1,51 @@
 Burrows.ChainEndColor	color
-Burrows.SpadeGuessOptimizerColor	color
+Burrows.ClosestGuessColor	color
+Burrows.MobColor	color
+Burrows.OptimalOrderLineColor	color
+Burrows.OtherGuessColor	color
+Burrows.StartColor	color
+Burrows.SubGuessColor	color
+Burrows.TreasureColor	color
 Burrows.arrowGuess	bool
 Burrows.avoidDeadMobHitbox	bool
-Burrows.chainEndTitleDistance	int
+Burrows.beamDistance	int
 Burrows.closeBurrowDetection	bool
-Burrows.curveSpadeGuess	bool
+Burrows.dianaLineWidth	int
+Burrows.drawOptimalOrderLines	bool
+Burrows.dynamicWaypointOpacity	bool
+Burrows.guessAndBurrowLine	bool
 Burrows.highlightChainEnds	bool
-Burrows.lookForMaxChains	bool
-Burrows.muteBuggedSpadeSounds	bool
+Burrows.inqLine	bool
+Burrows.lookAlike	bool
 Burrows.ongoingChainsDisplay	bool
-Burrows.optimizerDetour	int
 Burrows.showArrowSubGuesses	bool
+Burrows.showBeaconBeam	bool
 Burrows.showChainStep	bool
+Burrows.showDistanceCutoff	int
 Burrows.showTextOnSubGuess	bool
-Burrows.showTitleWhenChainEnds	bool
-Burrows.showTitleWhenFailure	bool
+Burrows.showTimesDug	bool
 Burrows.simpleChainsOverlayMode	bool
-Burrows.spadeGuess	bool
-Burrows.spadeGuessOptimizer	bool
+Burrows.waypointLines	bool
+Burrows.waypointOpacity	int
+Burrows.waypointText	bool
+Burrows.waypointTextOpacity	int
+Burrows.waypointTextScale	float
+Burrows.waypointTextShadow	bool
+Chat.OtherWaypointColor	color
+Chat.allinviteCommand	bool
+Chat.assumeMuted	bool
+Chat.blockUser	bool
+Chat.carrotCommand	bool
+Chat.dianaPartyCommands	bool
+Chat.moteCommand	bool
+Chat.partyCommands	bool
+Chat.patcherWaypoints	bool
+Chat.phoenixAnnouncer	bool
+Chat.resendRefusedMessages	bool
+Chat.timeCommand	bool
+Chat.tpsCommand	bool
+Chat.transferCommand	bool
+Chat.warpCommand	bool
 Debug.alwaysInSkyblock	bool
 Debug.debugOnlyMessages	bool
 Debug.disableAutoTweaks	bool
@@ -33,6 +61,7 @@ Drops.customFatefulStingerMessage	strings
 Drops.customLootingMessage	strings
 Drops.customManticoreMessage	strings
 Drops.customShimmeringWoolMessage	strings
+Drops.dropAnnouncer	bool
 Drops.hiltDropMessage	bool
 Drops.lootAnnouncerChat	bool
 Drops.lootAnnouncerParty	bool
@@ -42,23 +71,8 @@ Drops.medalClipDurationSeconds	int
 Drops.medalEnabled	bool
 Drops.sendSinceMessage	bool
 General.achievementsButton	bool
-General.assumeMuted	bool
-General.bobberOverlay	bool
-General.chunkCacheAboveServerOnly	bool
-General.chunkCacheAreas	strings
-General.chunkCacheHubIslandOnly	bool
-General.chunkCachePersistent	bool
-General.chunkCacheRenderHubIslandOnly	bool
-General.chunkCacheWorkEverywhere	bool
 General.disableAchievements	bool
 General.disableNewSettings	bool
-General.fastAotv	bool
-General.fastAotvDelay	int
-General.fastAotvJitter	bool
-General.hubChunkCache	bool
-General.legionOverlay	bool
-General.phoenixAnnouncer	bool
-General.pickuplogOverlay	bool
 General.toggleEverythingOff	bool
 Keybinds.loadout1	keybind
 Keybinds.loadout10	keybind
@@ -75,33 +89,39 @@ Keybinds.loadout9	keybind
 Keybinds.loadoutKeybinds	bool
 Keybinds.loadoutNextPageKey	keybind
 Keybinds.loadoutPreviousPageKey	keybind
-Party Commands.allinviteCommand	bool
-Party Commands.blockUser	bool
-Party Commands.carrotCommand	bool
-Party Commands.dianaPartyCommands	bool
-Party Commands.moteCommand	bool
-Party Commands.timeCommand	bool
-Party Commands.tpsCommand	bool
-Party Commands.transferCommand	bool
-Party Commands.warpCommand	bool
+Performance.chunkCacheAboveServerOnly	bool
+Performance.chunkCacheAreas	strings
+Performance.chunkCacheHubIslandOnly	bool
+Performance.chunkCachePersistent	bool
+Performance.chunkCacheRenderHubIslandOnly	bool
+Performance.chunkCacheWorkEverywhere	bool
+Performance.hubChunkCache	bool
 Rare Mobs.HighlightRareMobs	bool
 Rare Mobs.KingMinosGlowColor	color
 Rare Mobs.ManticoreGlowColor	color
 Rare Mobs.MinosInquisitorGlowColor	color
+Rare Mobs.RareMobColor	color
 Rare Mobs.SphinxGlowColor	color
 Rare Mobs.announceCocoon	bool
 Rare Mobs.announceInqText	strings
 Rare Mobs.announceKingText	strings
 Rare Mobs.announceMantiText	strings
 Rare Mobs.announceSphinxText	strings
+Rare Mobs.cocoonAlert	bool
 Rare Mobs.cocoonTitle	bool
+Rare Mobs.fireFreezeAlert	bool
+Rare Mobs.fireFreezeTimer	bool
 Rare Mobs.hpAlert	double
+Rare Mobs.killTimerOverlay	bool
+Rare Mobs.lootshareDamageMessage	bool
 Rare Mobs.lootshareDisplay	bool
 Rare Mobs.lootshareMessage	bool
 Rare Mobs.lootsharePartyOverlay	bool
 Rare Mobs.lootshareText	strings
+Rare Mobs.lowHpAlert	bool
 Rare Mobs.mythosMobHp	bool
 Rare Mobs.noShurikenOverlay	bool
+Rare Mobs.rareMobSpawnTitle	bool
 Rare Mobs.rareMobTitleFadeInTime	int
 Rare Mobs.rareMobTitleFadeOutTime	int
 Rare Mobs.rareMobTitleStayTime	int
@@ -110,9 +130,25 @@ Rare Mobs.scanWorldForRareMob	bool
 Rare Mobs.sendKillTimeMessage	bool
 Rare Mobs.shareRareMob	bool
 Rare Mobs.shareRareMobInPublicChat	bool
+Rare Mobs.showKillTimeMessage	bool
 Rare Mobs.soundHpAlert	double
 Rare Mobs.sphinxSolver	bool
+Spade.LookForMaxChainsColor	color
+Spade.chainEndTitleDistance	int
+Spade.lookForMaxChains	bool
+Spade.muteBuggedSpadeSounds	bool
+Spade.showTitleWhenChainEnds	bool
+Spade.showTitleWhenFailure	bool
+Spade.spadeGuess	bool
+Spade.spadeTitles	bool
 Themes.backgroundBlur	bool
+Tools.bobberOverlay	bool
+Tools.fastAotv	bool
+Tools.fastAotvDelay	int
+Tools.fastAotvEverywhere	bool
+Tools.fastAotvJitter	bool
+Tools.legionOverlay	bool
+Tools.pickuplogOverlay	bool
 Trackers.assumeAllLS	bool
 Trackers.combineLootLines	bool
 Trackers.excludeCoaFromProfit	bool
@@ -130,30 +166,6 @@ Warps.dontWarpIfBurrowClose	bool
 Warps.groupNearbyBurrows	bool
 Warps.ignoreYLevel	bool
 Warps.showTitleWhenWarpAvailable	bool
+Warps.warpByTravelTime	bool
 Warps.warpDiff	int
 Warps.warpTitleAsSubtitle	bool
-Waypoints.ClosestGuessColor	color
-Waypoints.MobColor	color
-Waypoints.OptimalOrderLineColor	color
-Waypoints.OtherGuessColor	color
-Waypoints.OtherWaypointColor	color
-Waypoints.RareMobColor	color
-Waypoints.StartColor	color
-Waypoints.SubGuessColor	color
-Waypoints.TreasureColor	color
-Waypoints.beamDistance	int
-Waypoints.dianaLineWidth	int
-Waypoints.drawOptimalOrderLines	bool
-Waypoints.dynamicWaypointOpacity	bool
-Waypoints.guessAndBurrowLine	bool
-Waypoints.hideOwnCoordinateWaypoints	bool
-Waypoints.inqLine	bool
-Waypoints.lookAlike	bool
-Waypoints.patcherWaypoints	bool
-Waypoints.showBeaconBeam	bool
-Waypoints.showDistanceCutoff	int
-Waypoints.showTimesDug	bool
-Waypoints.waypointOpacity	int
-Waypoints.waypointTextOpacity	int
-Waypoints.waypointTextScale	float
-Waypoints.waypointTextShadow	bool

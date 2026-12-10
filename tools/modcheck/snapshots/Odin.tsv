@@ -257,6 +257,7 @@ Leap Menu.settings.Leap Announce	bool
 Leap Menu.settings.Mage	keybind
 Leap Menu.settings.Mode	selector
 Leap Menu.settings.Only Classes	bool
+Leap Menu.settings.Only Left Click	bool
 Leap Menu.settings.Render Scale	number
 Leap Menu.settings.Sorting	selector
 Leap Menu.settings.Tank	keybind
@@ -510,7 +511,7 @@ Terminal Solver.enabled	bool
 Terminal Solver.settings.Background	color
 Terminal Solver.settings.Client Prediction	bool
 Terminal Solver.settings.Debug	bool
-Terminal Solver.settings.End Term Prot Time	number
+Terminal Solver.settings.Final Click Prot Time	number
 Terminal Solver.settings.Melody Background	color
 Terminal Solver.settings.Melody Column	color
 Terminal Solver.settings.Melody Pointer	color
