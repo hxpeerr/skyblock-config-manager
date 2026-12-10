@@ -16,7 +16,7 @@ Includes the [desktop app](rust) for managing shared and unique mod settings, a 
 
 ## Status
 
-[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-28-4cc4a2)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.3-4cc4a2)](#supported-mods)
+[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-28-2f62e8)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.3-2f62e8)](#supported-mods)
 
 <sub>* Supported mods: mods whose shared features are compared directly (listed in [features.jsonc](features.jsonc)). Other Hypixel SkyBlock mods found in your `config` folder still show up in the **Unique** tab so you can search and edit their settings, even though they aren’t compared with other mods.</sub>
 
@@ -39,7 +39,7 @@ Get the files for your system from the [latest release](https://github.com/hxpee
 3. On the **Priorities** tab, pick the mod you want to keep for each area. You can also change any single feature to use a different mod, or turn it **Off in every mod**.
 4. Click **Resolve conflicts**, then **Save changes** (`Ctrl+S` / `Cmd+S`).
 
-You can also search, filter, and edit any setting in the **Shared** and **Unique** tabs, or pick your Minecraft version at the bottom of the sidebar so setting names and mod update checks match your game.
+You can also search, filter, and edit any setting in the **Shared** and **Unique** tabs, or pick your Minecraft version at the bottom of the sidebar so setting names and mod update checks match your game. The **Dark mode** switch below it changes the app's look.
 
 ## Supported mods
 
