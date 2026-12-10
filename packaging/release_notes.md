@@ -1,3 +1,7 @@
+## 4.1.20
+
+- No changes to the app or the mod list.
+
 ## 4.1.19
 
 - New supported mod: Apec. Its HP and mana bars are part of the Health / mana bars feature, and its drill fuel bar is part of the Drill fuel bar feature.

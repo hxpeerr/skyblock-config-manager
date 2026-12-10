@@ -28,7 +28,7 @@
     "Athen": {"repo": "https://github.com/skies-starred/Athen", "kind": "athen"},
     "NoammAddons": {"repo": "https://github.com/Noamm9/NoammAddons", "kind": "noamm"},
     "RFU": {"repo": "https://github.com/Ricciow/RiccioFishingUtils-Modern", "kind": "dsl"},
-    "Apec": {"repo": "https://github.com/ApecMod/Apec", "kind": "apec"}
+    "Apec": {"repo": "https://github.com/ApecMod/Apec", "kind": "apec", "old_repos": ["https://github.com/BananaFructa/Apec"]}
   },
   "discovery": {"min_downloads": 100000, "min_stars": 50, "max_age_days": 180},
   "ignore": {
