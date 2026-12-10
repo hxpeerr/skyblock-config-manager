@@ -1,3 +1,9 @@
+## 4.3.0
+
+- Light mode. Flip the Dark mode switch at the bottom of the sidebar to change the look, and the app remembers your pick. Until you flip it, the app follows your computer's light or dark setting.
+- New colors: blue replaces green for buttons, switches and highlights, in both light and dark mode.
+- New app icon.
+
 ## 4.2.1
 
 - SBO's latest update moved most of its settings into new sections. Everything the app already handled for SBO keeps working, and SBO's new Party Commands switch is now part of the Party chat commands feature.

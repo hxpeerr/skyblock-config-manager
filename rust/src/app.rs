@@ -123,31 +123,31 @@ fn cell_painter(ui: &egui::Ui, pad: f32) -> (egui::Painter, Rect) {
 
 fn row_line(ui: &egui::Ui, pad: f32) {
     let (painter, cell) = cell_painter(ui, pad);
-    painter.hline(cell.x_range(), cell.bottom() - 0.5, Stroke::new(1.0, LINE));
+    painter.hline(cell.x_range(), cell.bottom() - 0.5, Stroke::new(1.0, pal().line));
 }
 
 fn head_cell(ui: &mut egui::Ui, text: &str, pad: f32) {
     let (painter, cell) = cell_painter(ui, pad);
-    painter.hline(cell.x_range(), cell.bottom() - 0.5, Stroke::new(1.0, LINE_STRONG));
-    ui.label(RichText::new(text).size(12.5).color(DIM));
+    painter.hline(cell.x_range(), cell.bottom() - 0.5, Stroke::new(1.0, pal().line_strong));
+    ui.label(RichText::new(text).size(12.5).color(pal().dim));
 }
 
 fn count_cell(ui: &mut egui::Ui, n: Option<usize>) {
     let text = match n {
-        None => RichText::new("—").color(DIM),
-        Some(0) => RichText::new("0").color(DIM),
-        Some(n) => strong(n.to_string()).color(BAD),
+        None => RichText::new("—").color(pal().dim),
+        Some(0) => RichText::new("0").color(pal().dim),
+        Some(n) => strong(n.to_string()).color(pal().bad),
     };
     ui.label(text);
 }
 
 fn modal_frame() -> egui::Frame {
     egui::Frame::new()
-        .fill(CARD)
-        .stroke(Stroke::new(1.0, LINE_STRONG))
+        .fill(pal().card)
+        .stroke(Stroke::new(1.0, pal().line_strong))
         .corner_radius(12)
         .inner_margin(Margin::same(24))
-        .shadow(egui::Shadow { offset: [0, 12], blur: 40, spread: 0, color: Color32::from_black_alpha(140) })
+        .shadow(egui::Shadow { offset: [0, 12], blur: 40, spread: 0, color: pal().shadow })
 }
 
 fn on_off(v: &Value) -> String {
@@ -159,22 +159,22 @@ fn on_off(v: &Value) -> String {
 
 fn value_text(v: &Value, dim: bool) -> RichText {
     match v {
-        Value::Bool(b) => RichText::new(on_off(v)).color(if dim { DIM } else if *b { FG } else { MUTED }),
-        other => RichText::new(fmt(other, 80)).color(if dim { DIM } else { FG }),
+        Value::Bool(b) => RichText::new(on_off(v)).color(if dim { pal().dim } else if *b { pal().fg } else { pal().muted }),
+        other => RichText::new(fmt(other, 80)).color(if dim { pal().dim } else { pal().fg }),
     }
 }
 
 fn status_cell(ui: &mut egui::Ui, s: &Setting, edited: bool) {
     if s.locked {
-        w::icon(ui, Icon::Lock, 12.0, DIM);
-        ui.add(egui::Label::new(RichText::new("Locked").color(DIM)).selectable(false))
+        w::icon(ui, Icon::Lock, 12.0, pal().dim);
+        ui.add(egui::Label::new(RichText::new("Locked").color(pal().dim)).selectable(false))
             .on_hover_text("Debug setting, so it can't be edited.");
     } else if let Some(rec) = s.rec.as_ref().filter(|_| s.is_conflict()) {
-        let text = RichText::new(format!("Should be {}", on_off(rec))).color(BAD);
+        let text = RichText::new(format!("Should be {}", on_off(rec))).color(pal().bad);
         ui.add(egui::Label::new(text).truncate().selectable(false))
             .on_hover_text("Click Use recommended, or Resolve conflicts to fix every conflict at once.");
     } else if edited {
-        ui.add(egui::Label::new(RichText::new("Unsaved").color(ACCENT)).selectable(false));
+        ui.add(egui::Label::new(RichText::new("Unsaved").color(pal().accent_fg)).selectable(false));
     }
 }
 
@@ -284,11 +284,11 @@ pub struct App {
 
 impl App {
     fn new(ctx: &egui::Context) -> App {
-        crate::theme::install(ctx);
+        let prefs = prefs::load_prefs();
+        crate::theme::install(ctx, prefs.get("theme").and_then(Value::as_str));
         if let Ok(exe) = std::env::current_exe() {
             std::thread::spawn(move || selfupdate::cleanup(&exe));
         }
-        let prefs = prefs::load_prefs();
         let (set, notes) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
         let gv = prefs
             .get("game_version")
@@ -323,6 +323,13 @@ impl App {
 
     fn say(&mut self, msg: &str) {
         self.status = msg.to_string();
+    }
+
+    fn set_dark(&mut self, dark: bool) {
+        self.prefs.insert("theme".into(), Value::String(if dark { "dark" } else { "light" }.into()));
+        prefs::save_prefs(&self.prefs);
+        self.ctx.set_theme(if dark { egui::Theme::Dark } else { egui::Theme::Light });
+        self.ctx.request_repaint();
     }
 
     fn log(&mut self, msg: &str) {
@@ -872,12 +879,12 @@ impl App {
         });
         ui.add_space(24.0);
         let (shared_bad, unique_bad) = self.total_conflicts();
-        let count = |n: usize| (n > 0).then(|| (n.to_string(), BAD));
+        let count = |n: usize| (n > 0).then(|| (n.to_string(), pal().bad));
         let newer = self.release.as_ref().is_some_and(|r| r.is_newer_than(scm::VERSION));
         let app_badge = if self.installed.is_some() {
-            Some(("Restart".to_string(), ACCENT))
+            Some(("Restart".to_string(), pal().accent_fg))
         } else if newer {
-            Some(("New".to_string(), WARN))
+            Some(("New".to_string(), pal().warn))
         } else {
             None
         };
@@ -909,9 +916,15 @@ impl App {
         }
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
+            let mut dark = crate::theme::is_dark();
+            let switch = w::theme_switch(ui, &mut dark).on_hover_text("Switch between the light and dark look. The app remembers your pick.");
+            if switch.changed() {
+                self.set_dark(dark);
+            }
+            ui.add_space(12.0);
             let mut picked = self.ws.game_version.clone();
             egui::ComboBox::from_id_salt("mc-version")
-                .selected_text(RichText::new(&picked).color(FG))
+                .selected_text(RichText::new(&picked).color(pal().fg))
                 .width(ui.available_width())
                 .show_ui(ui, |ui| {
                     for v in &self.ws.set.game_versions {
@@ -965,10 +978,10 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let n = self.ws.changed.len();
                 if n > 0 {
-                    ui.label(RichText::new(plural(n, "unsaved change")).size(13.0).color(ACCENT));
+                    ui.label(RichText::new(plural(n, "unsaved change")).size(13.0).color(pal().accent_fg));
                 }
                 if self.checking || self.checking_app || self.fetching_features || self.download.is_some() {
-                    ui.add(egui::Spinner::new().size(13.0).color(MUTED));
+                    ui.add(egui::Spinner::new().size(13.0).color(pal().muted));
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.add(egui::Label::new(muted(&self.status).size(13.0)).truncate());
@@ -992,7 +1005,7 @@ impl App {
                 }
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut self.path_text)
-                        .hint_text(RichText::new("Paste the path to your Minecraft config folder").color(DIM))
+                        .hint_text(RichText::new("Paste the path to your Minecraft config folder").color(pal().dim))
                         .margin(vec2(10.0, 6.0))
                         .desired_width(ui.available_width()),
                 );
@@ -1016,8 +1029,8 @@ impl App {
                         let (time, text) = line.split_once("  ").unwrap_or(("", line.as_str()));
                         ui.horizontal_top(|ui| {
                             ui.spacing_mut().item_spacing.x = 12.0;
-                            ui.label(RichText::new(time).monospace().size(12.0).color(DIM));
-                            ui.add(egui::Label::new(RichText::new(text).size(13.0).color(MUTED)).wrap());
+                            ui.label(RichText::new(time).monospace().size(12.0).color(pal().dim));
+                            ui.add(egui::Label::new(RichText::new(text).size(13.0).color(pal().muted)).wrap());
                         });
                     }
                 });
@@ -1035,7 +1048,7 @@ impl App {
                     self.actions.push(Action::CheckUpdates);
                 }
                 if self.checking {
-                    ui.add(egui::Spinner::new().size(14.0).color(MUTED));
+                    ui.add(egui::Spinner::new().size(14.0).color(pal().muted));
                 }
             });
         });
@@ -1091,20 +1104,20 @@ impl App {
                             if m.auto {
                                 parts.push("not compared".into());
                             }
-                            (parts.join("  ·  "), DIM)
+                            (parts.join("  ·  "), pal().dim)
                         }
-                        Some(m) if !m.errors.is_empty() => (format!("Couldn't read {}", m.errors[0]), BAD),
-                        _ => ("No config file found".into(), DIM),
+                        Some(m) if !m.errors.is_empty() => (format!("Couldn't read {}", m.errors[0]), pal().bad),
+                        _ => ("No config file found".into(), pal().dim),
                     };
                     row.col(|ui| {
                         row_line(ui, pad);
                         let rect = ui.max_rect();
                         let resp = ui.allocate_rect(rect, Sense::hover());
-                        let top = truncated(ui, name, FontId::new(14.0, bold()), if loaded { FG } else { MUTED }, rect.width());
+                        let top = truncated(ui, name, FontId::new(14.0, bold()), if loaded { pal().fg } else { pal().muted }, rect.width());
                         let bottom = truncated(ui, &detail, FontId::proportional(12.0), detail_color, rect.width());
                         let top_h = top.size().y;
                         let y = rect.center().y - (top_h + 2.0 + bottom.size().y) / 2.0;
-                        ui.painter().galley(pos2(rect.left(), y), top, FG);
+                        ui.painter().galley(pos2(rect.left(), y), top, pal().fg);
                         ui.painter().galley(pos2(rect.left(), y + top_h + 2.0), bottom, detail_color);
                         if auto {
                             resp.on_hover_text("Found on its own. Its settings are on the Unique tab and aren't compared with other mods.");
@@ -1117,18 +1130,18 @@ impl App {
                     row.col(|ui| {
                         row_line(ui, pad);
                         match m.and_then(|m| m.installed.clone()) {
-                            Some(v) => ui.add(egui::Label::new(RichText::new(v).color(FG)).truncate()),
-                            None => ui.label(RichText::new("not installed").color(DIM)),
+                            Some(v) => ui.add(egui::Label::new(RichText::new(v).color(pal().fg)).truncate()),
+                            None => ui.label(RichText::new("not installed").color(pal().dim)),
                         };
                     });
                     row.col(|ui| {
                         row_line(ui, pad);
                         let (text, color) = match m.and_then(|m| m.latest.clone()) {
-                            None => ("—".to_string(), DIM),
-                            Some((t, State::New)) => (t, WARN),
-                            Some((t, State::Ok | State::Info)) => (t, MUTED),
-                            Some((t, State::Failed)) => (t, BAD),
-                            Some((t, State::Missing)) => (t, DIM),
+                            None => ("—".to_string(), pal().dim),
+                            Some((t, State::New)) => (t, pal().warn),
+                            Some((t, State::Ok | State::Info)) => (t, pal().muted),
+                            Some((t, State::Failed)) => (t, pal().bad),
+                            Some((t, State::Missing)) => (t, pal().dim),
                         };
                         ui.add(egui::Label::new(RichText::new(text).color(color)).truncate());
                     });
@@ -1170,7 +1183,7 @@ impl App {
                             if feats.is_empty() {
                                 ui.label(muted("Not compared yet"));
                             } else if n > 0 {
-                                ui.label(RichText::new(plural(n, "conflict")).color(BAD));
+                                ui.label(RichText::new(plural(n, "conflict")).color(pal().bad));
                             } else {
                                 ui.label(muted("No conflicts"));
                             }
@@ -1194,21 +1207,21 @@ impl App {
                         ui.label(muted(format!("{lead} A feature is compared once two of its mods are installed.")));
                         ui.add_space(14.0);
                         egui::Grid::new("tracked").num_columns(2).spacing([32.0, 10.0]).show(ui, |ui| {
-                            ui.label(RichText::new("Feature").size(12.5).color(DIM));
-                            ui.label(RichText::new("Mods").size(12.5).color(DIM));
+                            ui.label(RichText::new("Feature").size(12.5).color(pal().dim));
+                            ui.label(RichText::new("Mods").size(12.5).color(pal().dim));
                             ui.end_row();
                             for f in self.ws.set.features.iter().filter(|f| f.area == area) {
-                                ui.label(RichText::new(&f.name).color(MUTED));
-                                ui.label(RichText::new(f.mods.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>().join(", ")).size(13.0).color(DIM));
+                                ui.label(RichText::new(&f.name).color(pal().muted));
+                                ui.label(RichText::new(f.mods.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>().join(", ")).size(13.0).color(pal().dim));
                                 ui.end_row();
                             }
                         });
                         return;
                     }
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Keep on in").color(MUTED));
+                        ui.label(RichText::new("Keep on in").color(pal().muted));
                         let mut picked = owner.clone();
-                        egui::ComboBox::from_id_salt(("owner", &area)).selected_text(strong(&picked).color(FG)).width(200.0).show_ui(ui, |ui| {
+                        egui::ComboBox::from_id_salt(("owner", &area)).selected_text(strong(&picked).color(pal().fg)).width(200.0).show_ui(ui, |ui| {
                             for m in &self.ws.choices[&area] {
                                 ui.selectable_value(&mut picked, m.clone(), m);
                             }
@@ -1247,7 +1260,7 @@ impl App {
                                 let f = &self.ws.features[feats[row.index()]];
                                 row.col(|ui| {
                                     row_line(ui, pad);
-                                    ui.add(egui::Label::new(RichText::new(&f.name).color(FG)).truncate());
+                                    ui.add(egui::Label::new(RichText::new(&f.name).color(pal().fg)).truncate());
                                 });
                                 row.col(|ui| {
                                     row_line(ui, pad);
@@ -1258,11 +1271,11 @@ impl App {
                                     };
                                     let mut picked = current.clone();
                                     let shown = if current == OFF_LABEL {
-                                        RichText::new(&picked).color(MUTED)
+                                        RichText::new(&picked).color(pal().muted)
                                     } else if current == follow {
-                                        RichText::new(&picked).color(FG)
+                                        RichText::new(&picked).color(pal().fg)
                                     } else {
-                                        strong(&picked).color(ACCENT)
+                                        strong(&picked).color(pal().accent_fg)
                                     };
                                     egui::ComboBox::from_id_salt(("use", &f.key)).selected_text(shown).width(204.0).show_ui(ui, |ui| {
                                         ui.selectable_value(&mut picked, follow.clone(), &follow);
@@ -1281,7 +1294,7 @@ impl App {
                                         row_line(ui, pad);
                                         let losers: Vec<&str> = f.switches.keys().filter(|m| Some(*m) != f.winner.as_ref()).map(String::as_str).collect();
                                         let text = if losers.is_empty() { "—".to_string() } else { losers.join(", ") };
-                                        ui.add(egui::Label::new(RichText::new(text).color(MUTED)).truncate());
+                                        ui.add(egui::Label::new(RichText::new(text).color(pal().muted)).truncate());
                                     });
                                 }
                                 row.col(|ui| {
@@ -1320,7 +1333,7 @@ impl App {
             let width = (ui.available_width() - 400.0).clamp(200.0, 340.0);
             w::search_field(ui, &mut view.query, "Search settings", width);
             let shown = if view.group == ALL { all_label.to_string() } else { view.group.clone() };
-            egui::ComboBox::from_id_salt(("group", group_label)).selected_text(RichText::new(shown).color(FG)).width(170.0).show_ui(ui, |ui| {
+            egui::ComboBox::from_id_salt(("group", group_label)).selected_text(RichText::new(shown).color(pal().fg)).width(170.0).show_ui(ui, |ui| {
                 ui.selectable_value(&mut view.group, ALL.to_string(), all_label);
                 for g in &groups {
                     ui.selectable_value(&mut view.group, g.clone(), g);
@@ -1370,7 +1383,7 @@ impl App {
             .frame(egui::Frame::new().inner_margin(Margin { top: 12, ..Default::default() }))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(count).size(13.0).color(MUTED));
+                    ui.label(RichText::new(count).size(13.0).color(pal().muted));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let edit = w::secondary(ui, selected_uid.is_some() && !selected_locked, "Edit…");
                         if edit.on_hover_text("You can also double-click a setting or press Enter.").clicked() {
@@ -1386,7 +1399,7 @@ impl App {
                         ui.add_space(8.0);
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                             ui.add_space(8.0);
-                            ui.add(egui::Label::new(RichText::new(where_text).size(12.5).color(DIM)).truncate());
+                            ui.add(egui::Label::new(RichText::new(where_text).size(12.5).color(pal().dim)).truncate());
                         });
                     });
                 });
@@ -1409,8 +1422,8 @@ impl App {
         let pad = 6.0;
         ui.spacing_mut().item_spacing = vec2(2.0 * pad, 0.0);
         let v = ui.visuals_mut();
-        v.widgets.hovered.bg_fill = ROW_HOVER;
-        v.selection.bg_fill = RAISED;
+        v.widgets.hovered.bg_fill = pal().row_hover;
+        v.selection.bg_fill = pal().selected;
         v.widgets.noninteractive.bg_stroke = Stroke::NONE;
         TableBuilder::new(ui)
             .id_salt(("settings", group_label))
@@ -1439,10 +1452,10 @@ impl App {
                             row_line(ui, pad);
                             match col {
                                 0 => {
-                                    ui.add(egui::Label::new(RichText::new(&s.mod_name).color(if s.locked { DIM } else { MUTED })).truncate().selectable(false));
+                                    ui.add(egui::Label::new(RichText::new(&s.mod_name).color(if s.locked { pal().dim } else { pal().muted })).truncate().selectable(false));
                                 }
                                 1 => {
-                                    ui.add(egui::Label::new(RichText::new(&s.label).color(if s.locked { DIM } else { FG })).truncate().selectable(false));
+                                    ui.add(egui::Label::new(RichText::new(&s.label).color(if s.locked { pal().dim } else { pal().fg })).truncate().selectable(false));
                                 }
                                 2 => {
                                     if let Value::Bool(b) = s.value {
@@ -1498,7 +1511,7 @@ impl App {
             ui.set_width(440.0);
             ui.spacing_mut().item_spacing.y = 6.0;
             ui.add(egui::Label::new(title(format!("{} › {}", s.mod_name, s.label), 17.0)).wrap());
-            ui.label(RichText::new(format!("{}  ·  {}", s.key, type_name(&s.value))).size(12.5).color(DIM));
+            ui.label(RichText::new(format!("{}  ·  {}", s.key, type_name(&s.value))).size(12.5).color(pal().dim));
             ui.add_space(8.0);
             let field = ui.add(egui::TextEdit::singleline(&mut edit.text).margin(vec2(10.0, 7.0)).desired_width(f32::INFINITY));
             if edit.focus {
@@ -1509,7 +1522,7 @@ impl App {
                 save = true;
             }
             if !edit.error.is_empty() {
-                ui.label(RichText::new(&edit.error).color(BAD));
+                ui.label(RichText::new(&edit.error).color(pal().bad));
             }
             ui.add_space(12.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1520,7 +1533,7 @@ impl App {
                     cancel = true;
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.add(egui::Label::new(RichText::new("Saved to the file when you click Save changes.").size(12.5).color(DIM)).wrap());
+                    ui.add(egui::Label::new(RichText::new("Saved to the file when you click Save changes.").size(12.5).color(pal().dim)).wrap());
                 });
             });
         });
@@ -1565,7 +1578,7 @@ impl App {
             ui.set_max_width(440.0);
             ui.label(title(&heading, 17.0));
             ui.add_space(4.0);
-            ui.add(egui::Label::new(RichText::new(&text).color(Color32::from_rgb(0xc4, 0xca, 0xd4))).wrap());
+            ui.add(egui::Label::new(RichText::new(&text).color(pal().text2)).wrap());
             ui.add_space(16.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| match yes_label {
                 Some(label) => {
@@ -1607,20 +1620,20 @@ impl App {
     fn app_updates(&mut self, ui: &mut egui::Ui) {
         let newer = self.release.as_ref().is_some_and(|r| r.is_newer_than(scm::VERSION));
         let (text, color) = if self.checking_app {
-            ("Checking GitHub for a newer version…".to_string(), MUTED)
+            ("Checking GitHub for a newer version…".to_string(), pal().muted)
         } else if let Some(e) = &self.release_error {
-            (format!("Couldn't check for app updates: {e}"), BAD)
+            (format!("Couldn't check for app updates: {e}"), pal().bad)
         } else if let Some(r) = &self.release {
             if self.installed.is_some() {
-                (format!("Version {} is installed. Restart the app to use it.", r.version()), FG)
+                (format!("Version {} is installed. Restart the app to use it.", r.version()), pal().fg)
             } else if newer {
                 let when = if r.published.is_empty() { String::new() } else { format!(" It was released {}.", r.published) };
-                (format!("Version {} is available.{when}", r.version()), WARN)
+                (format!("Version {} is available.{when}", r.version()), pal().warn)
             } else {
-                ("You have the latest version.".to_string(), FG)
+                ("You have the latest version.".to_string(), pal().fg)
             }
         } else {
-            ("Not checked yet.".to_string(), MUTED)
+            ("Not checked yet.".to_string(), pal().muted)
         };
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -1644,7 +1657,7 @@ impl App {
                 let mb = |b: u64| b as f64 / 1_048_576.0;
                 let text = format!("Downloading… {:.1} of {:.1} MB", mb(progress.done.load(Ordering::Relaxed)), mb(progress.total.load(Ordering::Relaxed)));
                 ui.label(muted(text));
-                ui.add(egui::ProgressBar::new(progress.fraction()).desired_width(420.0).desired_height(6.0).fill(ACCENT).corner_radius(3));
+                ui.add(egui::ProgressBar::new(progress.fraction()).desired_width(420.0).desired_height(6.0).fill(pal().accent).corner_radius(3));
             } else if let Some(asset) = release.asset(selfupdate::asset_name()).cloned() {
                 ui.horizontal(|ui| {
                     if w::primary(ui, true, strong(format!("Update to {}", release.version()))).clicked() {
@@ -1652,13 +1665,13 @@ impl App {
                     }
                     ui.add_space(4.0);
                     let size = asset.size as f64 / 1_048_576.0;
-                    ui.add(egui::Label::new(RichText::new(format!("Downloads {} ({size:.1} MB) from GitHub and replaces this copy of the app.", asset.name)).size(13.0).color(DIM)).wrap());
+                    ui.add(egui::Label::new(RichText::new(format!("Downloads {} ({size:.1} MB) from GitHub and replaces this copy of the app.", asset.name)).size(13.0).color(pal().dim)).wrap());
                 });
             } else {
                 ui.label(muted("This release doesn't have a download for your system yet."));
             }
             if let Some(e) = &self.install_error {
-                ui.label(RichText::new(format!("Couldn't update the app: {e}")).color(BAD));
+                ui.label(RichText::new(format!("Couldn't update the app: {e}")).color(pal().bad));
             }
         }
 
@@ -1691,7 +1704,7 @@ impl App {
         ui.horizontal(|ui| {
             ui.label(caption("Release notes"));
             let when = if release.published.is_empty() { String::new() } else { format!(" · {}", release.published) };
-            ui.label(RichText::new(format!("{}{when}", release.version())).size(12.5).color(DIM));
+            ui.label(RichText::new(format!("{}{when}", release.version())).size(12.5).color(pal().dim));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui.link("Open the release page").clicked() {
                     self.actions.push(Action::OpenReleasePage);
@@ -1722,17 +1735,17 @@ fn release_notes(ui: &mut egui::Ui, notes: &str) {
         ui.label(muted("No release notes."));
         return;
     }
-    let body = Color32::from_rgb(0xc4, 0xca, 0xd4);
+    let body = pal().text2;
     for line in lines {
         let mut job = egui::text::LayoutJob::default();
         for (span, text) in &line.spans {
             let mut piece = RichText::new(text).color(body);
             if line.block == Block::Heading {
-                piece = piece.size(15.0).family(bold()).color(FG);
+                piece = piece.size(15.0).family(bold()).color(pal().fg);
             }
             piece = match span {
                 Span::Plain => piece,
-                Span::Strong => piece.family(bold()).color(FG),
+                Span::Strong => piece.family(bold()).color(pal().fg),
                 Span::Code => piece.code(),
             };
             piece.append_to(&mut job, ui.style(), egui::FontSelection::Default, Align::Center);
@@ -1747,7 +1760,7 @@ fn release_notes(ui: &mut egui::Ui, notes: &str) {
             Block::Bullet => {
                 ui.horizontal_top(|ui| {
                     let (rect, _) = ui.allocate_exact_size(vec2(10.0, 18.0), Sense::hover());
-                    ui.painter().circle_filled(pos2(rect.center().x, rect.top() + 9.5), 2.0, MUTED);
+                    ui.painter().circle_filled(pos2(rect.center().x, rect.top() + 9.5), 2.0, pal().muted);
                     ui.add(egui::Label::new(job).wrap());
                 });
             }
@@ -1761,6 +1774,7 @@ fn release_notes(ui: &mut egui::Ui, notes: &str) {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        crate::theme::sync(&ctx);
         self.poll();
         self.handle_close(&ctx);
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::S)) && self.edit.is_none() && self.dialog.is_none() {
@@ -1769,17 +1783,17 @@ impl eframe::App for App {
         egui::Panel::left("nav")
             .resizable(false)
             .exact_size(SIDEBAR_WIDTH)
-            .frame(egui::Frame::new().fill(SIDEBAR).inner_margin(Margin { left: 12, right: 12, top: 18, bottom: 16 }))
+            .frame(egui::Frame::new().fill(pal().sidebar).inner_margin(Margin { left: 12, right: 12, top: 18, bottom: 16 }))
             .show(ui, |ui| self.sidebar(ui));
         egui::Panel::bottom("status")
-            .frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 28, right: 28, top: 8, bottom: 8 }))
+            .frame(egui::Frame::new().fill(pal().bg).inner_margin(Margin { left: 28, right: 28, top: 8, bottom: 8 }))
             .show(ui, |ui| self.status_bar(ui));
         egui::Panel::top("header")
             .show_separator_line(false)
-            .frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 28, right: 28, top: 22, bottom: 18 }))
+            .frame(egui::Frame::new().fill(pal().bg).inner_margin(Margin { left: 28, right: 28, top: 22, bottom: 18 }))
             .show(ui, |ui| self.header(ui));
         egui::CentralPanel::default_margins()
-            .frame(egui::Frame::new().fill(BG).inner_margin(Margin { left: 28, right: 28, top: 0, bottom: 16 }))
+            .frame(egui::Frame::new().fill(pal().bg).inner_margin(Margin { left: 28, right: 28, top: 0, bottom: 16 }))
             .show(ui, |ui| match self.tab {
                 Tab::Overview => self.overview(ui),
                 Tab::Priorities => self.priorities(ui),
