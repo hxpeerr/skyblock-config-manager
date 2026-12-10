@@ -2324,4 +2324,13 @@ slayer.vampire.lineColor	ChromaColour
 slayer.vampire.lineWidth	Int
 slayer.vampire.steakColor	ChromaColour
 slayer.vampire.twinclawsDelay	Int
+slayer.wolf.bloodfrenzyAlert	bool
+slayer.wolf.bloodfrenzyAlertStacks	Int
+slayer.wolf.bloodfrenzyDisplay	bool
+slayer.wolf.highlight	bool
+slayer.wolf.highlightColor	ChromaColour
+slayer.wolf.line.color	ChromaColour
+slayer.wolf.line.line	bool
+slayer.wolf.line.width	Int
+slayer.wolf.muteWolfRepellent	bool
 slayer.zombie.boomDisplay	bool

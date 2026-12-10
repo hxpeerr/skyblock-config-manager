@@ -49,7 +49,7 @@
     "modrinth": "0.5.0"
   },
   "NoammAddons": {
-    "modrinth": "1.3.6",
+    "modrinth": "1.3.7",
     "github": "1.3.6"
   },
   "Noba": {
@@ -57,7 +57,7 @@
     "github": "1.4.0"
   },
   "Odin": {
-    "modrinth": "0.4.1"
+    "modrinth": "0.4.2"
   },
   "RFU": {
     "modrinth": "1.21.1+26.1",
@@ -65,7 +65,7 @@
     "github": "v1.21.1"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.4-26.3"
+    "modrinth": "0.8.1-beta.5-26.3"
   },
   "ScathaPro": {
     "modrinth": "2.8",

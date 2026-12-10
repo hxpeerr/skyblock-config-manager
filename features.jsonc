@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 10,
+  "revision": 11,
   "game_versions": ["26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -715,6 +715,19 @@
       "SBO": "*muteBuggedSpadeSounds",
       "SkyHanni": "event.diana.muteBuggedSpade"
     }},
+    {"area": "Events", "name": "Diana guess line", "mods": {
+      "SBO": "*guessAndBurrowLine",
+      "SkyHanni": "event.diana.lineToNext",
+      "NoFrills": "dianaSolver.guessTracer"
+    }},
+    {"area": "Events", "name": "Spade title on chain end", "mods": {
+      "SBO": "*showTitleWhenChainEnds",
+      "SkyHanni": "event.diana.warnOnChainComp"
+    }},
+    {"area": "Events", "name": "Spade title on arrow fail", "mods": {
+      "SBO": "*showTitleWhenFailure",
+      "SkyHanni": "event.diana.warnOnFail"
+    }},
     {"area": "Events", "name": "Chocolate egg finder", "mods": {
       "SkyHanni": "event.hoppityEggs.waypoints.enabled",
       "Skyblocker": "helpers.chocolateFactory.enableEggFinder",
@@ -1153,7 +1166,7 @@
       "NoFrills": "partyCommands.enabled",
       "Noba": "chat.chatCommands.party.enabled",
       "Firmament": "party-commands.enable",
-      "SBO": ["*warpCommand", "*allinviteCommand", "*transferCommand", "*moteCommand", "*timeCommand", "*tpsCommand"],
+      "SBO": ["*partyCommands", "*warpCommand", "*allinviteCommand", "*transferCommand", "*moteCommand", "*timeCommand", "*tpsCommand"],
       "Devonian": "config.partyCommands",
       "Feesh": "*enablePartyCommands",
       "CaribouStonks": "misc.partyCommands.enabled"
