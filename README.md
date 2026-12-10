@@ -39,7 +39,7 @@ Get the files for your system from the [latest release](https://github.com/hxpee
 3. On the **Priorities** tab, pick the mod you want to keep for each area. You can also change any single feature to use a different mod, or turn it **Off in every mod**.
 4. Click **Resolve conflicts**, then **Save changes** (`Ctrl+S` / `Cmd+S`).
 
-You can also search, filter, and edit any setting in the **Shared** and **Unique** tabs, or pick your Minecraft version in **Overview** so setting names and mod update checks match your game.
+You can also search, filter, and edit any setting in the **Shared** and **Unique** tabs, or pick your Minecraft version at the bottom of the sidebar so setting names and mod update checks match your game.
 
 ## Supported mods
 
