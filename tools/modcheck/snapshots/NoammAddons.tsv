@@ -509,7 +509,9 @@ config.Player HUD.configSettings.Elements	multicheckbox
 config.Player HUD.configSettings.Hide Armor bar	bool
 config.Player HUD.configSettings.Hide Food bar	bool
 config.Player HUD.configSettings.Hide Health bar	bool
+config.Player HUD.configSettings.Hide XP bar	bool
 config.Player HUD.configSettings.Hide from Actionbar	multicheckbox
+config.Player HUD.configSettings.Keep XP Level	bool
 config.Player HUD.enabled	bool
 config.Player Opacity.configSettings.Click Through	bool
 config.Player Opacity.configSettings.Distance	slider
@@ -522,6 +524,7 @@ config.Protect Item.configSettings.Protect Recombobulated	bool
 config.Protect Item.configSettings.Protect Skyblock ID	bool
 config.Protect Item.configSettings.Protect Starred	bool
 config.Protect Item.configSettings.Protect UUID	bool
+config.Protect Item.configSettings.Show Lore Text	bool
 config.Protect Item.configSettings.Show Protected Items	bool
 config.Protect Item.enabled	bool
 config.Puzzle Solvers.configSettings.Answer Color	color

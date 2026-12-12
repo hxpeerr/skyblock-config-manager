@@ -65,7 +65,7 @@
     "github": "v1.21.1"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.5-26.3"
+    "modrinth": "0.8.1-beta.9-26.3"
   },
   "ScathaPro": {
     "modrinth": "2.8",
@@ -92,8 +92,8 @@
     "curseforge": "1.2.1+26.2"
   },
   "Skyblocker": {
-    "modrinth": "v6.12.0-beta.1+26.3",
-    "curseforge": "6.11.0+26.2"
+    "modrinth": "v6.12.0-beta.2+26.3",
+    "curseforge": "6.12.0-beta.2-26.3"
   },
   "Stella": {
     "modrinth": "1.0.7"
