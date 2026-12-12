@@ -1,3 +1,7 @@
+## 4.3.1
+
+- NoammAddons' Hide XP bar is now part of the shared Hide experience bar feature, with Odin and Devonian.
+
 ## 4.3.0
 
 - Light mode. Flip the Dark mode switch at the bottom of the sidebar to change the look, and the app remembers your pick. Until you flip it, the app follows your computer's light or dark setting.

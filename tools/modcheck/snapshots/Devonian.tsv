@@ -362,6 +362,9 @@ config.dungeonWaypoints$princeOutline	color
 config.dungeonWaypoints$redstoneFilled	color
 config.dungeonWaypoints$redstoneOutline	color
 config.enchantAbbreviation	bool
+config.entityIdRenderer	bool
+config.entityIdRenderer$showEmpty	bool
+config.entityIdRenderer$showServerTicks	bool
 config.equipmentDisplay	bool
 config.equipmentDisplay$alignment	selection
 config.equipmentDisplay$commandMode	selection
