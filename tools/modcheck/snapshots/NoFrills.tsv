@@ -191,6 +191,7 @@ experimentSolver.ultrasequencer	bool
 eyeHeightFix.enabled	bool
 eyeHeightFix.skyblockCheck	bool
 forceNametag.enabled	bool
+forceNametag.hideOwnHealth	bool
 forceNametag.self	bool
 freshTimer.enabled	bool
 freshTimer.message	string
