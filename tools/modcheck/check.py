@@ -181,13 +181,18 @@ def release_ref(spec, slug):
     return max(tags, key=vt)
 
 
+def writable(func, path, _):
+    os.chmod(path, 0o700)
+    func(path)
+
+
 def clone(name, spec, slug=None):
     dest = WORK / "src" / name
     last = None
     for _ in range(2):
         try:
             if dest.exists():
-                shutil.rmtree(dest)
+                shutil.rmtree(dest, onexc=writable)
             dest.parent.mkdir(parents=True, exist_ok=True)
             cmd = ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none", "--sparse"]
             ref = spec.get("branch")
@@ -567,7 +572,7 @@ def discover(report, features, mods, config):
                     hits.setdefault(h["slug"], h)
         picks = [h for h in hits.values()
                  if h["slug"] not in known_slugs and f"modrinth:{h['slug']}" not in ignore
-                 and h.get("server_side") == "unsupported" and text_ok(h["title"], h["description"])
+                 and h.get("server_side") in ("unsupported", "unknown", "optional") and text_ok(h["title"], h["description"])
                  and h["downloads"] >= min_downloads and h["date_modified"][:10] >= since.isoformat()
                  and versions & set(h.get("versions", []))]
         sources = {}
@@ -762,11 +767,11 @@ def main():
     body = build(report, features, len(names), sum(len(v) for v in settings.values()), release_rows)
     title = title_of(report)
     if args.report:
-        args.report.write_text(f"{body}", encoding="utf-8")
+        args.report.write_text(f"{body}", encoding="utf-8", newline="\n")
     else:
         print(f"# {title}\n\n{body}")
     if args.json:
-        args.json.write_text(json.dumps({"actionable": bool(report.actions), "title": title, "counts": report.counts}, indent=2) + "\n", encoding="utf-8")
+        args.json.write_text(json.dumps({"actionable": bool(report.actions), "title": title, "counts": report.counts}, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     if args.update:
         for n, rows in rows_by_mod.items():
@@ -777,7 +782,7 @@ def main():
                 kept = previous.get(n, {})
                 versions = {p: out[p]["version"] if out[p].get("date") else kept.get(p) for p in ("modrinth", "curseforge", "github") if out.get(p)}
                 saved[n] = {p: v for p, v in versions.items() if v}
-            (SNAPSHOTS / "releases.json").write_text(json.dumps(dict(sorted(saved.items())), indent=2) + "\n", encoding="utf-8")
+            (SNAPSHOTS / "releases.json").write_text(json.dumps(dict(sorted(saved.items())), indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"Saved snapshots for {len(rows_by_mod)} mods.", file=sys.stderr)
     if args.strict and any(report.counts.get(k) for k in ("missing", "not_switch", "broken")):
         sys.exit("The mod list doesn't match the mods' sources. See the report.")

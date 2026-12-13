@@ -1,0 +1,9 @@
+buttons	draggable
+clientId	string
+customText	string
+debug	bool
+dynamicPriority	draggable
+logo	enum
+primaryLine	draggable
+secondaryLine	draggable
+timeBetweenRotations	int

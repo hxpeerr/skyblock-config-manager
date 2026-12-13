@@ -169,6 +169,7 @@ Overlays.resetWaterHotspotsTrackerOnGameClosed	bool
 Overlays.seaCreaturesHpCustomStyle	bool
 Overlays.seaCreaturesHpOverlay	bool
 Overlays.seaCreaturesHpOverlayMaxCount	int
+Overlays.seaCreaturesHpOverlayPlaySoundOnNewMob	bool
 Overlays.seaCreaturesHpTrackedList	select
 Overlays.seaCreaturesTrackerCustomStyle	bool
 Overlays.seaCreaturesTrackerMode	enum

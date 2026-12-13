@@ -2,5 +2,7 @@
   "NoFrills": ["witherKeyHighlight.enabled"],
   "Noba": ["slayers.bossKillTime"],
   "SBO": ["*hideImplosionMSG", "*hideAutoPetMSG", "*hideSacksMSG"],
-  "SkyHanni": ["slayer.vampire.ownBoss.steakAlert", "gui.customScoreboard.enabled"]
+  "SkyBlockAddons": ["*HIDE_SVEN_PUP_NAMETAGS.value"],
+  "SkyHanni": ["slayer.vampire.ownBoss.steakAlert", "gui.customScoreboard.enabled"],
+  "SkyOcean": ["*scatha.replacePetMessage"]
 }
