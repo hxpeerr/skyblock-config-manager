@@ -269,12 +269,12 @@ def flatten(d, prefix=""):
     return out
 
 
-def skyhanni(root):
-    main = find(root, "SkyHanniConfig.kt")
+def moulconfig(root, main_class, everywhere=False):
+    main = find(root, f"{main_class}.kt")
     if main is None:
-        raise LookupError("SkyHanniConfig.kt not found")
+        raise LookupError(f"{main_class}.kt not found")
     classes = {}
-    for path in sources(main.parent):
+    for path in sources(root if everywhere else main.parent):
         src = Source(path)
         pkg = re.search(r"^package\s+([\w.]+)", src.clean, re.M)
         imports = {i.split(".")[-1]: i.rsplit(".", 1)[0] for i in re.findall(r"^import\s+([\w.]+)", src.clean, re.M)}
@@ -296,14 +296,14 @@ def skyhanni(root):
                 return c
         return found[0]
 
-    decl = re.compile(r"((?:@[\w.]+(?:\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\"|\([^()]*\))*\))?\s*)*)\b(?:override\s+)?(?:lateinit\s+)?va[rl]\s+(\w+)\s*(?::\s*([\w.<>?, ]+?)\s*)?(?:=\s*([^\n]*)|\n|$)", re.S)
+    decl = re.compile(r"((?:@(?:\w+:)?[\w.]+(?:\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\"|\([^()]*\))*\))?\s*)*)\b(?:override\s+)?(?:lateinit\s+)?va[rl]\s+(\w+)\s*(?::\s*([\w.<>?, ]+?)\s*)?(?:=\s*([^\n]*)|\n|$)", re.S)
     rows = []
 
     def walk(cls, prefix, depth):
         if cls is None or depth > 16:
             return
         for m in decl.finditer(cls["body"]):
-            ann, field, typ, init = m.group(1), m.group(2), (m.group(3) or "").strip(), (m.group(4) or "").strip()
+            ann, field, typ, init = re.sub(r"@\w+:", "@", m.group(1)), m.group(2), (m.group(3) or "").strip(), (m.group(4) or "").strip()
             if "@Expose" not in ann:
                 continue
             opt = re.search(r"@ConfigOption\(\s*name\s*=\s*\"((?:[^\"\\]|\\.)*)\"", ann)
@@ -317,8 +317,65 @@ def skyhanni(root):
                     typ = "InputConstants.Key"
                 rows.append((prefix + field, BOOL if is_bool else (typ or base or "other"), unescape(opt.group(1))))
 
-    walk(resolve("SkyHanniConfig", None), "", 0)
+    walk(resolve(main_class, None), "", 0)
     return rows
+
+
+RC_ENTRY = re.compile(r"@ConfigEntry\s*\(((?:[^()\"]|\"(?:[^\"\\]|\\.)*\")*)\)((?:\s*@[\w.]+(?:\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\"|\([^()]*\))*\))?)*)\s*"
+                      r"(?:(?:public|private|protected|static|final|transient|volatile)\s+)*([\w.<>\[\], ?]+?)\s+(\w+)\s*[=;]", re.S)
+RC_PLAIN = {"boolean", "Boolean", "int", "Integer", "long", "Long", "float", "Float", "double", "Double", "String", "short", "byte", "char"}
+
+
+def rconfig(root):
+    classes, main, cats = {}, None, []
+    for path in sources(root, "*.java"):
+        src = Source(path)
+        for m in re.finditer(r"\bclass\s+(\w+)", src.code):
+            span = src.body(m.end())
+            if span:
+                classes.setdefault(m.group(1), src.own(*span))
+        for m in re.finditer(r"@Config\s*\(((?:[^()\"]|\"(?:[^\"\\]|\\.)*\"|\([^()]*\))*)\)(?:(?!\bclass\b)[\s\S])*?\bclass\s+(\w+)", src.clean):
+            if main is None and re.search(r"categories\s*=", m.group(1)):
+                main = m.group(2)
+                cats = re.findall(r"(\w+)\.class", m.group(1))
+        for m in re.finditer(r"@Category\s*\(\s*(?:value\s*=\s*)?\"((?:[^\"\\]|\\.)*)\"[^)]*\)(?:(?!\bclass\b)[\s\S])*?\bclass\s+(\w+)", src.clean):
+            classes.setdefault("@" + m.group(2), m.group(1))
+    if main is None:
+        raise LookupError("no @Config class with categories")
+    rows = []
+
+    def walk(name, prefix, depth):
+        body = classes.get(name)
+        if body is None or depth > 8:
+            return
+        for m in RC_ENTRY.finditer(body):
+            ident = re.search(r"\bid\s*=\s*\"((?:[^\"\\]|\\.)*)\"", m.group(1))
+            if not ident:
+                continue
+            label = re.search(r"\btranslation\s*=\s*\"((?:[^\"\\]|\\.)*)\"", m.group(1))
+            typ = re.sub(r"<.*", "", m.group(3).strip()).split(".")[-1]
+            key = prefix + ident.group(1)
+            if typ not in RC_PLAIN and typ in classes:
+                walk(typ, key + ".", depth + 1)
+            else:
+                rows.append((key, BOOL if typ in ("boolean", "Boolean") else typ.lower(), unescape(label.group(1)) if label else humanize(m.group(4))))
+
+    walk(main, "", 0)
+    for cat in cats:
+        walk(cat, classes.get("@" + cat, cat) + ".", 0)
+    return rows
+
+
+def skyhanni(root):
+    return moulconfig(root, "SkyHanniConfig")
+
+
+def skysoft(root):
+    return moulconfig(root, "SkysoftConfig", everywhere=True)
+
+
+def sct(root):
+    return moulconfig(root, "ModConfig")
 
 
 def yacl(root):
@@ -678,6 +735,57 @@ def serialentry(root):
     return rows
 
 
+GSON_FIELD = re.compile(r"((?:@[\w.]+(?:\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\")*\))?\s*)*)((?:(?:public|private|protected|static|final|transient|volatile)\s+)*)"
+                        r"([\w.]+(?:<[\w.<>, ?]*>)?(?:\[\])?)\s+(\w+)\s*(?:=[^;]*)?;")
+
+
+def waypointer(root):
+    path = find(root, "WaypointerConfig.java")
+    src = Source(path) if path else None
+    m = re.search(r"\bclass\s+WaypointerConfig\b", src.code) if src else None
+    span = src.body(m.end()) if m else None
+    if span is None:
+        raise LookupError("class WaypointerConfig not found")
+    lang = load_json(lang_file(root, "en_us.json"))
+    rows = []
+    for f in GSON_FIELD.finditer(src.own(*span)):
+        if re.search(r"\b(?:static|transient)\b", f.group(2)):
+            continue
+        renamed = re.search(r"@SerializedName\(\s*(?:value\s*=\s*)?\"([^\"]+)\"", f.group(1))
+        typ, field = f.group(3), f.group(4)
+        rows.append((renamed.group(1) if renamed else field, BOOL if typ in ("boolean", "Boolean") else re.sub(r"<.*", "", typ).split(".")[-1].lower(),
+                     lang.get(f"waypointer.settings.setting.{field}.label") or humanize(field)))
+    return rows
+
+
+FISHY_SECTIONS = {"BooleanKey": ("booleans", BOOL), "IntKey": ("integers", "int"), "DoubleKey": ("doubles", "double"), "StringKey": ("strings", "string")}
+
+
+def fishyaddons(root):
+    names, enums = {}, {}
+    for path in sources(root, "*.java"):
+        src = Source(path)
+        for m in re.finditer(r"@UI\w+\s*\(", src.code):
+            args = src.args(m.end() - 1)[0]
+            key, name = named(args, "key"), literal(named(args, "name"))
+            if key and name:
+                names.setdefault(key.strip(), name)
+        for m in re.finditer(r"new\s+\w+Item\s*\(\s*((?:BooleanKey)\.\w+)\s*,\s*\"((?:[^\"\\]|\\.)*)\"", src.clean):
+            names.setdefault(m.group(1), unescape(m.group(2)))
+        for m in re.finditer(r"\benum\s+(BooleanKey|IntKey|DoubleKey|StringKey)\b", src.code):
+            span = src.body(m.end())
+            if span:
+                enums[m.group(1)] = src.own(*span).split(";")[0]
+    if "BooleanKey" not in enums:
+        raise LookupError("enum BooleanKey not found")
+    rows = []
+    for enum, (section, typ) in FISHY_SECTIONS.items():
+        for m in re.finditer(r"\b([A-Z][A-Z0-9_]*)\s*\(\s*\"(\w+)\"", enums.get(enum, "")):
+            if m.group(2) != "NaN":
+                rows.append((f"{section}.{m.group(2)}", typ, (names.get(f"{enum}.{m.group(1)}") or humanize(m.group(2))).replace("*", "")))
+    return rows
+
+
 def stella(root):
     rows = []
     elements = re.compile(r"\b(toggle|slider|stepslider|dropdown|colorpicker|keybind|textinput|multicheckbox|switch)\s*\{")
@@ -862,7 +970,7 @@ def apec(root):
     return rows
 
 
-KINDS = {"skyhanni": skyhanni, "midnight": midnight, "serialentry": serialentry, "stella": stella, "devonian": devonian, "scathapro": scathapro, "yacl": yacl, "nofrills": nofrills, "firmament": firmament, "odin": odin,
+KINDS = {"skyhanni": skyhanni, "skysoft": skysoft, "rconfig": rconfig, "waypointer": waypointer, "fishyaddons": fishyaddons, "sct": sct, "midnight": midnight, "serialentry": serialentry, "stella": stella, "devonian": devonian, "scathapro": scathapro, "yacl": yacl, "nofrills": nofrills, "firmament": firmament, "odin": odin,
          "dsl": dsl, "noba": noba, "sba": sba, "oneconfig": oneconfig, "athen": athen, "noamm": noamm, "apec": apec, "none": lambda root: []}
 
 

@@ -1,0 +1,13 @@
+alwaysShowChatSearch	bool
+chatAnimationDurationMs	int
+chatHistorySize	int
+compactDuplicateMessages	bool
+compactIgnoreInteractable	bool
+compactTimeWindowMinutes	int
+enableChatAnimation	bool
+enableChatContextMenu	bool
+enableChatSearch	bool
+enableChatTabs	bool
+extendedChatHistory	bool
+onlyCompactConsecutive	bool
+rightClickChatCopies	bool

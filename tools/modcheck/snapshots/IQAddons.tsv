@@ -1,0 +1,284 @@
+Kuudra Utilities.abilityAnnounce.abilityAnnounceHollowedRush	bool
+Kuudra Utilities.abilityAnnounce.abilityAnnounceIchorPool	bool
+Kuudra Utilities.abilityAnnounce.abilityAnnounceManaDrain	bool
+Kuudra Utilities.abilityAnnounce.abilityAnnounceRagingWind	bool
+Kuudra Utilities.abilityAnnounce.abilityAnnounceSpiritSpark	bool
+Kuudra Utilities.autoRequeue	bool
+Kuudra Utilities.autoRequeueConfig.autoStopAutoRequeue	bool
+Kuudra Utilities.autoRequeueConfig.autoStopAutoRequeueOverallSeconds	double
+Kuudra Utilities.autoRequeueConfig.requeueDelay	int
+Kuudra Utilities.chestCounterConfig.chestCounterPartyAnnouncements	bool
+Kuudra Utilities.chestCounterConfig.chestCounterSmartTracking	bool
+Kuudra Utilities.chestCounterConfig.chestCounterVisibility	chestcountervisibility
+Kuudra Utilities.chestCounterTracker	bool
+Kuudra Utilities.chestValueWidget	bool
+Kuudra Utilities.croesusHelper	bool
+Kuudra Utilities.customSplits	bool
+Kuudra Utilities.customSplitsBenchmarks.boss	double
+Kuudra Utilities.customSplitsBenchmarks.build	double
+Kuudra Utilities.customSplitsBenchmarks.dps	double
+Kuudra Utilities.customSplitsBenchmarks.eaten	double
+Kuudra Utilities.customSplitsBenchmarks.skip	double
+Kuudra Utilities.customSplitsBenchmarks.stun	double
+Kuudra Utilities.customSplitsBenchmarks.supplies	double
+Kuudra Utilities.hideKuudraBossBar	bool
+Kuudra Utilities.hideMobNametags	bool
+Kuudra Utilities.hideUselessArmorStands	bool
+Kuudra Utilities.hideUselessArmorStandsConfig.build	bool
+Kuudra Utilities.hideUselessArmorStandsConfig.leftCannon	bool
+Kuudra Utilities.hideUselessArmorStandsConfig.others	bool
+Kuudra Utilities.hideUselessArmorStandsConfig.rightCannon	bool
+Kuudra Utilities.hideUselessArmorStandsConfig.shop	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationBuildDone	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationBuildStarted	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationCannonball	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationIchorUsed	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationNoPre	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationSosReminder	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationSuppliesDone	bool
+Kuudra Utilities.kuudraNotifications.kuudraNotificationsSound	bool
+Kuudra Utilities.kuudraNotifications.kuudraPhaseAlert	bool
+Kuudra Utilities.kuudraNotifications.placedSupplyTitle	bool
+Kuudra Utilities.kuudraNotifications.supplyDroppedTitle	bool
+Kuudra Utilities.kuudraNotifications.supplyPickedUpTitle	bool
+Kuudra Utilities.kuudraNotifications.supplyPickingAlert	bool
+Kuudra Utilities.kuudraProfitTracker	bool
+Kuudra Utilities.kuudraWrLeaderboard	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.lbCompletions	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.lbPlayerStats	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.lbPowerRanking	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.lbProfileOnPartyJoin	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrAlertDaily	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrAlertLifetime	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrAlertMonthly	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrAlertWeekly	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrBestRunPerParty	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrPossibleWrMessage	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrRecordAlert	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrResetAlert	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrResultsAlert	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrShowRecordIcons	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrSoundAlert	bool
+Kuudra Utilities.kuudraWrLeaderboardConfig.wrTrackRuns	bool
+Kuudra Utilities.personalBestTracker	bool
+Kuudra Utilities.phaseSplitsPBTracker	bool
+Kuudra Utilities.profitTrackerColorConfig.avgTimeLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.chestsLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.profitLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.rateLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.rerollsLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.runsLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.timeLabelColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.titleColor	textcolor
+Kuudra Utilities.profitTrackerColorConfig.trackingLabelColor	textcolor
+Kuudra Utilities.profitTrackerConfig.armorValueType	armorvaluetype
+Kuudra Utilities.profitTrackerConfig.attributeBonus	double
+Kuudra Utilities.profitTrackerConfig.bazaarPricingMode	bazaarpricingmode
+Kuudra Utilities.profitTrackerConfig.crimsonIsleFaction	crimsonfaction
+Kuudra Utilities.profitTrackerConfig.hideWidgetDuringRunPhase	bool
+Kuudra Utilities.profitTrackerConfig.kuudraPetBonus	int
+Kuudra Utilities.profitTrackerConfig.profitTrackerVisibility	profittrackervisibility
+Kuudra Utilities.profitTrackerConfig.sessionResetMinutes	int
+Kuudra Utilities.splitColorConfig.boss	textcolor
+Kuudra Utilities.splitColorConfig.build	textcolor
+Kuudra Utilities.splitColorConfig.dps	textcolor
+Kuudra Utilities.splitColorConfig.eaten	textcolor
+Kuudra Utilities.splitColorConfig.overall	textcolor
+Kuudra Utilities.splitColorConfig.pace	textcolor
+Kuudra Utilities.splitColorConfig.skip	textcolor
+Kuudra Utilities.splitColorConfig.stun	textcolor
+Kuudra Utilities.splitColorConfig.supplies	textcolor
+Kuudra Utilities.splitColorConfig.title	textcolor
+Phase 1 - Supplies.cratePriority	bool
+Phase 1 - Supplies.cratePriorityConfig.cratePriorityAnimation	cratepriorityanimation
+Phase 1 - Supplies.cratePriorityConfig.cratePriorityColor	textcolor
+Phase 1 - Supplies.cratePriorityConfig.cratePriorityDurationSeconds	int
+Phase 1 - Supplies.cratePriorityConfig.cratePrioritySound	bool
+Phase 1 - Supplies.etherwarpWaypoints	bool
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointColor	int
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointDynamicActiveColor	int
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointDynamicInactiveColor	int
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointDynamicRender	bool
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointRenderStyle	etherwarpwaypointrenderstyle
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointSize	int
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointText	bool
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointTextColor	int
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointTextPosition	etherwarpwaypointtextposition
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointTextScale	float
+Phase 1 - Supplies.etherwarpWaypointsConfig.etherwarpWaypointTracer	bool
+Phase 1 - Supplies.noPreAlert	bool
+Phase 1 - Supplies.pearlWaypoints	bool
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatEqualsAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatShopAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatSlashAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatSquareAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatTriangleAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlFlatXAreaYOffset	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlThrowAlert	bool
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointAreaDebug	bool
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointBlockOutlines	bool
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointColor	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointOffsets	bool
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointPingMs	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointRenderStyle	pearlwaypointrenderstyle
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointSize	int
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointTalismanTier	pearltalismantier
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointTextPosition	pearlwaypointtextposition
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointTimes	pearlwaypointtype
+Phase 1 - Supplies.pearlWaypointsConfig.pearlWaypointsScale	float
+Phase 1 - Supplies.pileWaypoints	bool
+Phase 1 - Supplies.pileWaypointsConfig.noPrePileColor	int
+Phase 1 - Supplies.pileWaypointsConfig.normalPileColor	int
+Phase 1 - Supplies.pileWaypointsConfig.pileWaypointNameColor	int
+Phase 1 - Supplies.pileWaypointsConfig.pileWaypointNames	bool
+Phase 1 - Supplies.pileWaypointsConfig.placeAreaHitbox	bool
+Phase 1 - Supplies.pileWaypointsConfig.placeAreaHitboxActiveColor	int
+Phase 1 - Supplies.pileWaypointsConfig.placeAreaHitboxColor	int
+Phase 1 - Supplies.pileWaypointsConfig.placeAreaHitboxThroughWalls	bool
+Phase 1 - Supplies.secondSupplyAlert	bool
+Phase 1 - Supplies.supplyGiantHitboxAlert	bool
+Phase 1 - Supplies.supplyGiantHitboxConfig.supplyGiantHitboxAlwaysNearby	bool
+Phase 1 - Supplies.supplyGiantHitboxConfig.supplyGiantHitboxNearbyRange	int
+Phase 1 - Supplies.supplyGiantHitboxConfig.supplyGiantHitboxStyle	renderstyle
+Phase 1 - Supplies.supplyGiantHitboxConfig.supplyGiantHitboxTitle	bool
+Phase 1 - Supplies.supplyPlacementEfficiency	bool
+Phase 1 - Supplies.supplyProgressDisplay	bool
+Phase 1 - Supplies.supplyRecoverMessage	bool
+Phase 1 - Supplies.supplyTimers	bool
+Phase 1 - Supplies.supplyTimesConfig.supplyTimerCountdown	bool
+Phase 1 - Supplies.supplyTimesConfig.supplyTimerCountdownWidget	bool
+Phase 1 - Supplies.supplyTimesConfig.supplyTimesPlacementDelay	bool
+Phase 1 - Supplies.supplyTimesConfig.supplyTimesTitleColor	textcolor
+Phase 1 - Supplies.supplyWaypoints	bool
+Phase 1 - Supplies.supplyWaypointsConfig.hideSupplyCrate	bool
+Phase 1 - Supplies.supplyWaypointsConfig.hideSupplyNametags	bool
+Phase 1 - Supplies.supplyWaypointsConfig.supplyHitBox	bool
+Phase 1 - Supplies.supplyWaypointsConfig.supplyInteractionBoxColor	int
+Phase 1 - Supplies.supplyWaypointsConfig.supplyInteractionBoxInRangeColor	int
+Phase 1 - Supplies.supplyWaypointsConfig.supplyInteractionBoxRange	bool
+Phase 1 - Supplies.supplyWaypointsConfig.supplyPullCircle	bool
+Phase 1 - Supplies.supplyWaypointsConfig.supplyPullCircleActiveColor	int
+Phase 1 - Supplies.supplyWaypointsConfig.supplyPullCircleBobberRange	bool
+Phase 1 - Supplies.supplyWaypointsConfig.supplyPullCircleColor	int
+Phase 1 - Supplies.supplyWaypointsConfig.supplyWaypointBoxSize	float
+Phase 1 - Supplies.supplyWaypointsConfig.supplyWaypointColor	int
+Phase 1 - Supplies.supplyWaypointsConfig.supplyWaypointRenderStyle	supplywaypointrenderstyle
+Phase 2 - Build.buildHelper	bool
+Phase 2 - Build.buildHelperOnSuppliesDone	bool
+Phase 2 - Build.buildHelperSuppliesDoneColor	int
+Phase 2 - Build.buildProgressOverlay	bool
+Phase 2 - Build.buildStartCountdownOverlay	bool
+Phase 2 - Build.buildWaypointsOpacity	float
+Phase 2 - Build.cleanBallistaBuildSounds	bool
+Phase 2 - Build.elleHighlightConfig.elleHighlight	bool
+Phase 2 - Build.elleHighlightConfig.elleHighlightColor	int
+Phase 2 - Build.elleHighlightConfig.elleHighlightStyle	renderstyle
+Phase 2 - Build.fireVeilOverlay	bool
+Phase 2 - Build.fireVeilOverlayConfig.abilityCountdown	bool
+Phase 2 - Build.fireVeilOverlayConfig.render	fireveiloverlayrender
+Phase 2 - Build.fireVeilOverlayConfig.renderColor	int
+Phase 2 - Build.fireVeilOverlayConfig.renderThroughWalls	bool
+Phase 2 - Build.fireVeilOverlayConfig.soundWhenRecast	bool
+Phase 2 - Build.freshCountdown	bool
+Phase 2 - Build.freshHighlightColor	int
+Phase 2 - Build.freshHighlightIndependent	bool
+Phase 2 - Build.freshMessage	bool
+Phase 2 - Build.freshTimers	bool
+Phase 2 - Build.freshTimesTitleColor	textcolor
+Phase 2 - Build.hideDefaultBuildPileText	bool
+Phase 2 - Build.hideDefaultBuildPileTextConfig.progress	bool
+Phase 2 - Build.hideDefaultBuildPileTextConfig.sneakPunch	bool
+Phase 2 - Build.hideDefaultBuildPileTextConfig.supplyPile	bool
+Phase 2 - Build.replaceBallistaBuildSound	bool
+Phase 2 - Build.simpleBuildProgressOverlay	bool
+Phase 2 - Build.teamHighlight	bool
+Phase 2 - Build.teamHighlightColor	int
+Phase 3 - Stun.blockPickobulus	bool
+Phase 3 - Stun.blockUselessPerks	bool
+Phase 3 - Stun.dpsWaypoint	bool
+Phase 3 - Stun.dpsWaypointConfig.dpsWaypointColor	int
+Phase 3 - Stun.dpsWaypointConfig.dpsWaypointShowText	bool
+Phase 3 - Stun.dpsWaypointConfig.dpsWaypointTextSize	float
+Phase 3 - Stun.eatenTimer	bool
+Phase 3 - Stun.eatenTimerConfig.hideDefaultCountdown	bool
+Phase 3 - Stun.eatenTimerConfig.startMode	eatentimerstartmode
+Phase 3 - Stun.eatenTimerConfig.timerType	eatentimertype
+Phase 3 - Stun.kuudraHealth	bool
+Phase 3 - Stun.kuudraHealthColorConfig.critical	int
+Phase 3 - Stun.kuudraHealthColorConfig.high	int
+Phase 3 - Stun.kuudraHealthColorConfig.low	int
+Phase 3 - Stun.kuudraHealthColorConfig.mid	int
+Phase 3 - Stun.kuudraHealthDisplay	bool
+Phase 3 - Stun.kuudraHealthWidgetConfig.criticalPercentageColor	int
+Phase 3 - Stun.kuudraHealthWidgetConfig.highPercentageColor	int
+Phase 3 - Stun.kuudraHealthWidgetConfig.lowPercentageColor	int
+Phase 3 - Stun.kuudraHealthWidgetConfig.midPercentageColor	int
+Phase 3 - Stun.kuudraHealthWidgetConfig.renderHealthOnly	bool
+Phase 3 - Stun.kuudraHitbox	bool
+Phase 3 - Stun.kuudraHitbox.kuudraHitboxColor	int
+Phase 3 - Stun.kuudraHitbox.kuudraHitboxStyle	renderstyle
+Phase 3 - Stun.skipWaypoint	bool
+Phase 3 - Stun.skipWaypointConfig.skipWaypointColor	int
+Phase 3 - Stun.skipWaypointConfig.skipWaypointShowText	bool
+Phase 3 - Stun.skipWaypointConfig.skipWaypointTextSize	float
+Phase 3 - Stun.skipWaypointConfig.skipWaypointTracer	bool
+Phase 3 - Stun.skipWaypointConfig.skipWaypointTracerColor	int
+Phase 3 - Stun.stunWaypointBlock	stunwaypoint
+Phase 3 - Stun.stunWaypointColor	int
+Phase 3 - Stun.stunWaypointStyle	renderstyle
+Phase 3 - Stun.stunWaypoints	bool
+Phase 4 - Boss Fight.backboneAdvanceTicks	int
+Phase 4 - Boss Fight.backboneAlert	bool
+Phase 4 - Boss Fight.backboneAlertSound	bool
+Phase 4 - Boss Fight.dangerZoneAlert	bool
+Phase 4 - Boss Fight.hideDamageTitle	bool
+Phase 4 - Boss Fight.iceSprayAlert	bool
+Phase 4 - Boss Fight.ichorPoolArea	bool
+Phase 4 - Boss Fight.kuudraDirectionAlert	bool
+Phase 4 - Boss Fight.kuudraDistanceConfig.greenMaxDistance	double
+Phase 4 - Boss Fight.kuudraDistanceConfig.greenMinDistance	double
+Phase 4 - Boss Fight.kuudraDistanceConfig.throwBoneAlert	bool
+Phase 4 - Boss Fight.kuudraDistanceDisplay	bool
+Phase 4 - Boss Fight.rendDamageAlert	bool
+Phase 4 - Boss Fight.rendDamageTracking	renddamagetracking
+arrowTracker	bool
+arrowTrackerNotifications	bool
+arrowTrackerVisibility	arrowtrackervisibility
+discordRichPresence	bool
+fixFishingHook	bool
+iqChat	bool
+iqChatMentionSound	bool
+iqChatShowDiscord	bool
+limboAlert	bool
+loadoutsKeybinds	bool
+loadoutsSound	bool
+muteFishingCastSound	bool
+muteTerminatorCooldownSound	bool
+partyCommands.partyCommandAllInvite	bool
+partyCommands.partyCommandChests	bool
+partyCommands.partyCommandKick	bool
+partyCommands.partyCommandKuudra	bool
+partyCommands.partyCommandPersonalBest	bool
+partyCommands.partyCommandPing	bool
+partyCommands.partyCommandProfit	bool
+partyCommands.partyCommandPromote	bool
+partyCommands.partyCommandRuns	bool
+partyCommands.partyCommandTps	bool
+partyCommands.partyCommandTransfer	bool
+partyCommands.partyCommandWarp	bool
+partyCommands.partyCommandsEnabled	bool
+partyJoinSound	bool
+preventClosingLoadoutMenu	bool
+rpcImageText	rpcline
+rpcLobbyLine1	rpcline
+rpcLobbyLine2	rpcline
+rpcProfileButton	bool
+rpcRunLine1	rpcline
+rpcRunLine2	rpcline
+rpcShowTimer	bool
+wardrobeKeybinds	bool
+wardrobeSound	bool
+waypointConfig.renderWaypoints	bool
+waypointConfig.waypointOpacity	float
+waypointConfig.waypointStyle	renderstyle
+waypointConfig.waypointsDuration	int

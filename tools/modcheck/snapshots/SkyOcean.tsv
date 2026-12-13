@@ -112,7 +112,6 @@ mining.puzzlerSolver	bool
 mining.reminderTitle	bool
 mining.retexture.recolorCarpets	bool
 mining.scatha.petDropTitle	bool
-mining.scatha.replacePetMessage	bool
 mining.scatha.wormAnnouncer	bool
 mining.scatha.wormCooldown	bool
 mining.showTitleOnFind	bool

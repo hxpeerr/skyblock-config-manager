@@ -81,14 +81,9 @@ commissionHighlight.color	color
 commissionHighlight.enabled	bool
 corpseHighlight.enabled	bool
 corpseHighlight.hideOpened	bool
-corpseHighlight.lapisFill	color
 corpseHighlight.lapisOutline	color
-corpseHighlight.mineralFill	color
 corpseHighlight.mineralOutline	color
-corpseHighlight.style	enum
-corpseHighlight.vanguardFill	color
 corpseHighlight.vanguardOutline	color
-corpseHighlight.yogFill	color
 corpseHighlight.yogOutline	color
 cratePriority.enabled	bool
 croesusSolver.enabled	bool

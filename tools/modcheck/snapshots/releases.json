@@ -4,17 +4,20 @@
   },
   "Apec": {
     "modrinth": "1.9.0",
-    "curseforge": "1.9.0+mc26.3"
+    "curseforge": "1.9.0+mc26.3",
+    "github": "v1.9.0"
   },
   "Athen": {
     "modrinth": "0.4.5"
   },
   "BazaarUtils": {
     "modrinth": "0.6.2-beta.5+mc26.3",
-    "curseforge": "0.6.2-beta.5-mc26.3"
+    "curseforge": "0.6.2-beta.5-mc26.3",
+    "github": "v0.6.2-beta.5+mc26.3"
   },
   "BtrBz": {
-    "modrinth": "0.16.0-alpha+26.2"
+    "modrinth": "0.16.0-alpha+26.2",
+    "github": "0.16.0-alpha+26.2"
   },
   "CaribouStonks": {
     "modrinth": "1.3.1+26.3",
@@ -23,21 +26,39 @@
   "Catharsis": {
     "modrinth": "1.0.0-beta.23"
   },
+  "CollectionTracker": {
+    "modrinth": "2.8.2",
+    "github": "2.8.2"
+  },
   "CustomScoreboard": {
     "modrinth": "1.14.1"
   },
   "Devonian": {
-    "modrinth": "1.38.9-26.2"
+    "modrinth": "1.38.9-26.2",
+    "github": "v1.28.9-26.2"
+  },
+  "EnhancedChat": {
+    "modrinth": "v0.4.0-mc26.1.2"
   },
   "EnhancedStorage": {
     "modrinth": "v2.0.0-mc26.3",
     "curseforge": "2.0.0+26.2"
   },
   "Feesh": {
-    "modrinth": "1.20.0"
+    "modrinth": "1.20.0",
+    "github": "1.20.0"
   },
   "Firmament": {
-    "modrinth": "44.3.0+mc26.1"
+    "modrinth": "44.3.0+mc26.1",
+    "github": "44.3.0+mc26.1"
+  },
+  "FishyAddons": {
+    "modrinth": "2.1.8",
+    "github": "v2.1.8"
+  },
+  "IQAddons": {
+    "modrinth": "1.0.5",
+    "github": "RELEASES"
   },
   "LegacySkyblock": {
     "modrinth": "2.10.2-26.4+"
@@ -46,18 +67,20 @@
     "modrinth": "0.2.4+26.2"
   },
   "NoFrills": {
-    "modrinth": "0.5.0"
+    "modrinth": "0.5.0",
+    "github": "0.5.0"
   },
   "NoammAddons": {
     "modrinth": "1.3.7",
-    "github": "1.3.6"
+    "github": "1.3.7"
   },
   "Noba": {
     "modrinth": "1.4.0+26.3",
     "github": "1.4.0"
   },
   "Odin": {
-    "modrinth": "0.4.2"
+    "modrinth": "0.4.2",
+    "github": "0.4.2"
   },
   "RFU": {
     "modrinth": "1.21.1+26.1",
@@ -65,23 +88,30 @@
     "github": "v1.21.1"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.9-26.3"
+    "modrinth": "0.8.1-beta.9-26.3",
+    "github": "0.8.0"
   },
   "ScathaPro": {
     "modrinth": "2.8",
-    "curseforge": "2.8-MC-26.3"
+    "curseforge": "2.8-MC-26.3",
+    "github": "2.8"
   },
   "SecretRoutes": {
-    "modrinth": "1.1.1-26.3"
+    "modrinth": "1.1.1-26.3",
+    "github": "v1.1.1"
   },
   "SkyBlockAddons": {
-    "modrinth": "2.5.3"
+    "modrinth": "2.6.0"
+  },
+  "SkyBlockRPC": {
+    "modrinth": "1.1.4"
   },
   "SkyCubed": {
     "modrinth": "1.10.1.1"
   },
   "SkyHanni": {
-    "modrinth": "9.8.0"
+    "modrinth": "9.8.0",
+    "github": "9.8.0"
   },
   "SkyOcean": {
     "modrinth": "1.19.0",
@@ -93,9 +123,19 @@
   },
   "Skyblocker": {
     "modrinth": "v6.12.0-beta.2+26.3",
-    "curseforge": "6.12.0-beta.2-26.3"
+    "curseforge": "6.12.0-beta.2-26.3",
+    "github": "v6.12.0-beta.2+26.3"
+  },
+  "Skysoft": {
+    "modrinth": "0.1.33",
+    "github": "v0.1.33"
   },
   "Stella": {
-    "modrinth": "1.0.7"
+    "modrinth": "1.0.7",
+    "github": "1.0.7"
+  },
+  "Waypointer": {
+    "modrinth": "1.16.0",
+    "github": "v1.16.0"
   }
 }
