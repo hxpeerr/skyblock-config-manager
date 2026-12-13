@@ -1,3 +1,7 @@
+## 4.3.2
+
+- No changes to the app or the mod list.
+
 ## 4.3.1
 
 - NoammAddons' Hide XP bar is now part of the shared Hide experience bar feature, with Odin and Devonian.
