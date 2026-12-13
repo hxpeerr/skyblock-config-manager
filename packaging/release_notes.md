@@ -1,3 +1,10 @@
+## 4.3.3
+
+- New supported mods: Enhanced Chat, FishyAddons, IQ Addons, SkyBlock RPC, SkyblockCollectionTracker, Skysoft and Waypointer. Their settings that match other mods' are part of the shared features, so each feature stays on in only the mod you pick.
+- 64 new shared features, among them Hide healer fairy, Hide healer orbs, Blessing display, Prince message, Bat message, Terminal titles, Leap counter, Vitality bar, Chat tabs, Longer chat history, Pickaxe ability cooldown, Precision mining highlight, Wishing compass solver, Kuudra splits, Kuudra chest value, Mute endermen and Century cake timer.
+- Mimic message now switches only Odin's Send Mimic Message setting. Before, it switched Odin's whole Mimic feature, which also highlights trapped chests.
+- More mods take part in existing features: NoammAddons in Hide Soulweaver skulls, Mimic message, Secret waypoints and the Hide health, armor and food bar features, Odin in Hide Soulweaver skulls, SkyBlockAddons in Hide health bar and Apec in Hide experience bar.
+
 ## 4.3.2
 
 - No changes to the app or the mod list.
