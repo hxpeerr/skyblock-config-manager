@@ -12,6 +12,7 @@ Alerts.alertOnFishingFestivalEnded	bool
 Alerts.alertOnFishingWithWrongTool	bool
 Alerts.alertOnGoldenFishSpawn	bool
 Alerts.alertOnHotspotGone	bool
+Alerts.alertOnHotspotPerksFilter	string
 Alerts.alertOnHotspotSeen	bool
 Alerts.alertOnLootshareMessage	bool
 Alerts.alertOnNessieDestination	bool
@@ -43,6 +44,8 @@ Alerts.alertOnWeatherStartingSoon	bool
 Alerts.alertOnWormTheFishCaught	bool
 Alerts.alertOnWormholeGone	bool
 Alerts.autoShareNessieDestination	bool
+Alerts.customRareDropAlertSounds	obj
+Alerts.customSeaCreatureAlertSounds	obj
 Alerts.deployableExpiresSoonSeconds	int
 Alerts.ownRareDropAlertTemplates	obj
 Alerts.ownSeaCreatureAlertTemplates	obj

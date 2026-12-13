@@ -39,6 +39,7 @@
     "modrinth:detexturify": "removes the forced texture pack, which no supported mod does",
     "modrinth:packdisabler-for-hypixel-skyblock": "blocks the forced texture pack, which no supported mod does",
     "modrinth:enhanced-skyrecipes": "a recipe viewer whose settings only apply to its own item list",
+    "modrinth:iconographic": "restyles item tooltips; its settings only change its own tooltip layout",
     "modrinth:marketguard": "bid and price protection, which no supported mod has",
     "modrinth:packcore": "a modpack helper; its settings are backups and update notices",
     "modrinth:ping-offset-miner": "saves its settings in a .properties file the app can't read",
