@@ -6,6 +6,10 @@ impl App {
         ui.label(caption("Config folder"));
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let restore = w::secondary(ui, loaded, "Restore…");
+                if restore.on_hover_text("Put back config files from a backup the app made when saving.").clicked() {
+                    self.actions.push(Action::OpenRestore);
+                }
                 let reload = w::secondary(ui, !self.path_text.trim().is_empty(), "Reload");
                 if reload.on_hover_text("Read the config files again.").clicked() {
                     self.actions.push(Action::Load(self.path_text.clone()));

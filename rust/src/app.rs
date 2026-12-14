@@ -19,7 +19,7 @@ use scm::text::{fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
-use scm::workspace::{Counts, Setting, Workspace};
+use scm::workspace::{Counts, RestorePoint, Setting, Workspace};
 use scm::{APP_TITLE, LEAVE, OFF};
 
 use crate::theme::*;
@@ -133,11 +133,13 @@ enum Then {
     Save,
     SaveWhileRunning,
     Restart(PathBuf),
+    Restore(RestorePoint),
 }
 
 enum Dialog {
     Confirm { title: String, text: String, then: Then },
     Error { title: String, text: String },
+    Restore(Vec<RestorePoint>),
 }
 
 enum Msg {
@@ -150,6 +152,7 @@ enum Msg {
 enum Action {
     Load(String),
     Browse,
+    OpenRestore,
     Resolve(Option<String>),
     Save,
     SetVersion(String),
@@ -362,6 +365,50 @@ impl App {
                            plural(found, "mod"), t0.elapsed().as_secs_f64()));
     }
 
+    fn relative(&self, path: &Path) -> String {
+        let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
+        path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
+    }
+
+    fn open_restore(&mut self) {
+        let points = self.ws.restore_points();
+        if points.is_empty() {
+            return self.say("There are no backups yet. The app keeps one the first time it saves each file.");
+        }
+        self.dialog = Some(Dialog::Restore(points));
+    }
+
+    fn ask_restore(&mut self, point: RestorePoint) {
+        let names: Vec<String> = point.files.iter().map(|(p, _)| self.relative(p)).collect();
+        let mut text = match names.as_slice() {
+            [one] => format!("Put back {one} as it was just before you saved on {}?\n\nThe file you have now is backed up first, so you can restore it later.", point.when()),
+            _ => format!("Put back these {} as they were just before you saved on {}?\n\n  {}\n\nThe files you have now are backed up first, so you can restore them later.",
+                         plural(names.len(), "file"), point.when(), names.join("\n  ")),
+        };
+        if !self.ws.changed.is_empty() {
+            text.push_str(&format!(" Your {} are discarded.", plural(self.ws.changed.len(), "unsaved change")));
+        }
+        if self.ws.folder.as_deref().is_some_and(instance::game_running) {
+            text.push_str("\n\nMinecraft is running from this folder. Close it first, or the mods may save over the restored files when the game closes.");
+        }
+        self.dialog = Some(Dialog::Confirm { title: "Restore a backup".into(), text, then: Then::Restore(point) });
+    }
+
+    fn restore_now(&mut self, point: RestorePoint) {
+        let what = match point.files.as_slice() {
+            [(one, _)] => format!("{} as it was", self.relative(one)),
+            files => format!("{} as they were", plural(files.len(), "file")),
+        };
+        match point.restore() {
+            Ok(_) => {
+                let folder = self.ws.folder.clone().unwrap_or_default();
+                self.load_now(&folder.to_string_lossy());
+                self.note(&format!("Restored {what} before you saved on {}. What you had is kept as a backup too.", point.when()));
+            }
+            Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't restore the backup".into(), text: e }),
+        }
+    }
+
     fn apply(&mut self, uid: usize, value: Value) {
         let old = self.ws.settings[uid].value.clone();
         match self.ws.set_value(uid, value.clone()) {
@@ -504,6 +551,7 @@ impl App {
                         self.load(&p.to_string_lossy());
                     }
                 }
+                Action::OpenRestore => self.open_restore(),
                 Action::Resolve(area) => self.resolve(area),
                 Action::Save => self.save(),
                 Action::SetVersion(v) => self.set_game_version(v),

@@ -462,6 +462,19 @@ impl Workspace {
         done
     }
 
+    pub fn restore_points(&self) -> Vec<RestorePoint> {
+        let mut by_stamp: BTreeMap<String, Vec<(PathBuf, PathBuf)>> = BTreeMap::new();
+        for f in &self.files {
+            let mut taken = HashSet::new();
+            for ((stamp, _), bak) in backups_of(&f.path).into_iter().rev() {
+                if taken.insert(stamp.clone()) {
+                    by_stamp.entry(stamp).or_default().push((f.path.clone(), bak));
+                }
+            }
+        }
+        by_stamp.into_iter().rev().map(|(stamp, files)| RestorePoint { stamp, files }).collect()
+    }
+
     pub fn dirty_files(&self) -> Vec<usize> {
         let mut out: Vec<usize> = Vec::new();
         for &u in self.changed.keys() {
@@ -479,9 +492,8 @@ impl Workspace {
         let folder = self.folder.clone().unwrap_or_default();
         for cf in self.dirty_files() {
             let file = &mut self.files[cf];
-            let name = file.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             let shown = file.path.strip_prefix(&folder).unwrap_or(&file.path).to_string_lossy().replace('\\', "/");
-            if let Err(e) = write_one(file, &name, &when) {
+            if let Err(e) = write_one(file, &when) {
                 errors.push(format!("{shown}: {e}"));
                 continue;
             }
@@ -497,10 +509,10 @@ pub const KEEP_BACKUPS: usize = 5;
 
 static BACKUP_STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{8}_\d{6})(?:_(\d+))?$").unwrap());
 
-fn prune_backups(path: &Path, name: &str) {
-    let Some(dir) = path.parent() else { return };
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    let prefix = format!("{name}.bak_");
+fn backups_of(path: &Path) -> Vec<((String, u64), PathBuf)> {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let prefix = format!("{}.bak_", name.to_string_lossy());
     let mut backups: Vec<((String, u64), PathBuf)> = entries
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
@@ -512,30 +524,65 @@ fn prune_backups(path: &Path, name: &str) {
         })
         .collect();
     backups.sort_by(|a, b| b.0.cmp(&a.0));
-    for (_, old) in backups.into_iter().skip(KEEP_BACKUPS) {
+    backups
+}
+
+fn prune_backups(path: &Path) {
+    for (_, old) in backups_of(path).into_iter().skip(KEEP_BACKUPS) {
         let _ = std::fs::remove_file(old);
     }
 }
 
-fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String> {
+fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut bak = path.with_file_name(format!("{name}.bak_{when}"));
+    let mut n = 1;
+    while bak.exists() {
+        bak = path.with_file_name(format!("{name}.bak_{when}_{n}"));
+        n += 1;
+    }
+    copy_with_times(path, &bak).map_err(|e| e.to_string())?;
+    prune_backups(path);
+    Ok(bak)
+}
+
+fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
     if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
         return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
     }
     if file.backup.is_none() {
-        let mut bak = file.path.with_file_name(format!("{name}.bak_{when}"));
-        let mut n = 1;
-        while bak.exists() {
-            bak = file.path.with_file_name(format!("{name}.bak_{when}_{n}"));
-            n += 1;
-        }
-        copy_with_times(&file.path, &bak).map_err(|e| e.to_string())?;
-        file.backup = Some(bak);
-        prune_backups(&file.path, name);
+        file.backup = Some(backup(&file.path, when)?);
     }
     let text = to_json_text(&file.raw, &file.indent) + "\n";
     atomic_write(&file.path, &text).map_err(|e| e.to_string())?;
     file.stamp = stamp(&file.path).ok();
     Ok(())
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct RestorePoint {
+    pub stamp: String,
+    pub files: Vec<(PathBuf, PathBuf)>,
+}
+
+impl RestorePoint {
+    pub fn when(&self) -> String {
+        chrono::NaiveDateTime::parse_from_str(&self.stamp, "%Y%m%d_%H%M%S")
+            .map_or_else(|_| self.stamp.clone(), |t| t.format("%-d %b %Y, %H:%M").to_string())
+    }
+
+    pub fn restore(&self) -> Result<usize, String> {
+        let when = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
+        for (path, from) in &self.files {
+            let shown = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let data = std::fs::read(from).map_err(|e| format!("{shown}: {e}"))?;
+            if path.exists() {
+                backup(path, &when).map_err(|e| format!("{shown}: {e}"))?;
+            }
+            std::fs::write(path, data).map_err(|e| format!("{shown}: {e}"))?;
+        }
+        Ok(self.files.len())
+    }
 }
 
 struct Plan {
@@ -831,6 +878,30 @@ mod tests {
         assert_eq!(ws.changed[&u], Value::Bool(true));
         ws.set_value(u, Value::Bool(true)).unwrap();
         assert!(ws.changed.is_empty());
+    }
+
+    #[test]
+    fn restores_files_as_they_were_before_a_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        let original = r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#;
+        std::fs::write(&path, original).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert!(ws.restore_points().is_empty());
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        assert_eq!(ws.save().1, Vec::<String>::new());
+        let points = ws.restore_points();
+        assert_eq!(points.len(), 1);
+        assert_eq!(points[0].files.len(), 1);
+        assert_eq!(points[0].files[0].0, path);
+        assert!(points[0].when().contains(' '));
+        assert_eq!(points[0].restore(), Ok(1));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+        ws.load(dir.path()).unwrap();
+        assert_eq!(ws.settings[ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()].value, Value::Bool(true));
     }
 
     #[test]
