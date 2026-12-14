@@ -164,6 +164,8 @@ enum Action {
     AutoFeatures(bool),
     SetPriority(String, String),
     SetOverride(String, Option<String>),
+    ExportPicks,
+    ImportPicks,
     Area(String),
     Select(Kind, usize),
     Edit(usize),
@@ -376,6 +378,46 @@ impl App {
     fn relative(&self, path: &Path) -> String {
         let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
         path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
+    }
+
+    fn picks_summary(&self) -> String {
+        format!("{} and {}", plural(self.ws.priority.len(), "area pick"), plural(self.ws.overrides.len(), "feature pick"))
+    }
+
+    fn export_picks(&mut self) {
+        let Some(path) = rfd::FileDialog::new()
+            .set_title("Export your picks")
+            .add_filter("Picks", &["json"])
+            .set_file_name("skyblock-config-picks.json")
+            .save_file()
+        else {
+            return;
+        };
+        let text = prefs::picks_text(&self.ws.priority, &self.ws.overrides);
+        match scm::fsutil::atomic_write(&path, &text) {
+            Ok(()) => {
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                self.note(&format!("Exported {} to {name}.", self.picks_summary()));
+            }
+            Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't export your picks".into(), text: format!("{}: {e}", path.display()) }),
+        }
+    }
+
+    fn import_picks(&mut self) {
+        let Some(path) = rfd::FileDialog::new().set_title("Import picks").add_filter("Picks", &["json"]).pick_file() else { return };
+        let read = scm::fsutil::read_text(&path).map_err(|e| e.to_string()).and_then(|text| prefs::read_picks(&text));
+        match read {
+            Ok((priority, overrides)) => {
+                self.ws.priority = priority;
+                self.ws.overrides = overrides;
+                self.ws.recompute();
+                self.remember();
+                self.changed();
+                let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                self.note(&format!("Imported {} from {name}. They replace the picks you had.", self.picks_summary()));
+            }
+            Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't import picks".into(), text: e }),
+        }
     }
 
     fn request_support(&mut self, name: &str) {
@@ -601,6 +643,8 @@ impl App {
                     };
                     self.note(&format!("{name}: {what}"));
                 }
+                Action::ExportPicks => self.export_picks(),
+                Action::ImportPicks => self.import_picks(),
                 Action::Area(a) => self.area = a,
                 Action::Select(kind, uid) => self.view(kind).selected = Some(uid),
                 Action::Edit(uid) => self.edit_setting(uid),

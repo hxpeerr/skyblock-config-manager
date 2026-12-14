@@ -9,6 +9,21 @@ impl App {
             .exact_size(188.0)
             .frame(egui::Frame::new().inner_margin(Margin { right: 12, ..Default::default() }))
             .show(ui, |ui| {
+                egui::Panel::bottom("pick-files")
+                    .show_separator_line(false)
+                    .frame(egui::Frame::new().inner_margin(Margin { top: 12, ..Default::default() }))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            let import = w::secondary(ui, true, "Import…");
+                            if import.on_hover_text("Replace your picks with ones exported from this app, for example on another computer.").clicked() {
+                                self.actions.push(Action::ImportPicks);
+                            }
+                            let export = w::secondary(ui, true, "Export…");
+                            if export.on_hover_text("Save your area and feature picks to a file you can import later or share.").clicked() {
+                                self.actions.push(Action::ExportPicks);
+                            }
+                        });
+                    });
                 egui::ScrollArea::vertical().id_salt("areas-scroll").auto_shrink([false, false]).show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     for a in &self.ws.set.areas {

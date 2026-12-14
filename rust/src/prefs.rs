@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
@@ -11,6 +12,7 @@ const PORTABLE_CACHE: &str = "skyblock_config_manager.features.jsonc";
 const HOME_CACHE: &str = ".skyblock_config_manager.features.jsonc";
 pub const USER_FEATURES: &str = "features.jsonc";
 const KEEP_RECENT: usize = 6;
+const PICKS_FORMAT: u64 = 1;
 const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Visuals")];
 
 pub fn exe_dir() -> Option<PathBuf> {
@@ -49,6 +51,11 @@ fn renamed_area_key(key: &str) -> String {
 fn read_prefs(path: &Path) -> Option<Map<String, Value>> {
     let text = std::fs::read_to_string(path).ok()?;
     let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return None };
+    rename_areas(&mut data);
+    Some(data)
+}
+
+fn rename_areas(data: &mut Map<String, Value>) {
     if let Some(Value::Object(pr)) = data.get("priority") {
         let renamed: Map<String, Value> = pr
             .iter()
@@ -65,7 +72,33 @@ fn read_prefs(path: &Path) -> Option<Map<String, Value>> {
             ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
         data.insert("overrides".into(), Value::Object(renamed));
     }
-    Some(data)
+}
+
+pub type Picks = (HashMap<String, String>, HashMap<String, String>);
+
+pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>) -> String {
+    let sorted = |m: &HashMap<String, String>| {
+        let mut pairs: Vec<_> = m.iter().collect();
+        pairs.sort();
+        Value::Object(pairs.into_iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
+    };
+    let data = serde_json::json!({"format": PICKS_FORMAT, "app": crate::APP_TITLE, "version": crate::VERSION,
+                                  "priority": sorted(priority), "overrides": sorted(overrides)});
+    serde_json::to_string_pretty(&data).unwrap_or_default() + "\n"
+}
+
+pub fn read_picks(text: &str) -> Result<Picks, String> {
+    let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else {
+        return Err("This file isn't a picks file. Pick one saved with Export… on the Priorities page.".into());
+    };
+    if data.get("format").is_some_and(|f| f.as_u64() != Some(PICKS_FORMAT)) {
+        return Err("These picks were saved by a newer version of the app. Update the app, then import them again.".into());
+    }
+    if !["priority", "overrides"].iter().any(|k| data.get(*k).is_some_and(Value::is_object)) {
+        return Err("This file has no picks in it. Pick one saved with Export… on the Priorities page.".into());
+    }
+    rename_areas(&mut data);
+    Ok((string_map(&data, "priority"), string_map(&data, "overrides")))
 }
 
 pub fn load_prefs() -> Map<String, Value> {
@@ -94,7 +127,7 @@ pub fn feature_cache_file() -> Option<PathBuf> {
     feature_cache_files().into_iter().find(|p| p.is_file())
 }
 
-pub fn string_map(prefs: &Map<String, Value>, key: &str) -> std::collections::HashMap<String, String> {
+pub fn string_map(prefs: &Map<String, Value>, key: &str) -> HashMap<String, String> {
     prefs
         .get(key)
         .and_then(Value::as_object)
@@ -152,6 +185,21 @@ mod tests {
         assert_eq!(data["overrides"].as_object().unwrap().len(), 1);
         std::fs::write(&path, "[1, 2]").unwrap();
         assert!(read_prefs(&path).is_none());
+    }
+
+    #[test]
+    fn exports_and_imports_picks() {
+        let priority = HashMap::from([("Dungeons".to_string(), "Odin".to_string()), ("Mining".into(), "SkyHanni".into())]);
+        let overrides = HashMap::from([("Dungeons/Dungeon Map".to_string(), "Off".to_string())]);
+        let text = picks_text(&priority, &overrides);
+        assert!(text.find("\"Dungeons\"").unwrap() < text.find("\"Mining\"").unwrap());
+        assert_eq!(read_picks(&text), Ok((priority, overrides)));
+        let old = read_picks("\u{feff}{\"theme\": \"dark\", \"priority\": {\"Garden\": \"SkyHanni\", \"Bad\": 3}}").unwrap();
+        assert_eq!(old.0, HashMap::from([("Farming".to_string(), "SkyHanni".to_string())]));
+        assert!(old.1.is_empty());
+        assert!(read_picks("{\"format\": 2, \"priority\": {}}").unwrap_err().contains("newer version"));
+        assert!(read_picks("{\"theme\": \"dark\"}").unwrap_err().contains("no picks"));
+        assert!(read_picks("[]").is_err());
     }
 
     #[test]
