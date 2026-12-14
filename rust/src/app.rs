@@ -175,6 +175,7 @@ enum Action {
     InstallApp,
     RestartApp,
     OpenReleasePage,
+    RequestSupport(String),
 }
 
 pub struct App {
@@ -331,7 +332,7 @@ impl App {
         }
         let auto: Vec<String> = self.ws.mods.values().filter(|m| m.loaded() && m.auto).map(|m| m.name.clone()).collect();
         if !auto.is_empty() {
-            lines.push(format!("Found {} on its own: {}. Their settings are on the Unique tab; they aren't compared with other mods.",
+            lines.push(format!("Found {} on its own: {}. Their settings are on the Unique tab; they aren't compared with other mods. Click Request next to one to ask for it to be supported.",
                                plural(auto.len(), "more Hypixel SkyBlock mod"), auto.join(", ")));
         }
         let locked = self.ws.settings.iter().filter(|s| s.locked).count();
@@ -375,6 +376,15 @@ impl App {
     fn relative(&self, path: &Path) -> String {
         let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
         path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
+    }
+
+    fn request_support(&mut self, name: &str) {
+        let Some(m) = self.ws.mods.get(name) else { return };
+        let files: Vec<String> = m.files.iter().map(|&f| self.relative(&self.ws.files[f].path)).collect();
+        let url = selfupdate::support_request(&m.name, m.id.as_deref().unwrap_or("unknown"), m.installed.as_deref().unwrap_or("unknown"),
+                                              &self.ws.game_version, &files);
+        selfupdate::open_in_browser(&url);
+        self.note(&format!("Opened a request for {name} in your browser. Nothing is sent until you submit it there."));
     }
 
     fn open_restore(&mut self) {
@@ -611,6 +621,7 @@ impl App {
                         self.apply(uid, orig);
                     }
                 }
+                Action::RequestSupport(name) => self.request_support(&name),
                 Action::Undo => self.step(true),
                 Action::Redo => self.step(false),
             }

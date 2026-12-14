@@ -63,13 +63,14 @@ pub struct ModInfo {
     pub jar: Option<PathBuf>,
     pub latest: Option<(String, State)>,
     pub auto: bool,
+    pub id: Option<String>,
     by_key: Vec<usize>,
 }
 
 impl ModInfo {
     fn new(name: &str, auto: bool) -> ModInfo {
         ModInfo { name: name.into(), search: name.to_lowercase(), files: Vec::new(), errors: Vec::new(), settings: 0..0, shared: 0,
-                  installed: None, jar: None, latest: None, auto, by_key: Vec::new() }
+                  installed: None, jar: None, latest: None, auto, id: None, by_key: Vec::new() }
     }
 
     pub fn loaded(&self) -> bool {
@@ -188,7 +189,7 @@ impl Workspace {
             }
         }
         let found = discover_mods(&folder, &b.claimed, &set, &jars);
-        b.add(&set, found.into_iter().map(|(name, f)| Plan { name, prefixed: false, paths: f.paths, found: Some((f.version, f.jar)) }).collect());
+        b.add(&set, found.into_iter().map(|(name, f)| Plan { name, prefixed: false, paths: f.paths, found: Some((f.id, f.version, f.jar)) }).collect());
         self.folder = Some(folder);
         self.mods = b.mods;
         self.files = b.files;
@@ -589,7 +590,7 @@ struct Plan {
     name: String,
     prefixed: bool,
     paths: Vec<PathBuf>,
-    found: Option<(String, PathBuf)>,
+    found: Option<(String, String, PathBuf)>,
 }
 
 struct Row {
@@ -677,10 +678,11 @@ impl Building {
                 self.claimed.insert(path);
             }
             info.settings = start..self.settings.len();
-            if let Some((version, jar)) = plan.found {
+            if let Some((id, version, jar)) = plan.found {
                 if !info.loaded() {
                     continue;
                 }
+                info.id = Some(id);
                 info.installed = Some(version);
                 info.jar = Some(jar);
             }

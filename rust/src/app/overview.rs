@@ -99,7 +99,9 @@ impl App {
             w::empty_state(ui, head, text);
             return;
         }
-        self.mods_table(ui, &names);
+        if let Some(name) = self.mods_table(ui, &names) {
+            self.actions.push(Action::RequestSupport(name));
+        }
     }
 
     fn folder_menu(&mut self, ui: &mut egui::Ui) {
@@ -152,7 +154,8 @@ impl App {
         }
     }
 
-    pub(super) fn mods_table(&self, ui: &mut egui::Ui, names: &[String]) {
+    pub(super) fn mods_table(&self, ui: &mut egui::Ui, names: &[String]) -> Option<String> {
+        let mut request = None;
         let folder = self.ws.folder.clone().unwrap_or_default();
         let pad = 6.0;
         let latest_title = format!("Latest for {}", self.ws.game_version);
@@ -212,7 +215,14 @@ impl App {
                     });
                     row.col(|ui| {
                         row_line(ui, pad);
-                        count_cell(ui, loaded.then(|| self.ws.mods.get_index_of(name).and_then(|i| self.counts.by_mod.get(i)).copied().unwrap_or(0)));
+                        if auto && loaded {
+                            let hint = format!("Ask for {name} to be compared with your other mods. Opens a new GitHub issue in your browser with its name, id, version and config file names filled in. Nothing is sent until you submit it.");
+                            if ui.link("Request").on_hover_text(hint).clicked() {
+                                request = Some(name.clone());
+                            }
+                        } else {
+                            count_cell(ui, loaded.then(|| self.ws.mods.get_index_of(name).and_then(|i| self.counts.by_mod.get(i)).copied().unwrap_or(0)));
+                        }
                     });
                     row.col(|ui| {
                         row_line(ui, pad);
@@ -234,5 +244,6 @@ impl App {
                     });
                 });
             });
+        request
     }
 }

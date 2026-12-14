@@ -62,6 +62,23 @@ pub fn release_page() -> String {
     format!("https://github.com/{REPO}/releases/latest")
 }
 
+fn percent(text: &str) -> String {
+    text.bytes()
+        .map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { char::from(b).to_string() } else { format!("%{b:02X}") })
+        .collect()
+}
+
+pub fn support_request(name: &str, id: &str, version: &str, minecraft: &str, files: &[String]) -> String {
+    let files: Vec<String> = files.iter().map(|f| format!("`{f}`")).collect();
+    let title = format!("Support {name}");
+    let body = format!(
+        "Please compare the settings of **{name}** with the other supported mods.\n\n- Mod id: `{id}`\n- Version: {version}\n- Minecraft: {minecraft}\n- Config files: {}\n- App version: {}\n",
+        files.join(", "),
+        crate::VERSION
+    );
+    format!("https://github.com/{REPO}/issues/new?title={}&body={}", percent(&title), percent(&body))
+}
+
 pub fn asset_name() -> &'static str {
     if cfg!(windows) {
         "SkyblockConfigManager.exe"
@@ -428,7 +445,7 @@ pub fn restart(target: &Path) -> std::io::Result<()> {
 
 pub fn open_in_browser(url: &str) {
     let result = if cfg!(windows) {
-        std::process::Command::new("cmd").args(["/C", "start", "", url]).spawn()
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()
     } else if cfg!(target_os = "macos") {
         std::process::Command::new("open").arg(url).spawn()
     } else {
@@ -441,6 +458,17 @@ pub fn open_in_browser(url: &str) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn builds_a_support_request_link() {
+        let url = support_request("Fish & Chips", "fishchips", "1.2.0+26.2", "26.2", &["fishchips/config.json".into()]);
+        let (base, query) = url.split_once('?').unwrap();
+        assert_eq!(base, format!("https://github.com/{REPO}/issues/new"));
+        assert!(query.starts_with("title=Support%20Fish%20%26%20Chips&body=Please%20compare"));
+        assert!(query.contains("%60fishchips%2Fconfig.json%60"));
+        assert!(query.contains("1.2.0%2B26.2"));
+        assert!(query.chars().all(|c| c.is_ascii_alphanumeric() || "-_.~%=&".contains(c)));
+    }
 
     fn zip_with(path: &Path, files: &[(&str, &[u8], u32)]) {
         let mut z = zip::ZipWriter::new(fs::File::create(path).unwrap());
