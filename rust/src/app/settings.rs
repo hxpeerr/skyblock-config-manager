@@ -23,7 +23,10 @@ impl App {
         }
         ui.horizontal(|ui| {
             let width = (ui.available_width() - 400.0).clamp(200.0, 340.0);
-            w::search_field(ui, &mut view.query, "Search settings", width);
+            let search = w::search_field(ui, &mut view.query, "Search settings", width);
+            if !busy && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::F)) {
+                search.request_focus();
+            }
             let shown = if view.group == ALL { all_label } else { view.group.as_str() };
             egui::ComboBox::from_id_salt(("group", group_label)).selected_text(RichText::new(shown).color(pal().fg)).width(170.0).show_ui(ui, |ui| {
                 ui.selectable_value(&mut view.group, ALL.to_string(), all_label);
@@ -90,7 +93,7 @@ impl App {
                     ui.label(RichText::new(count).size(13.0).color(pal().muted));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let edit = w::secondary(ui, selected_uid.is_some() && !selected_locked, "Edit…");
-                        if edit.on_hover_text("You can also double-click a setting or press Enter.").clicked()
+                        if edit.on_hover_text("You can also double-click a setting or press Enter. Use the arrow keys to move between settings and Space to switch one on or off.").clicked()
                             && let Some(u) = selected_uid
                         {
                             actions.push(Action::Edit(u));
@@ -122,6 +125,25 @@ impl App {
             w::empty_state(ui, head, detail);
             return;
         }
+        let keys = if busy || ui.ctx().egui_wants_keyboard_input() {
+            (false, false, false)
+        } else {
+            ui.input_mut(|i| (i.consume_key(egui::Modifiers::NONE, Key::ArrowUp), i.consume_key(egui::Modifiers::NONE, Key::ArrowDown),
+                              i.consume_key(egui::Modifiers::NONE, Key::Space)))
+        };
+        let at = selected_uid.and_then(|u| rows.iter().position(|&r| r == u));
+        let moved = match (keys, at) {
+            ((true, _, _), Some(i)) => Some(i.saturating_sub(1)),
+            ((_, true, _), Some(i)) => Some((i + 1).min(rows.len() - 1)),
+            ((true, _, _) | (_, true, _), None) => Some(0),
+            _ => None,
+        };
+        if let Some(i) = moved {
+            actions.push(Action::Select(kind, rows[i]));
+        }
+        if keys.2 && let Some(u) = selected_uid.filter(|&u| ws.settings[u].value.is_boolean() && !ws.settings[u].locked) {
+            actions.push(Action::Edit(u));
+        }
         let mut clicked: Option<(usize, bool)> = None;
         let mut toggled: Option<usize> = None;
         let pad = 6.0;
@@ -130,8 +152,11 @@ impl App {
         v.widgets.hovered.bg_fill = pal().row_hover;
         v.selection.bg_fill = pal().selected;
         v.widgets.noninteractive.bg_stroke = Stroke::NONE;
-        TableBuilder::new(ui)
-            .id_salt(("settings", group_label))
+        let mut table = TableBuilder::new(ui).id_salt(("settings", group_label));
+        if let Some(i) = moved {
+            table = table.scroll_to_row(i, None);
+        }
+        table
             .striped(false)
             .sense(Sense::click())
             .auto_shrink([false, false])
