@@ -1,3 +1,21 @@
+## 4.4.0
+
+- Hover over a setting on the Shared or Unique page to see what it does, in the mod's own words, along with its key and file. For a shared setting it also shows the other mods that have it and which one keeps it on. 7,108 settings across 24 mods have a description, and the descriptions update along with the mod list.
+- Undo and Redo, next to Resolve conflicts, also on Ctrl+Z and Ctrl+Y. A whole Resolve conflicts counts as one step.
+- The Shared and Unique pages can show only conflicts, only unsaved changes, or only settings that are new since you last opened the folder. Revert puts the selected setting back to the value it had when it was loaded.
+- Settings that weren't in your files the last time you opened the folder are marked New and listed in Activity.
+- Leave as is: on the Priorities page, a shared feature can stay the way it is in every mod, and Resolve conflicts doesn't touch it.
+- Keyboard control on the Shared and Unique pages: Ctrl+F jumps to the search box, the arrow keys move between settings, and Space switches the selected setting on or off.
+- Restore… on the Overview page puts your config files back the way they were before an earlier save, using the backups the app makes each time you save.
+- The arrow next to the config folder lists your recent folders and the instances with supported mods in Prism Launcher, PolyMC, CurseForge, the Modrinth App, GDLauncher, ATLauncher and the official launcher, most recently played first.
+- Export… and Import… on the Priorities page save your picks to a file and load them back, for example on another computer.
+- Request, next to a mod the app found on its own, opens a GitHub issue that asks for the mod to be supported, with its details filled in. Nothing is sent until you submit it.
+- For Prism Launcher, PolyMC and MultiMC instances, a switch on the Overview page makes the launcher apply your picks every time it starts the instance, without opening the app. Close the launcher before you flip it, and turn it off before you move or delete the app. You can also run SkyblockConfigManager --apply yourself, optionally followed by a config folder.
+- The app now spells its name Skyblock Config Manager everywhere.
+- The sidebar no longer repeats the logo that the title bar already shows.
+- Folders load about ten times faster (from about 200 ms to 20 ms for 9,181 settings), the app keeps about half as much in memory, and the Windows download is about 0.7 MB smaller.
+- If the app's own settings file was saved by an editor that adds a byte order mark, the app now reads it instead of forgetting your folder and picks.
+
 ## 4.3.4
 
 - No changes to the app or the mod list.
