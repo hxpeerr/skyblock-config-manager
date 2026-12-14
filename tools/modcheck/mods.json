@@ -40,6 +40,11 @@
   "discovery": {"min_downloads": 10000, "min_stars": 50, "max_age_days": 180},
   "ignore": {
     "curseforge:1286702": "SkyCofl keeps its price tooltips on its server; its local settings are trade and sell protections no supported mod has",
+    "curseforge:1505265": "MarketGuard on CurseForge: bid and price protection, which no supported mod has",
+    "curseforge:1375477": "PackCore on CurseForge: a modpack helper; its settings are backups and update notices",
+    "curseforge:1609874": "Enhanced SkyRecipes on CurseForge: a recipe viewer whose settings only apply to its own item list",
+    "curseforge:1307477": "Voidblock: a vanilla SkyBlock map and datapack, not a Hypixel SkyBlock mod",
+    "curseforge:1431725": "Not Enough Calculator: search bar calculator with no master switch; its settings only tune its own result display",
     "curseforge:1465941": "ScamScreener: scam warnings, which no supported mod has",
     "github:swofty-developments/hypixelrecreation": "a Hypixel server remake, not a client mod",
     "modrinth:bazaarflip": "has no public source code to read its settings from",
