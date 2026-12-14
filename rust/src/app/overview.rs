@@ -52,6 +52,15 @@ impl App {
                 }
             });
         });
+        if let Some(hook) = &self.hook {
+            ui.add_space(6.0);
+            let mut on = hook.on;
+            let label = format!("Apply my picks whenever {} starts this instance", hook.launcher);
+            let hint = format!("Adds a pre-launch command to this instance in {}. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks. Turn this off before you move or delete the app.", hook.launcher);
+            if w::toggle(ui, &mut on, &label).on_hover_text(hint).changed() {
+                self.actions.push(Action::SetHook(on));
+            }
+        }
         ui.add_space(18.0);
 
         egui::Panel::bottom("activity")

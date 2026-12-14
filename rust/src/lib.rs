@@ -1,3 +1,4 @@
+pub mod apply;
 pub mod features;
 pub mod fsutil;
 pub mod instance;
@@ -6,6 +7,8 @@ pub mod jsonc;
 pub mod launchers;
 pub mod par;
 pub mod prefs;
+pub mod prism;
+pub mod qini;
 pub mod seen;
 pub mod selfupdate;
 pub mod text;

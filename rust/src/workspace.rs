@@ -534,7 +534,7 @@ fn prune_backups(path: &Path) {
     }
 }
 
-fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
+pub(crate) fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut bak = path.with_file_name(format!("{name}.bak_{when}"));
     let mut n = 1;

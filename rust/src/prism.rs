@@ -1,0 +1,202 @@
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+use serde_json::{json, Value};
+
+use crate::fsutil::{atomic_write, path_key};
+use crate::launchers::{prism_data_dirs, PRISM, PRISM_CFGS};
+use crate::qini;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hook {
+    pub cfg: PathBuf,
+    pub launcher: &'static str,
+    pub on: bool,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Change {
+    pub before: BTreeMap<String, Option<String>>,
+    pub after: BTreeMap<String, String>,
+}
+
+impl Change {
+    pub fn to_json(&self) -> Value {
+        json!({"before": self.before, "after": self.after})
+    }
+
+    pub fn from_json(v: &Value) -> Option<Change> {
+        let before = v.get("before")?.as_object()?.iter().map(|(k, v)| (k.clone(), v.as_str().map(str::to_string))).collect();
+        let after = v.get("after")?.as_object()?.iter().filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string()))).collect();
+        Some(Change { before, after })
+    }
+}
+
+struct Global {
+    launcher: &'static str,
+    text: String,
+}
+
+pub fn command(exe: &Path) -> String {
+    format!("\"{}\" --apply", exe.display())
+}
+
+pub fn is_ours(cmd: &str) -> bool {
+    let cmd = cmd.trim().to_lowercase();
+    let exe = std::env::current_exe().ok().and_then(|e| e.file_name().map(|n| n.to_string_lossy().to_lowercase()));
+    cmd.ends_with("--apply") && (cmd.contains("skyblockconfigmanager") || exe.is_some_and(|e| cmd.contains(&e)))
+}
+
+fn get(text: &str, key: &str) -> Option<String> {
+    qini::value(text, key).filter(|v| !v.trim().is_empty())
+}
+
+fn is_on(text: &str) -> bool {
+    qini::value(text, "OverrideCommands").as_deref() == Some("true") && get(text, "PreLaunchCommand").is_some_and(|c| is_ours(&c))
+}
+
+fn global(inst: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Global> {
+    let instances = path_key(&inst.parent()?.to_string_lossy());
+    let near = inst.parent().and_then(Path::parent).map(|d| (PRISM, d.to_path_buf()));
+    near.into_iter().chain(extra.iter().cloned()).find_map(|(_, data)| {
+        let (file, launcher) = PRISM_CFGS.iter().find(|(f, _)| data.join(f).is_file())?;
+        let text = std::fs::read_to_string(data.join(file)).ok()?;
+        let dir = get(&text, "InstanceDir").unwrap_or_else(|| "instances".into());
+        (path_key(&data.join(dir.trim()).to_string_lossy()) == instances).then_some(Global { launcher, text })
+    })
+}
+
+pub fn find(config: &Path) -> Option<Hook> {
+    find_with(config, &prism_data_dirs())
+}
+
+fn find_with(config: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Hook> {
+    let inst = config.parent()?.parent()?;
+    if path_key(&inst.to_string_lossy()).contains("/.var/app/") {
+        return None;
+    }
+    let cfg = inst.join("instance.cfg");
+    let text = std::fs::read_to_string(&cfg).ok()?;
+    let launcher = global(inst, extra).map_or(PRISM, |g| g.launcher);
+    Some(Hook { on: is_on(&text), cfg, launcher })
+}
+
+fn read(cfg: &Path) -> Result<String, String> {
+    std::fs::read_to_string(cfg).map_err(|e| format!("Couldn't read {}: {e}", cfg.display()))
+}
+
+fn write(cfg: &Path, text: &str, changes: &[(&str, Option<String>)]) -> Result<(), String> {
+    let new = qini::set(text, changes);
+    if new == text {
+        return Ok(());
+    }
+    crate::workspace::backup(cfg, &chrono::Local::now().format("%Y%m%d_%H%M%S").to_string())?;
+    atomic_write(cfg, &new).map_err(|e| format!("Couldn't save {}: {e}", cfg.display()))
+}
+
+pub fn install(hook: &Hook, exe: &Path) -> Result<Change, String> {
+    install_with(hook, exe, &prism_data_dirs())
+}
+
+fn install_with(hook: &Hook, exe: &Path, extra: &[(&'static str, PathBuf)]) -> Result<Change, String> {
+    let text = read(&hook.cfg)?;
+    let cmd = command(exe);
+    let by_hand = format!("You can add it yourself in {}: Edit instance › Settings › Custom commands › Pre-launch command:\n\n{cmd}", hook.launcher);
+    let inst = hook.cfg.parent().unwrap_or(Path::new(""));
+    let Some(global) = global(inst, extra) else {
+        return Err(format!("Couldn't find {}'s own settings for this instance, so the app can't check its custom commands. {by_hand}", hook.launcher));
+    };
+    if let Some(theirs) = get(&global.text, "PreLaunchCommand").filter(|c| !is_ours(c)) {
+        return Err(format!("{} already runs a pre-launch command for every instance:\n\n{theirs}\n\nThe app doesn't replace it. {by_hand}", global.launcher));
+    }
+    let overriding = qini::value(&text, "OverrideCommands").as_deref() == Some("true");
+    if overriding && let Some(theirs) = get(&text, "PreLaunchCommand").filter(|c| !is_ours(c)) {
+        return Err(format!("This instance already has its own pre-launch command:\n\n{theirs}\n\nThe app doesn't replace it. {by_hand}"));
+    }
+    let mut after = BTreeMap::from([("OverrideCommands".to_string(), "true".to_string()), ("PreLaunchCommand".to_string(), cmd)]);
+    if !overriding {
+        for key in ["WrapperCommand", "PostExitCommand"] {
+            after.insert(key.to_string(), qini::value(&global.text, key).unwrap_or_default());
+        }
+    }
+    let before = after.keys().map(|k| (k.clone(), qini::value(&text, k))).collect();
+    let changes: Vec<(&str, Option<String>)> = after.iter().map(|(k, v)| (k.as_str(), Some(v.clone()))).collect();
+    write(&hook.cfg, &text, &changes)?;
+    Ok(Change { before, after })
+}
+
+pub fn remove(hook: &Hook, change: Option<&Change>) -> Result<(), String> {
+    let text = read(&hook.cfg)?;
+    if !get(&text, "PreLaunchCommand").is_some_and(|c| is_ours(&c)) {
+        return Ok(());
+    }
+    let mut changes: Vec<(&str, Option<String>)> = Vec::new();
+    if let Some(c) = change {
+        for (key, before) in &c.before {
+            if key != "PreLaunchCommand" && qini::value(&text, key).as_ref() == c.after.get(key) {
+                changes.push((key.as_str(), before.clone()));
+            }
+        }
+    }
+    let before = change.and_then(|c| c.before.get("PreLaunchCommand").cloned().flatten()).filter(|v| !is_ours(v));
+    changes.push(("PreLaunchCommand", before));
+    write(&hook.cfg, &text, &changes)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn setup(global: &str, instance: &str) -> (tempfile::TempDir, PathBuf, Vec<(&'static str, PathBuf)>) {
+        let dir = tempfile::tempdir().unwrap();
+        let data = dir.path().join("PrismLauncher");
+        let inst = data.join("instances").join("26.2 (fabric)");
+        std::fs::create_dir_all(inst.join("minecraft").join("config")).unwrap();
+        std::fs::write(data.join("prismlauncher.cfg"), global).unwrap();
+        std::fs::write(inst.join("instance.cfg"), instance).unwrap();
+        let config = inst.join("minecraft").join("config");
+        (dir, config, Vec::new())
+    }
+
+    #[test]
+    fn adds_and_removes_the_pre_launch_command() {
+        let original = "[General]\r\nConfigVersion=1.3\r\nOverrideCommands=false\r\nname=26.2 (fabric)\r\n\r\n[UI]\r\nx=1\r\n";
+        let (_dir, config, extra) = setup("[General]\r\nWrapperCommand=\"gamemoderun, now\"\r\n", original);
+        let exe = Path::new("C:\\Games\\Skyblock tools\\SkyblockConfigManager.exe");
+        let hook = find_with(&config, &extra).unwrap();
+        assert!(!hook.on);
+        let change = install_with(&hook, exe, &extra).unwrap();
+        let text = std::fs::read_to_string(&hook.cfg).unwrap();
+        assert!(text.contains("\r\nOverrideCommands=true\r\n"));
+        assert_eq!(qini::value(&text, "PreLaunchCommand").as_deref(), Some("\"C:\\Games\\Skyblock tools\\SkyblockConfigManager.exe\" --apply"));
+        assert_eq!(qini::value(&text, "WrapperCommand").as_deref(), Some("gamemoderun, now"));
+        assert_eq!(qini::value(&text, "PostExitCommand").as_deref(), Some(""));
+        assert!(text.ends_with("[UI]\r\nx=1\r\n"));
+        assert!(find_with(&config, &extra).unwrap().on);
+        let saved = Change::from_json(&change.to_json()).unwrap();
+        assert_eq!(saved, change);
+        remove(&hook, Some(&saved)).unwrap();
+        assert_eq!(std::fs::read_to_string(&hook.cfg).unwrap(), original);
+        assert!(!find_with(&config, &extra).unwrap().on);
+    }
+
+    #[test]
+    fn keeps_commands_that_are_not_its_own() {
+        let (_dir, config, extra) = setup("[General]\nPreLaunchCommand=sync.sh\n", "[General]\nOverrideCommands=false\n");
+        let hook = find_with(&config, &extra).unwrap();
+        assert!(install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap_err().contains("sync.sh"));
+        let (_dir, config, extra) = setup("[General]\n", "[General]\nOverrideCommands=true\nPreLaunchCommand=backup.cmd\n");
+        let hook = find_with(&config, &extra).unwrap();
+        assert!(install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap_err().contains("backup.cmd"));
+        remove(&hook, None).unwrap();
+        assert!(std::fs::read_to_string(&hook.cfg).unwrap().contains("PreLaunchCommand=backup.cmd"));
+
+        let (_dir, config, extra) = setup("[General]\n", "[General]\nOverrideCommands=true\nPreLaunchCommand=\n");
+        let hook = find_with(&config, &extra).unwrap();
+        let change = install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap();
+        assert!(!change.after.contains_key("WrapperCommand"));
+        remove(&hook, None).unwrap();
+        let text = std::fs::read_to_string(&hook.cfg).unwrap();
+        assert_eq!(text, "[General]\nOverrideCommands=true\n");
+    }
+}

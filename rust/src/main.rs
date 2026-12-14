@@ -1,13 +1,21 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use std::io::Write;
+
 mod app;
 mod theme;
 mod widgets;
 
 fn main() -> eframe::Result {
-    if std::env::args().nth(1).as_deref() == Some("--version") {
-        println!("{}", scm::VERSION);
-        return Ok(());
+    let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
+    let lines = match args.first().and_then(|a| a.to_str()) {
+        Some("--version") => vec![scm::VERSION.to_string()],
+        Some("--apply") => scm::apply::run(args.get(1).map(|a| a.to_string_lossy()).as_deref()),
+        _ => return app::run(),
+    };
+    let mut out = std::io::stdout().lock();
+    for line in lines {
+        let _ = writeln!(out, "{line}");
     }
-    app::run()
+    Ok(())
 }

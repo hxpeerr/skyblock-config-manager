@@ -7,6 +7,7 @@ use serde_json::Value;
 use crate::features::FeatureSet;
 use crate::fsutil::{find_files, path_key, sorted_entries};
 use crate::prefs::home;
+use crate::qini;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Instance {
@@ -30,63 +31,11 @@ enum Layout {
     Game,
 }
 
-const PRISM: &str = "Prism Launcher";
+pub(crate) const PRISM: &str = "Prism Launcher";
 const CURSEFORGE: &str = "CurseForge";
 const OFFICIAL: &str = "Minecraft Launcher";
-const PRISM_CFGS: [(&str, &str); 3] = [("prismlauncher.cfg", PRISM), ("polymc.cfg", "PolyMC"), ("multimc.cfg", "MultiMC")];
+pub(crate) const PRISM_CFGS: [(&str, &str); 3] = [("prismlauncher.cfg", PRISM), ("polymc.cfg", "PolyMC"), ("multimc.cfg", "MultiMC")];
 const NAME_FILES: [(&str, &str); 3] = [("minecraftinstance.json", "/name"), ("instance.json", "/name"), ("profile.json", "/metadata/name")];
-
-pub(crate) fn ini_unescape(raw: &str) -> String {
-    let mut out = String::new();
-    let mut quoted = false;
-    let mut kept = 0;
-    let mut chars = raw.trim().chars().peekable();
-    while let Some(c) = chars.next() {
-        if quoted {
-            kept = out.len();
-        }
-        match c {
-            '"' => quoted = !quoted,
-            ';' if !quoted => break,
-            '\\' => match chars.next() {
-                Some('a') => out.push('\u{7}'),
-                Some('b') => out.push('\u{8}'),
-                Some('f') => out.push('\u{c}'),
-                Some('n') => out.push('\n'),
-                Some('r') => out.push('\r'),
-                Some('t') => out.push('\t'),
-                Some('v') => out.push('\u{b}'),
-                Some('0') => out.push('\0'),
-                Some('x') => {
-                    let mut code = 0u32;
-                    while let Some(d) = chars.peek().and_then(|c| c.to_digit(16)) {
-                        code = code.saturating_mul(16).saturating_add(d);
-                        chars.next();
-                    }
-                    out.extend(char::from_u32(code));
-                }
-                Some(other) => out.push(other),
-                None => {}
-            },
-            _ => out.push(c),
-        }
-    }
-    let end = out[kept..].trim_end().len() + kept;
-    out.truncate(end);
-    out
-}
-
-pub(crate) fn ini_value(text: &str, key: &str) -> Option<String> {
-    let mut general = true;
-    for line in text.lines().map(str::trim) {
-        if line.starts_with('[') {
-            general = line.eq_ignore_ascii_case("[General]");
-        } else if general && let Some((k, v)) = line.split_once('=') && k.trim() == key {
-            return Some(ini_unescape(v));
-        }
-    }
-    None
-}
 
 fn sub(base: &Path, rel: &str) -> PathBuf {
     rel.split('/').fold(base.to_path_buf(), |p, c| p.join(c))
@@ -98,7 +47,7 @@ fn file_name(p: &Path) -> String {
 
 fn prism_name(dir: &Path) -> Option<String> {
     let text = std::fs::read_to_string(dir.join("instance.cfg")).ok()?;
-    Some(ini_value(&text, "name").map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| file_name(dir)))
+    Some(qini::value(&text, "name").map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| file_name(dir)))
 }
 
 fn json_name(dir: &Path) -> Option<String> {
@@ -138,12 +87,16 @@ fn data_dirs() -> Vec<PathBuf> {
     dirs
 }
 
+pub(crate) fn prism_data_dirs() -> Vec<(&'static str, PathBuf)> {
+    let mut out: Vec<(&'static str, PathBuf)> = data_dirs().into_iter().flat_map(|d| [(PRISM, d.join("PrismLauncher")), ("PolyMC", d.join("PolyMC"))]).collect();
+    out.extend(home().map(|h| (PRISM, sub(&h, ".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher"))));
+    out
+}
+
 fn roots(hints: &[PathBuf]) -> Vec<(&'static str, Layout, PathBuf)> {
-    let mut out = Vec::new();
+    let mut out: Vec<(&'static str, Layout, PathBuf)> = prism_data_dirs().into_iter().map(|(l, d)| (l, Layout::Prism, d)).collect();
     for d in data_dirs() {
         out.extend([
-            (PRISM, Layout::Prism, d.join("PrismLauncher")),
-            ("PolyMC", Layout::Prism, d.join("PolyMC")),
             ("Modrinth App", Layout::Folders("config"), sub(&d, "ModrinthApp/profiles")),
             ("Modrinth App", Layout::Folders("config"), sub(&d, "com.modrinth.theseus/profiles")),
             ("GDLauncher", Layout::Folders("config"), sub(&d, "gdlauncher_next/instances")),
@@ -154,7 +107,6 @@ fn roots(hints: &[PathBuf]) -> Vec<(&'static str, Layout, PathBuf)> {
     }
     if let Some(h) = home() {
         out.extend([
-            (PRISM, Layout::Prism, sub(&h, ".var/app/org.prismlauncher.PrismLauncher/data/PrismLauncher")),
             (CURSEFORGE, Layout::Folders("config"), sub(&h, "curseforge/minecraft/Instances")),
             (CURSEFORGE, Layout::Folders("config"), sub(&h, "Documents/curseforge/minecraft/Instances")),
             (OFFICIAL, Layout::Game, h.join(".minecraft")),
@@ -182,7 +134,7 @@ fn hint_roots(hints: &[PathBuf]) -> Vec<(&'static str, Layout, PathBuf)> {
 fn prism_dir(data: &Path, label: &'static str) -> Option<(PathBuf, &'static str)> {
     let found = PRISM_CFGS.iter().find_map(|(file, l)| std::fs::read_to_string(data.join(file)).ok().map(|text| (text, *l)));
     let (dir, launcher) = match found {
-        Some((text, l)) => (ini_value(&text, "InstanceDir").filter(|d| !d.trim().is_empty()).unwrap_or_else(|| "instances".into()), l),
+        Some((text, l)) => (qini::value(&text, "InstanceDir").filter(|d| !d.trim().is_empty()).unwrap_or_else(|| "instances".into()), l),
         None => ("instances".into(), label),
     };
     let dir = data.join(dir.trim());
@@ -267,17 +219,6 @@ mod tests {
     fn write(path: &Path, text: &str) {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(path, text).unwrap();
-    }
-
-    #[test]
-    fn reads_qsettings_values() {
-        let text = "[General]\nConfigVersion=1.3\nname=\"Skyblock, dungeons\"\nnotes=a\\\\b \\\"quoted\\\" \\xe9t\\xe9 ; comment\nInstanceDir=D:/Games/instances\n\n[UI]\nname=other\n";
-        assert_eq!(ini_value(text, "name").as_deref(), Some("Skyblock, dungeons"));
-        assert_eq!(ini_value(text, "notes").as_deref(), Some("a\\b \"quoted\" été"));
-        assert_eq!(ini_value(text, "InstanceDir").as_deref(), Some("D:/Games/instances"));
-        assert_eq!(ini_value(text, "missing"), None);
-        assert_eq!(ini_value("name=top\n", "name").as_deref(), Some("top"));
-        assert_eq!(ini_value("name=\" spaced \" ; note\n", "name").as_deref(), Some(" spaced "));
     }
 
     #[test]

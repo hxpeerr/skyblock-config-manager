@@ -15,6 +15,7 @@ use scm::fsutil::path_key;
 use scm::instance;
 use scm::launchers::{self, Folders};
 use scm::prefs;
+use scm::prism::{self, Hook};
 use scm::seen::Seen;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
 use scm::text::{ago, fmt, plural, thousands};
@@ -156,6 +157,7 @@ enum Action {
     Load(String),
     Browse,
     FindFolders,
+    SetHook(bool),
     OpenRestore,
     Resolve(Option<String>),
     Save,
@@ -199,6 +201,7 @@ pub struct App {
     new_settings: HashSet<usize>,
     folders: Option<Folders>,
     scanning: bool,
+    hook: Option<Hook>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -239,7 +242,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), folders: None, scanning: false, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), folders: None, scanning: false, hook: None, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -322,6 +325,7 @@ impl App {
         self.history = History::default();
         let folder = self.ws.folder.clone().unwrap_or_default();
         self.follow_instance_version(&folder);
+        self.hook = prism::find(&folder);
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
@@ -378,6 +382,44 @@ impl App {
     fn relative(&self, path: &Path) -> String {
         let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
         path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
+    }
+
+    fn set_hook(&mut self, on: bool) {
+        let Some(hook) = self.hook.clone() else { return };
+        let launcher = hook.launcher;
+        if let Some(running) = instance::launcher_running() {
+            let text = format!("The app changes this instance's settings file, and {running} would put its own copy back when it closes. Close {running}, then try again.");
+            self.dialog = Some(Dialog::Error { title: format!("Close {running} first"), text });
+            return;
+        }
+        let key = path_key(&hook.cfg.to_string_lossy());
+        let mut hooks = self.prefs.get("prism_hooks").and_then(Value::as_object).cloned().unwrap_or_default();
+        let result = if on {
+            std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| prism::install(&hook, &exe)).map(|change| {
+                hooks.insert(key, change.to_json());
+            })
+        } else {
+            let change = hooks.get(&key).and_then(prism::Change::from_json);
+            prism::remove(&hook, change.as_ref()).map(|()| {
+                hooks.remove(&key);
+            })
+        };
+        match result {
+            Ok(()) => {
+                self.prefs.insert("prism_hooks".into(), Value::Object(hooks));
+                prefs::save_prefs(&self.prefs);
+                self.hook = self.ws.folder.as_deref().and_then(prism::find);
+                self.note(&if on {
+                    format!("{launcher} now applies your picks each time it starts this instance. Turn this off before you move or delete the app.")
+                } else {
+                    format!("{launcher} no longer runs the app when it starts this instance.")
+                });
+            }
+            Err(e) => {
+                let title = if on { "Couldn't add the launch command" } else { "Couldn't remove the launch command" };
+                self.dialog = Some(Dialog::Error { title: title.into(), text: e });
+            }
+        }
     }
 
     fn picks_summary(&self) -> String {
@@ -611,6 +653,7 @@ impl App {
                     }
                 }
                 Action::FindFolders => self.find_folders(),
+                Action::SetHook(on) => self.set_hook(on),
                 Action::OpenRestore => self.open_restore(),
                 Action::Resolve(area) => self.resolve(area),
                 Action::Save => self.save(),

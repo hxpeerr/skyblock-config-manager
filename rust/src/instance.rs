@@ -56,6 +56,16 @@ pub fn game_running(config_dir: &Path) -> bool {
     })
 }
 
+pub fn launcher_running() -> Option<&'static str> {
+    let Ok(mut sys) = System::new() else { return None };
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    sys.processes().values().find_map(|p| {
+        let name = p.name().to_string_lossy().to_lowercase();
+        let name = name.strip_suffix(".exe").unwrap_or(&name);
+        [("prismlauncher", "Prism Launcher"), ("polymc", "PolyMC"), ("multimc", "MultiMC")].iter().find(|(n, _)| *n == name).map(|(_, l)| *l)
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
