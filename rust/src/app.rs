@@ -13,7 +13,7 @@ use scm::features::{self, FeatureSet, Source};
 use scm::instance;
 use scm::prefs;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
-use scm::text::{fmt, plural};
+use scm::text::{fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;

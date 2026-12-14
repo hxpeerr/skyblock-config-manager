@@ -110,7 +110,7 @@ impl App {
                             if m.files.len() > 1 {
                                 rel = format!("{rel} +{} more", m.files.len() - 1);
                             }
-                            let mut parts = vec![rel, many(m.settings.len(), "setting")];
+                            let mut parts = vec![rel, plural(m.settings.len(), "setting")];
                             if m.auto {
                                 parts.push("not compared".into());
                             }

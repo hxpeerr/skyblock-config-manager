@@ -58,7 +58,7 @@ impl App {
             view.built = Some((generation, view.query.clone(), view.group.clone(), view.only_bad));
         }
 
-        let count = many(view.rows.len(), "setting");
+        let count = plural(view.rows.len(), "setting");
         let filtered = !view.query.trim().is_empty() || view.group != ALL || view.only_bad;
         let rows = &view.rows;
         let where_text = selected_uid

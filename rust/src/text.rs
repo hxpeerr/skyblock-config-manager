@@ -174,8 +174,20 @@ pub fn fmt(value: &Value, limit: usize) -> String {
     }
 }
 
+pub fn thousands(n: usize) -> String {
+    let digits = n.to_string();
+    let mut out = String::with_capacity(digits.len() + digits.len() / 3);
+    for (i, c) in digits.chars().enumerate() {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
+            out.push(',');
+        }
+        out.push(c);
+    }
+    out
+}
+
 pub fn plural(n: usize, word: &str) -> String {
-    format!("{n} {word}{}", if n == 1 { "" } else { "s" })
+    format!("{} {word}{}", thousands(n), if n == 1 { "" } else { "s" })
 }
 
 #[cfg(test)]
@@ -228,6 +240,15 @@ mod tests {
         assert!(!layout(&["hoppityEventStats", "530", "finalLeaderboardPosition", "position"], serde_json::json!(-1)));
         assert!(!layout(&["Arrow Align", "enabled"], Value::Bool(true)));
         assert!(!layout(&["dungeons", "devices", "solveArrowAlign"], Value::Bool(true)));
+    }
+
+    #[test]
+    fn counts() {
+        assert_eq!(plural(1, "mod"), "1 mod");
+        assert_eq!(plural(1832, "setting"), "1,832 settings");
+        assert_eq!(thousands(0), "0");
+        assert_eq!(thousands(999), "999");
+        assert_eq!(thousands(1_234_567), "1,234,567");
     }
 
     #[test]

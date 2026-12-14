@@ -45,34 +45,35 @@ fn renamed_area_key(key: &str) -> String {
     key.to_string()
 }
 
+fn read_prefs(path: &Path) -> Option<Map<String, Value>> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return None };
+    if let Some(Value::Object(pr)) = data.get("priority") {
+        let renamed: Map<String, Value> = pr
+            .iter()
+            .filter(|(_, v)| v.is_string())
+            .map(|(k, v)| {
+                let k = OLD_AREA_NAMES.iter().find(|(o, _)| o == k).map_or(k.clone(), |(_, n)| n.to_string());
+                (k, v.clone())
+            })
+            .collect();
+        data.insert("priority".into(), Value::Object(renamed));
+    }
+    if let Some(Value::Object(ov)) = data.get("overrides") {
+        let renamed: Map<String, Value> =
+            ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
+        data.insert("overrides".into(), Value::Object(renamed));
+    }
+    Some(data)
+}
+
 pub fn load_prefs() -> Map<String, Value> {
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = prefs_files()
         .into_iter()
         .filter_map(|p| std::fs::metadata(&p).and_then(|m| m.modified()).ok().map(|t| (t, p)))
         .collect();
     found.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
-    for (_, path) in found {
-        let Ok(text) = std::fs::read_to_string(&path) else { continue };
-        let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(&text) else { continue };
-        if let Some(Value::Object(pr)) = data.get("priority") {
-            let renamed: Map<String, Value> = pr
-                .iter()
-                .filter(|(_, v)| v.is_string())
-                .map(|(k, v)| {
-                    let k = OLD_AREA_NAMES.iter().find(|(o, _)| o == k).map_or(k.clone(), |(_, n)| n.to_string());
-                    (k, v.clone())
-                })
-                .collect();
-            data.insert("priority".into(), Value::Object(renamed));
-        }
-        if let Some(Value::Object(ov)) = data.get("overrides") {
-            let renamed: Map<String, Value> =
-                ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
-            data.insert("overrides".into(), Value::Object(renamed));
-        }
-        return data;
-    }
-    Map::new()
+    found.iter().find_map(|(_, path)| read_prefs(path)).unwrap_or_default()
 }
 
 pub fn save_prefs(prefs: &Map<String, Value>) {
@@ -122,4 +123,21 @@ pub fn detect_config_dir(hints: &[String], set: &FeatureSet) -> Option<PathBuf> 
         cands.push(h.join("Library").join("Application Support").join("minecraft").join("config"));
     }
     cands.into_iter().find(|c| c.is_dir() && set.mods.values().any(|spec| !find_files(c, spec).is_empty()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_files_saved_with_a_byte_order_mark() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("prefs.json");
+        std::fs::write(&path, "\u{feff}{\"config_dir\": \"C:/x\", \"overrides\": {\"a/b\": \"Odin\", \"c/d\": 1}}").unwrap();
+        let data = read_prefs(&path).unwrap();
+        assert_eq!(data["config_dir"], "C:/x");
+        assert_eq!(data["overrides"].as_object().unwrap().len(), 1);
+        std::fs::write(&path, "[1, 2]").unwrap();
+        assert!(read_prefs(&path).is_none());
+    }
 }
