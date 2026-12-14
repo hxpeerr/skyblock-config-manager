@@ -3,13 +3,14 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::features::FeatureSet;
-use crate::fsutil::{atomic_write, find_files};
+use crate::fsutil::{atomic_write, find_files, path_key};
 
 const PORTABLE_PREFS: &str = "skyblock_config_manager.settings.json";
 const HOME_PREFS: &str = ".skyblock_config_manager.json";
 const PORTABLE_CACHE: &str = "skyblock_config_manager.features.jsonc";
 const HOME_CACHE: &str = ".skyblock_config_manager.features.jsonc";
 pub const USER_FEATURES: &str = "features.jsonc";
+const KEEP_RECENT: usize = 6;
 const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Visuals")];
 
 pub fn exe_dir() -> Option<PathBuf> {
@@ -101,6 +102,18 @@ pub fn string_map(prefs: &Map<String, Value>, key: &str) -> std::collections::Ha
         .unwrap_or_default()
 }
 
+pub fn recent_dirs(prefs: &Map<String, Value>) -> Vec<PathBuf> {
+    prefs.get("recent_dirs").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect()
+}
+
+pub fn add_recent(prefs: &mut Map<String, Value>, dir: &Path) {
+    let key = path_key(&dir.to_string_lossy());
+    let mut dirs: Vec<Value> = vec![Value::String(dir.to_string_lossy().into_owned())];
+    dirs.extend(recent_dirs(prefs).iter().filter(|d| path_key(&d.to_string_lossy()) != key).map(|d| Value::String(d.to_string_lossy().into_owned())));
+    dirs.truncate(KEEP_RECENT);
+    prefs.insert("recent_dirs".into(), Value::Array(dirs));
+}
+
 pub fn detect_config_dir(hints: &[String], set: &FeatureSet) -> Option<PathBuf> {
     let mut cands: Vec<PathBuf> = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).collect();
     let mut bases: Vec<PathBuf> = std::env::current_dir().ok().into_iter().collect();
@@ -139,5 +152,15 @@ mod tests {
         assert_eq!(data["overrides"].as_object().unwrap().len(), 1);
         std::fs::write(&path, "[1, 2]").unwrap();
         assert!(read_prefs(&path).is_none());
+    }
+
+    #[test]
+    fn keeps_recent_folders_newest_first() {
+        let mut prefs = Map::new();
+        for d in ["a", "b", "c", "b", "d", "e", "f", "g"] {
+            add_recent(&mut prefs, Path::new(d));
+        }
+        let dirs: Vec<String> = recent_dirs(&prefs).iter().map(|p| p.to_string_lossy().into_owned()).collect();
+        assert_eq!(dirs, ["g", "f", "e", "d", "b", "c"]);
     }
 }

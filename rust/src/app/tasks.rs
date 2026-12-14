@@ -68,6 +68,20 @@ impl App {
         });
     }
 
+    pub(super) fn find_folders(&mut self) {
+        if self.scanning {
+            return;
+        }
+        self.scanning = true;
+        let set = Arc::clone(&self.ws.set);
+        let recent = prefs::recent_dirs(&self.prefs);
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(Msg::Folders(launchers::folders(&set, &recent)));
+            ctx.request_repaint();
+        });
+    }
+
     pub(super) fn poll(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
@@ -75,6 +89,10 @@ impl App {
                 Msg::Features { manual, result } => self.got_features(manual, result),
                 Msg::Release(result) => self.got_release(result),
                 Msg::Installed(result) => self.got_installed(result),
+                Msg::Folders(found) => {
+                    self.folders = Some(found);
+                    self.scanning = false;
+                }
             }
         }
     }

@@ -5,17 +5,19 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, pos2, vec2, Align, Color32, CursorIcon, FontId, Id, Key, Layout, Margin, Rect, RichText, Sense, Stroke};
+use eframe::egui::{self, pos2, vec2, Align, CursorIcon, FontId, Id, Key, Layout, Margin, Rect, RichText, Sense, Stroke};
 use egui_extras::{Column, TableBuilder};
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
 use scm::features::{self, FeatureSet, Source};
+use scm::fsutil::path_key;
 use scm::instance;
+use scm::launchers::{self, Folders};
 use scm::prefs;
 use scm::seen::Seen;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
-use scm::text::{fmt, plural, thousands};
+use scm::text::{ago, fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
@@ -147,11 +149,13 @@ enum Msg {
     Features { manual: bool, result: Result<(String, FeatureSet), String> },
     Release(Result<Release, String>),
     Installed(Result<PathBuf, String>),
+    Folders(Folders),
 }
 
 enum Action {
     Load(String),
     Browse,
+    FindFolders,
     OpenRestore,
     Resolve(Option<String>),
     Save,
@@ -190,6 +194,8 @@ pub struct App {
     seen: Seen,
     seen_before: Seen,
     new_settings: HashSet<usize>,
+    folders: Option<Folders>,
+    scanning: bool,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -230,7 +236,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), folders: None, scanning: false, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -315,6 +321,7 @@ impl App {
         self.follow_instance_version(&folder);
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
+        prefs::add_recent(&mut self.prefs, &folder);
         self.remember();
         let mut lines = Vec::new();
         for m in self.ws.mods.values() {
@@ -551,6 +558,7 @@ impl App {
                         self.load(&p.to_string_lossy());
                     }
                 }
+                Action::FindFolders => self.find_folders(),
                 Action::OpenRestore => self.open_restore(),
                 Action::Resolve(area) => self.resolve(area),
                 Action::Save => self.save(),

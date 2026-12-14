@@ -190,6 +190,21 @@ pub fn plural(n: usize, word: &str) -> String {
     format!("{} {word}{}", thousands(n), if n == 1 { "" } else { "s" })
 }
 
+pub fn ago(then: u64, now: u64) -> String {
+    let secs = now.saturating_sub(then);
+    let (n, unit) = match secs {
+        0..60 => return "just now".into(),
+        60..3600 => (secs / 60, "minute"),
+        3600..86_400 => (secs / 3600, "hour"),
+        86_400..172_800 => return "yesterday".into(),
+        172_800..1_209_600 => (secs / 86_400, "day"),
+        1_209_600..5_184_000 => (secs / 604_800, "week"),
+        5_184_000..63_072_000 => (secs / 2_592_000, "month"),
+        _ => (secs / 31_536_000, "year"),
+    };
+    format!("{} ago", plural(n as usize, unit))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -249,6 +264,10 @@ mod tests {
         assert_eq!(thousands(0), "0");
         assert_eq!(thousands(999), "999");
         assert_eq!(thousands(1_234_567), "1,234,567");
+        let now = 2_000_000_000;
+        let ago = |secs: u64| ago(now - secs, now);
+        assert_eq!([ago(0), ago(3599), ago(7300), ago(90_000), ago(3 * 86_400), ago(20 * 86_400), ago(90 * 86_400), ago(800 * 86_400)],
+                   ["just now", "59 minutes ago", "2 hours ago", "yesterday", "3 days ago", "2 weeks ago", "3 months ago", "2 years ago"]);
     }
 
     #[test]

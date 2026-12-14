@@ -1,6 +1,8 @@
+use std::sync::Arc;
+
 use eframe::egui::{
-    self, pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, IntoAtoms, Painter, Pos2, Rect, Response, RichText, Role, Sense,
-    Shape, Stroke, StrokeKind, TextStyle, Ui, WidgetInfo,
+    self, pos2, vec2, Color32, CornerRadius, CursorIcon, FontId, Galley, IntoAtoms, Painter, Pos2, Rect, Response, RichText, Role,
+    Sense, Shape, Stroke, StrokeKind, TextStyle, Ui, WidgetInfo,
 };
 
 use crate::theme::*;
@@ -18,6 +20,7 @@ pub enum Icon {
     Moon,
     Undo,
     Redo,
+    Chevron,
 }
 
 pub fn paint_icon(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -86,6 +89,9 @@ pub fn paint_icon(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             path.push(at(flip(7.3), 13.4));
             p.add(Shape::line(path, line));
         }
+        Icon::Chevron => {
+            p.add(Shape::line(vec![at(4.0, 6.0), at(8.0, 10.0), at(12.0, 6.0)], line));
+        }
         Icon::Moon => {
             let (r, ri, d) = (5.8 * s, 4.6 * s, 4.4 * s);
             let c0 = at(8.4, 7.6);
@@ -136,6 +142,30 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, enabled: bool, label: &str) -> Respo
     let resp = secondary(ui, enabled, atom);
     resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
     resp
+}
+
+pub fn truncated(ui: &Ui, text: &str, font: FontId, color: Color32, width: f32) -> Arc<Galley> {
+    let mut job = egui::text::LayoutJob::single_section(text.to_string(), egui::TextFormat::simple(font, color));
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width.max(10.0));
+    ui.painter().layout_job(job)
+}
+
+pub fn menu_entry(ui: &mut Ui, name: &str, detail: &str) -> Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
+    if ui.is_rect_visible(rect) {
+        if resp.hovered() {
+            ui.painter().rect_filled(rect, CornerRadius::same(6), pal().hover);
+        }
+        let width = rect.width() - 20.0;
+        let top = truncated(ui, name, FontId::proportional(14.0), pal().fg, width);
+        let bottom = truncated(ui, detail, FontId::proportional(12.0), pal().dim, width);
+        let y = rect.center().y - (top.size().y + 2.0 + bottom.size().y) / 2.0;
+        let below = y + top.size().y + 2.0;
+        ui.painter().galley(pos2(rect.left() + 10.0, y), top, pal().fg);
+        ui.painter().galley(pos2(rect.left() + 10.0, below), bottom, pal().dim);
+    }
+    resp.widget_info(|| WidgetInfo::labeled(Role::MenuItem, true, name));
+    resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
 pub fn toggle(ui: &mut Ui, on: &mut bool, label: &str) -> Response {

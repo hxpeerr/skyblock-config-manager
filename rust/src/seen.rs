@@ -3,7 +3,7 @@ use std::path::Path;
 
 use serde_json::{json, Map, Value};
 
-use crate::fsutil::atomic_write;
+use crate::fsutil::{atomic_write, path_key};
 use crate::prefs::places;
 use crate::workspace::Workspace;
 
@@ -16,8 +16,7 @@ fn hash(key: &str) -> u64 {
 }
 
 fn folder_key(folder: &Path) -> String {
-    let s = folder.to_string_lossy().replace('\\', "/");
-    if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s }
+    path_key(&folder.to_string_lossy())
 }
 
 fn parse(hashes: &str) -> HashSet<u64> {

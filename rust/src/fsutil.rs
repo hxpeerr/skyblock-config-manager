@@ -59,6 +59,12 @@ fn sort_key(p: &Path) -> String {
     if cfg!(windows) { s.to_lowercase() } else { s }
 }
 
+pub fn path_key(path: &str) -> String {
+    let s = path.replace('\\', "/");
+    let s = s.trim_end_matches('/');
+    if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s.to_string() }
+}
+
 pub fn has_json_suffix(p: &Path) -> bool {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).is_some_and(|e| e == "json" || e == "jsonc")
 }

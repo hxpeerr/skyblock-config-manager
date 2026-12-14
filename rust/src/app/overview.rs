@@ -1,5 +1,18 @@
 use super::*;
 
+fn short_path(path: &Path, home: Option<&Path>) -> String {
+    let sep = std::path::MAIN_SEPARATOR_STR;
+    let names: Vec<_> = path.components().filter_map(|c| match c {
+        std::path::Component::Normal(n) => Some(n.to_string_lossy()),
+        _ => None,
+    }).collect();
+    match home.and_then(|h| path.strip_prefix(h).ok()) {
+        Some(rel) if rel.components().count() <= 3 => format!("~{sep}{}", rel.display()),
+        None if names.len() <= 3 => path.display().to_string(),
+        _ => format!("…{sep}{}", names[names.len().saturating_sub(3)..].join(sep)),
+    }
+}
+
 impl App {
     pub(super) fn overview(&mut self, ui: &mut egui::Ui) {
         let loaded = self.ws.folder.is_some();
@@ -18,6 +31,16 @@ impl App {
                 if browse.clicked() {
                     self.actions.push(Action::Browse);
                 }
+                let pick = w::icon_button(ui, Icon::Chevron, true, "Recent folders and launcher instances");
+                if pick.clicked() {
+                    self.actions.push(Action::FindFolders);
+                }
+                let pick = pick.on_hover_text("Open a recent folder or an instance from your launcher.");
+                egui::Popup::menu(&pick)
+                    .align(egui::RectAlign::BOTTOM_END)
+                    .gap(4.0)
+                    .width(440.0)
+                    .show(|ui| self.folder_menu(ui));
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut self.path_text)
                         .hint_text(RichText::new("Paste the path to your Minecraft config folder").color(pal().dim))
@@ -79,6 +102,56 @@ impl App {
         self.mods_table(ui, &names);
     }
 
+    fn folder_menu(&mut self, ui: &mut egui::Ui) {
+        ui.set_min_width(320.0);
+        let Some(folders) = &self.folders else {
+            ui.horizontal(|ui| {
+                ui.add(egui::Spinner::new().size(14.0).color(pal().muted));
+                ui.label(muted("Looking for launcher instances…"));
+            });
+            return;
+        };
+        let current = path_key(&self.path_text);
+        let home = prefs::home();
+        let now = now_secs();
+        let mut picked = None;
+        let mut any = false;
+        for (head, list) in [("Recent", &folders.recent), ("Launcher instances", &folders.found)] {
+            let shown: Vec<_> = list.iter().filter(|i| path_key(&i.config.to_string_lossy()) != current).collect();
+            if shown.is_empty() {
+                continue;
+            }
+            if any {
+                ui.add_space(6.0);
+            }
+            any = true;
+            ui.horizontal(|ui| {
+                ui.add_space(10.0);
+                ui.label(caption(head));
+            });
+            for i in shown {
+                let path = i.config.to_string_lossy();
+                let place = if i.launcher.is_empty() { short_path(&i.config, home.as_deref()) } else { i.launcher.to_string() };
+                let detail = if i.played > 0 { format!("{place}  ·  played {}", ago(i.played, now)) } else { place };
+                if w::menu_entry(ui, &i.name, &detail).on_hover_text(path.as_ref()).clicked() {
+                    picked = Some(path.into_owned());
+                    ui.close();
+                }
+            }
+        }
+        if !any {
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                ui.add_space(10.0);
+                ui.label(muted("No other config folders with supported mods were found. Use Browse… to choose one."));
+            });
+            ui.add_space(4.0);
+        }
+        if let Some(p) = picked {
+            self.actions.push(Action::Load(p));
+        }
+    }
+
     pub(super) fn mods_table(&self, ui: &mut egui::Ui, names: &[String]) {
         let folder = self.ws.folder.clone().unwrap_or_default();
         let pad = 6.0;
@@ -127,8 +200,8 @@ impl App {
                         row_line(ui, pad);
                         let rect = ui.max_rect();
                         let resp = ui.allocate_rect(rect, Sense::hover());
-                        let top = truncated(ui, name, FontId::new(14.0, bold()), if loaded { pal().fg } else { pal().muted }, rect.width());
-                        let bottom = truncated(ui, &detail, FontId::proportional(12.0), detail_color, rect.width());
+                        let top = w::truncated(ui, name, FontId::new(14.0, bold()), if loaded { pal().fg } else { pal().muted }, rect.width());
+                        let bottom = w::truncated(ui, &detail, FontId::proportional(12.0), detail_color, rect.width());
                         let top_h = top.size().y;
                         let y = rect.center().y - (top_h + 2.0 + bottom.size().y) / 2.0;
                         ui.painter().galley(pos2(rect.left(), y), top, pal().fg);

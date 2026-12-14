@@ -25,12 +25,6 @@ pub(super) fn edit_text(v: &Value) -> String {
     }
 }
 
-pub(super) fn truncated(ui: &egui::Ui, text: &str, font: FontId, color: Color32, width: f32) -> Arc<egui::Galley> {
-    let mut job = egui::text::LayoutJob::single_section(text.to_string(), egui::TextFormat::simple(font, color));
-    job.wrap = egui::text::TextWrapping::truncate_at_width(width.max(10.0));
-    ui.painter().layout_job(job)
-}
-
 pub(super) fn cell_painter(ui: &egui::Ui, pad: f32) -> (egui::Painter, Rect) {
     let cell = ui.max_rect().expand2(vec2(pad, 0.0));
     let clip = Rect::from_x_y_ranges(cell.x_range(), ui.clip_rect().y_range());
