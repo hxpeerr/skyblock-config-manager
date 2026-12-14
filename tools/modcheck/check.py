@@ -231,7 +231,7 @@ def read_settings(name, spec, fetch, slug=None):
     catalog.mkdir(parents=True, exist_ok=True)
     with open(catalog / f"{name}.tsv", "w", encoding="utf-8", newline="\n") as f:
         for row in rows:
-            f.write("\t".join(row) + "\n")
+            f.write("\t".join(row[:3]) + "\n")
     return info, rows
 
 
@@ -250,8 +250,26 @@ def read_snapshot(name):
 def write_snapshot(name, rows):
     SNAPSHOTS.mkdir(parents=True, exist_ok=True)
     with open(SNAPSHOTS / f"{name}.tsv", "w", encoding="utf-8", newline="\n") as f:
-        for key, typ, _ in rows:
+        for key, typ, *_ in rows:
             f.write(f"{key}\t{typ}\n")
+
+
+def write_descriptions(rows_by_mod, known):
+    path = ROOT / "descriptions.json"
+    old = load_json(path, {})
+    mods = {n: d for n, d in old.get("mods", {}).items() if n in known}
+    for name, rows in rows_by_mod.items():
+        found = {key: desc for key, _, _, desc in rows if desc}
+        if found:
+            mods[name] = dict(sorted(found.items()))
+        else:
+            mods.pop(name, None)
+    mods = dict(sorted(mods.items()))
+    if mods == old.get("mods"):
+        return False
+    data = {"format": 1, "updated": today().isoformat(), "mods": mods}
+    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
+    return True
 
 
 def mapped_keys(features, newest):
@@ -749,8 +767,8 @@ def main():
                 report.problems.append(f"{n}: {describe(e)}")
                 continue
             infos[n], rows_by_mod[n] = info, rows
-            settings[n] = {k: t for k, t, _ in rows}
-            labels[n] = {k: label for k, _, label in rows}
+            settings[n] = {k: t for k, t, *_ in rows}
+            labels[n] = {k: label for k, _, label, *_ in rows}
     report.act("broken", "Mods whose settings couldn't be read", sorted(broken))
     settings = {n: settings[n] for n in names if n in settings}
 
@@ -784,6 +802,8 @@ def main():
                 saved[n] = {p: v for p, v in versions.items() if v}
             (SNAPSHOTS / "releases.json").write_text(json.dumps(dict(sorted(saved.items())), indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"Saved snapshots for {len(rows_by_mod)} mods.", file=sys.stderr)
+        if write_descriptions(rows_by_mod, features["mods"]):
+            print("Updated descriptions.json.", file=sys.stderr)
     if args.strict and any(report.counts.get(k) for k in ("missing", "not_switch", "broken")):
         sys.exit("The mod list doesn't match the mods' sources. See the report.")
 

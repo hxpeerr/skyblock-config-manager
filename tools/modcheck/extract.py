@@ -224,8 +224,21 @@ def positional(args):
 
 
 def tidy(s):
-    s = re.sub(r"§.", "", s or "")
+    s = re.sub(r"§.|\$\{[^{}]*\}", "", s or "")
+    s = re.sub(r"\s*Examples?:\s*(?:<[^<>']*>\s*)*<hover\b.*", "", s, flags=re.S)
+    s = re.sub(r"<[a-zA-Z][\w-]*(?:[\s:][\w-]+)*[\s:]'(?:[^'\\]|\\.)*'>", "", s)
+    s = re.sub(r"</?[a-zA-Z][\w-]*(?:\s[^<>]*)?>", "", s)
     return re.sub(r"\s+", " ", s).strip()
+
+
+def joined(expr):
+    if expr is None:
+        return None
+    parts = re.findall(r"\"((?:[^\"\\]|\\.)*)\"", expr)
+    rest = re.sub(r"\"(?:[^\"\\]|\\.)*\"", "", expr)
+    if not parts or not re.fullmatch(r"[\s+]*", rest):
+        return None
+    return unescape("".join(parts))
 
 
 def humanize(name):
@@ -266,6 +279,17 @@ def flatten(d, prefix=""):
             out.update(flatten(v, f"{prefix}.{k}" if prefix else k))
     elif isinstance(d, str):
         out[prefix] = d
+    elif isinstance(d, list) and d and all(isinstance(x, str) for x in d):
+        out[prefix] = " ".join(x for x in d if x.strip())
+    return out
+
+
+def lang_strings(root, *names):
+    out = {}
+    for name in names or ("en_us.json",):
+        for p in sorted(Path(root).rglob(name)):
+            if not {"build", "test"} & set(p.parts):
+                out.update(flatten(load_json(p)))
     return out
 
 
@@ -307,6 +331,7 @@ def moulconfig(root, main_class, everywhere=False):
             if "@Expose" not in ann:
                 continue
             opt = re.search(r"@ConfigOption\(\s*name\s*=\s*\"((?:[^\"\\]|\\.)*)\"", ann)
+            desc = re.search(r"@ConfigOption\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\")*?\bdesc\s*=\s*((?:\"(?:[^\"\\]|\\.)*\"[\s+]*)+)", ann)
             base = re.sub(r"<.*", "", typ or init.split("(")[0]).rstrip("?").split(".")[-1]
             sub = None if base in ("Position", "Boolean", "Int", "String", "Float", "Double", "Long", "Property") else resolve(base, cls)
             if sub is not None:
@@ -315,7 +340,7 @@ def moulconfig(root, main_class, everywhere=False):
                 is_bool = re.fullmatch(r"(?:Property<)?Boolean>?\??", typ) or (not typ and re.match(r"(?:true|false)\b|Property\.of\((?:true|false)\)", init))
                 if not typ and "@ConfigEditorKeyMapping" in ann:
                     typ = "InputConstants.Key"
-                rows.append((prefix + field, BOOL if is_bool else (typ or base or "other"), unescape(opt.group(1))))
+                rows.append((prefix + field, BOOL if is_bool else (typ or base or "other"), unescape(opt.group(1)), joined(desc.group(1)) if desc else None))
 
     walk(resolve(main_class, None), "", 0)
     return rows
@@ -358,7 +383,9 @@ def rconfig(root):
             if typ not in RC_PLAIN and typ in classes:
                 walk(typ, key + ".", depth + 1)
             else:
-                rows.append((key, BOOL if typ in ("boolean", "Boolean") else typ.lower(), unescape(label.group(1)) if label else humanize(m.group(4))))
+                note = re.search(r"@Comment\s*\(\s*(?:value\s*=\s*)?((?:\"(?:[^\"\\]|\\.)*\"[\s+]*)+)\)", m.group(2))
+                rows.append((key, BOOL if typ in ("boolean", "Boolean") else typ.lower(), unescape(label.group(1)) if label else humanize(m.group(4)),
+                             joined(note.group(1)) if note else None))
 
     walk(main, "", 0)
     for cat in cats:
@@ -408,7 +435,9 @@ def yacl(root):
             is_bool = typ == "Boolean" or (typ is None and leaf in bools)
             n = re.search(r"\.name\(\s*Component\.(translatable|literal)\(\s*\"((?:[^\"\\]|\\.)*)\"", head)
             name = (lang.get(n.group(2), n.group(2)) if n.group(1) == "translatable" else unescape(n.group(2))) if n else humanize(leaf)
-            rows.append((b.group(1), BOOL if is_bool else (typ or "other").lower(), name))
+            d = re.search(r"\.description\(\s*(?:OptionDescription\.of\(\s*)?Component\.(translatable|literal)\(\s*\"((?:[^\"\\]|\\.)*)\"", head)
+            desc = (lang.get(d.group(2)) if d.group(1) == "translatable" else unescape(d.group(2))) if d else None
+            rows.append((b.group(1), BOOL if is_bool else (typ or "other").lower(), name, desc))
     return rows
 
 
@@ -420,19 +449,25 @@ def nofrills(root):
         m = re.search(r"\bFeature\s+instance\s*=\s*new\s+Feature\(\s*\"([^\"]+)\"", Source(path).clean)
         if m:
             feature_of[path.stem] = m.group(1)
-    gui_modules, gui_settings = {}, {}
+    gui_modules, gui_settings, gui_descs = {}, {}, {}
     for path in files:
         src = Source(path)
         for m in re.finditer(r"new\s+Module\s*\(", src.code):
             args, _, _ = src.args(m.end() - 1)
             if len(args) >= 2 and literal(args[0]):
                 gui_modules[args[1].split(".")[0]] = literal(args[0])
-        for m in re.finditer(r"new\s+Settings\s*\.\s*\w+\s*\(", src.code):
+                if len(args) >= 3 and joined(args[2]):
+                    gui_descs[args[1].split(".")[0]] = joined(args[2])
+        for m in re.finditer(r"new\s+(?:Settings\s*\.\s*)?(\w+)\s*\(", src.code):
+            if m.group(1) in ("Module", "SettingsScreen"):
+                continue
             args, _, _ = src.args(m.end() - 1)
             if len(args) >= 2 and literal(args[0]) and re.fullmatch(r"\w+\.\w+", args[1]):
-                gui_settings[args[1]] = literal(args[0])
+                gui_settings.setdefault(args[1], literal(args[0]))
+                if len(args) >= 3 and joined(args[2]):
+                    gui_descs.setdefault(args[1], joined(args[2]))
     for stem, key in feature_of.items():
-        rows.append((f"{key}.enabled", BOOL, gui_modules.get(stem, humanize(key))))
+        rows.append((f"{key}.enabled", BOOL, gui_modules.get(stem, humanize(key)), gui_descs.get(stem)))
     for path in files:
         src = Source(path)
         for m in re.finditer(r"(?:(\w+)\s*=\s*)?new\s+(Setting\w+)\s*(?:<[^>]*>)?\s*\(", src.code):
@@ -451,8 +486,9 @@ def nofrills(root):
             typ = m.group(2)
             key = f"{owner}.{literal(args[-2])}"
             label = gui_settings.get(f"{path.stem}.{m.group(1)}") if m.group(1) else None
-            settings.setdefault(key, (BOOL if typ == "SettingBool" else typ.removeprefix("Setting").lower(), label or humanize(literal(args[-2]))))
-    rows.extend((k, t, n) for k, (t, n) in settings.items())
+            desc = gui_descs.get(f"{path.stem}.{m.group(1)}") if m.group(1) else None
+            settings.setdefault(key, (BOOL if typ == "SettingBool" else typ.removeprefix("Setting").lower(), label or humanize(literal(args[-2])), desc))
+    rows.extend((k, t, n, d) for k, (t, n, d) in settings.items())
     return rows
 
 
@@ -481,7 +517,8 @@ def firmament(root):
                 if not ident:
                     continue
                 key = f"{group}.{ident}"
-                rows.append((key, BOOL if d.group(2) == "toggle" else d.group(2).lower(), lang.get(f"firmament.config.{key}", humanize(d.group(1)))))
+                rows.append((key, BOOL if d.group(2) == "toggle" else d.group(2).lower(), lang.get(f"firmament.config.{key}", humanize(d.group(1))),
+                             lang.get(f"firmament.config.{key}.description")))
     return rows
 
 
@@ -492,10 +529,11 @@ def odin(root):
         src = Source(path)
         for m in re.finditer(r"\bobject\s+(\w+)\s*:\s*Module\s*\(", src.code):
             args, _, end = src.args(m.end() - 1)
-            mod = literal(named(args, "name") or (positional(args) or [None])[0])
+            pos = positional(args)
+            mod = literal(named(args, "name") or (pos or [None])[0])
             if not mod:
                 continue
-            rows.append((f"{mod}.enabled", BOOL, mod))
+            rows.append((f"{mod}.enabled", BOOL, mod, joined(named(args, "description") or (pos[1] if len(pos) > 1 else None))))
             span = src.body(end + 1)
             if not span:
                 continue
@@ -504,21 +542,25 @@ def odin(root):
                 if s.group(1) in ("ActionSetting", "DropdownSetting"):
                     continue
                 sargs, _, _ = src.args(a + s.end() - 1)
-                name = literal(named(sargs, "name") or (positional(sargs) or [None])[0])
+                spos = positional(sargs)
+                name = literal(named(sargs, "name") or (spos or [None])[0])
                 if name:
                     typ = BOOL if s.group(1) == "BooleanSetting" else "hud" if s.group(1) == "TextHUD" else s.group(1).removesuffix("Setting").lower()
-                    rows.append((f"{mod}.settings.{name}", typ, f"{mod} > {name}"))
+                    desc = joined(named(sargs, "desc") or named(sargs, "description"))
+                    rows.append((f"{mod}.settings.{name}", typ, f"{mod} > {name}", desc))
     return rows
 
 
 def dsl(root):
     base = Path(root) / "src" / "main" / "kotlin"
     files = sources(base if base.is_dir() else root)
-    lang = {}
+    lang, descs = {}, {}
     for p in sorted(Path(root).rglob("en_us.json")):
         if "lang" in p.parts and not {"build", "test"} & set(p.parts):
             flat = flatten(load_json(p))
             lang.update({k.removesuffix(".@value"): v for k, v in flat.items() if not k.endswith(".desc")})
+            descs.update({k.removesuffix(".desc"): v for k, v in flat.items() if k.endswith(".desc")})
+    lang["@desc"] = descs
     cats, edges = {}, []
     for path in files:
         src = Source(path)
@@ -550,8 +592,8 @@ def dsl(root):
     rows = []
     for name, cat in cats.items():
         prefix = path_of(name)
-        for key, typ, label in cat["fields"]:
-            rows.append((f"{prefix}.{key}" if prefix else key, typ, label))
+        for key, typ, label, desc in cat["fields"]:
+            rows.append((f"{prefix}.{key}" if prefix else key, typ, label, desc))
     return rows
 
 
@@ -587,7 +629,18 @@ def dsl_fields(src, span, lang):
             label = lang.get(n.group(1), unescape(n.group(1)))
         elif t:
             label = lang.get(t.group(1))
-        out.append((ident or d.group(1), BOOL if builder == "boolean" else builder, tidy(label) if label else humanize(d.group(1))))
+        dm = re.search(r"\bdescription\s*=\s*([Ll]iteral|[Tt]ranslated)\s*\(", text)
+        desc = None
+        if dm and tail:
+            dargs, _, _ = src.args(tail[0] + dm.end() - 1)
+            raw = joined(dargs[0]) if dargs else None
+            if raw and dm.group(1).lower() == "translated":
+                desc = lang["@desc"].get(raw.removesuffix(".desc")) or lang.get(raw) or raw
+            else:
+                desc = raw
+        elif t:
+            desc = lang["@desc"].get(t.group(1))
+        out.append((ident or d.group(1), BOOL if builder == "boolean" else builder, tidy(label) if label else humanize(d.group(1)), desc))
     return out
 
 
@@ -688,7 +741,8 @@ def midnight(root):
             init = (m.group(3) or m.group(6) or "").strip()
             is_bool = typ in ("boolean", "Boolean") or (not typ and init in ("true", "false"))
             label = next((v for k, v in lang.items() if k.endswith(f".midnightconfig.{name}")), None)
-            rows.append((name, BOOL if is_bool else (typ.split("<")[0].lower() or "other"), label or humanize(name)))
+            desc = next((v for k, v in lang.items() if k.endswith(f".midnightconfig.{name}.tooltip")), None)
+            rows.append((name, BOOL if is_bool else (typ.split("<")[0].lower() or "other"), label or humanize(name), desc))
     return rows
 
 
@@ -732,7 +786,43 @@ def serialentry(root):
                 rows.append((key, (base or "other").lower(), humanize(field)))
 
     walk(start, "", 0, True)
-    return rows
+    descs = binding_descs(root)
+    return [(k, t, n, described(k, descs)) for k, t, n in rows]
+
+
+def binding_descs(root):
+    lang = lang_strings(root)
+    found = {}
+    for path in sources(root, "*.java") + sources(root, "*.kt"):
+        src = Source(path)
+        for m in re.finditer(r"\.binding\s*\(", src.code):
+            args, _, _ = src.args(m.end() - 1)
+            if len(args) < 2:
+                continue
+            getter = re.search(r"->\s*([\w.]+)\s*$", args[1].strip()) or re.fullmatch(r"\{\s*([\w.]+)\s*\}", args[1].strip())
+            target = getter.group(1) if getter else args[0].strip()
+            start = src.code.rfind("createBuilder", 0, m.start())
+            if not re.fullmatch(r"[A-Za-z_][\w.]*", target) or start < 0:
+                continue
+            d = re.search(r"\.description\(\s*(?:OptionDescription\.of\(\s*)?(?:Component|Text)\.(translatable|literal)\(\s*((?:\"(?:[^\"\\]|\\.)*\"[\s+]*)+)\)",
+                          src.clean[start:m.start()])
+            text = joined(d.group(2)) if d else None
+            if not text:
+                continue
+            desc = lang.get(text, text) if d.group(1) == "translatable" else text
+            parts = target.split(".")
+            for i in range(len(parts)):
+                if i == 0 or len(parts) - i >= 2:
+                    found.setdefault(".".join(parts[i:]), set()).add(desc)
+    return {k: next(iter(v)) for k, v in found.items() if len(v) == 1}
+
+
+def described(key, descs):
+    parts = key.split(".")
+    for i in range(len(parts)):
+        if (i == 0 or len(parts) - i >= 2) and ".".join(parts[i:]) in descs:
+            return descs[".".join(parts[i:])]
+    return None
 
 
 GSON_FIELD = re.compile(r"((?:@[\w.]+(?:\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\")*\))?\s*)*)((?:(?:public|private|protected|static|final|transient|volatile)\s+)*)"
@@ -754,7 +844,8 @@ def waypointer(root):
         renamed = re.search(r"@SerializedName\(\s*(?:value\s*=\s*)?\"([^\"]+)\"", f.group(1))
         typ, field = f.group(3), f.group(4)
         rows.append((renamed.group(1) if renamed else field, BOOL if typ in ("boolean", "Boolean") else re.sub(r"<.*", "", typ).split(".")[-1].lower(),
-                     lang.get(f"waypointer.settings.setting.{field}.label") or humanize(field)))
+                     lang.get(f"waypointer.settings.setting.{field}.label") or humanize(field),
+                     lang.get(f"waypointer.settings.setting.{field}.description") or lang.get(f"waypointer.settings.setting.{field}.tooltip")))
     return rows
 
 
@@ -812,9 +903,10 @@ def stella(root):
                     text = src.clean[eblock[0]:eblock[1]]
                     ident = re.search(r"\bconfigName\s*=\s*\"([^\"]+)\"", text)
                     label = re.search(r"\bname\s*=\s*\"((?:[^\"\\]|\\.)*)\"", text)
+                    desc = re.search(r"\bdescription\s*=\s*((?:\"(?:[^\"\\]|\\.)*\"[\s+]*)+)", text)
                     if ident:
                         rows.append((f"{cat}.{sub}.{ident.group(1)}", BOOL if e.group(1) in ("toggle", "switch") else e.group(1),
-                                     unescape(label.group(1)) if label else humanize(ident.group(1))))
+                                     unescape(label.group(1)) if label else humanize(ident.group(1)), joined(desc.group(1)) if desc else None))
     return rows
 
 
@@ -831,7 +923,7 @@ def devonian(root):
             if not feature:
                 continue
             label = literal(named(args, "displayName"))
-            rows.append((f"config.{feature}", BOOL, label or humanize(feature)))
+            rows.append((f"config.{feature}", BOOL, label or humanize(feature), joined(named(args, "description") or (pos[1] if len(pos) > 1 else None))))
             span = src.body(end + 1)
             if not span:
                 continue
@@ -842,7 +934,8 @@ def devonian(root):
                 if not sub:
                     continue
                 name = literal(named(aargs, "displayName") or (apos[3] if len(apos) > 3 else None))
-                rows.append((f"config.{feature}${sub}", adders[a.group(1)], name or humanize(sub)))
+                desc = joined(named(aargs, "description") or (apos[2] if len(apos) > 2 else None))
+                rows.append((f"config.{feature}${sub}", adders[a.group(1)], name or humanize(sub), desc))
     return rows
 
 
@@ -888,7 +981,8 @@ def oneconfig(root):
             if not f:
                 continue
             name = f.group(1) or f.group(2)
-            rows.append((name, BOOL if m.group(1) in ("Switch", "Checkbox") else "other", tidy(literal(named(args, "title"))) or humanize(name)))
+            rows.append((name, BOOL if m.group(1) in ("Switch", "Checkbox") else "other", tidy(literal(named(args, "title"))) or humanize(name),
+                         joined(named(args, "description"))))
     return rows
 
 
@@ -941,7 +1035,7 @@ def noamm(root):
             pos = positional(args)
             name = literal(named(args, "name") or (pos[1] if len(pos) > 1 else None)) or space_caps(m.group(1))
             json_name = literal(named(args, "jsonName") or (pos[3] if len(pos) > 3 else None)) or name
-            rows.append((f"config.{json_name}.enabled", BOOL, name))
+            rows.append((f"config.{json_name}.enabled", BOOL, name, joined(named(args, "description") or (pos[0] if pos else None))))
             span = src.body(end + 1)
             if not span:
                 continue
@@ -952,9 +1046,11 @@ def noamm(root):
                 if not label:
                     continue
                 renamed = re.match(r"(?:\s*\.\s*\w+\s*\([^()]*\))*?\s*\.\s*jsonName\s*\(\s*\"([^\"]+)\"", src.clean[send + 1:send + 400])
+                described = re.match(r"(?:\s*\.\s*\w+\s*\((?:[^()\"]|\"(?:[^\"\\]|\\.)*\")*\))*?\s*\.\s*withDescription\s*\(\s*((?:\"(?:[^\"\\]|\\.)*\"[\s+]*)+)\)",
+                                     src.clean[send + 1:send + 1200])
                 setting = renamed.group(1) if renamed else label
                 typ = BOOL if s.group(1) == "ToggleSetting" else s.group(1).removesuffix("Setting").lower()
-                rows.append((f"config.{json_name}.configSettings.{setting}", typ, f"{name} > {label}"))
+                rows.append((f"config.{json_name}.configSettings.{setting}", typ, f"{name} > {label}", joined(described.group(1)) if described else None))
     return rows
 
 
@@ -976,10 +1072,11 @@ KINDS = {"skyhanni": skyhanni, "skysoft": skysoft, "rconfig": rconfig, "waypoint
 
 def extract(kind, root):
     seen, rows = set(), []
-    for key, typ, name in KINDS[kind](Path(root)):
+    for key, typ, name, *desc in KINDS[kind](Path(root)):
         if key not in seen:
             seen.add(key)
-            rows.append((key, typ, tidy(name)))
+            text = tidy(desc[0]) if desc and desc[0] else ""
+            rows.append((key, typ, tidy(name), "" if text == tidy(name) else text))
     return sorted(rows)
 
 
@@ -987,4 +1084,4 @@ if __name__ == "__main__":
     if len(sys.argv) != 3 or sys.argv[1] not in KINDS:
         sys.exit(f"usage: extract.py {{{','.join(KINDS)}}} <source folder>")
     for row in extract(sys.argv[1], sys.argv[2]):
-        print("\t".join(row))
+        print("\t".join(row[:3]))
