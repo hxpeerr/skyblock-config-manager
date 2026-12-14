@@ -7,10 +7,17 @@ use crate::features::ModSpec;
 
 pub type Stamp = (u64, u128);
 
-pub fn stamp(p: &Path) -> io::Result<Stamp> {
-    let m = fs::metadata(p)?;
+fn stamp_of(m: &fs::Metadata) -> io::Result<Stamp> {
     let ns = m.modified()?.duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
     Ok((m.len(), ns))
+}
+
+pub fn stamp(p: &Path) -> io::Result<Stamp> {
+    stamp_of(&fs::metadata(p)?)
+}
+
+pub fn entry_stamp(e: &fs::DirEntry) -> io::Result<Stamp> {
+    if e.file_type()?.is_symlink() { stamp(&e.path()) } else { stamp_of(&e.metadata()?) }
 }
 
 pub fn read_text(p: &Path) -> io::Result<String> {
@@ -43,7 +50,7 @@ pub fn copy_with_times(src: &Path, dst: &Path) -> io::Result<()> {
 
 pub fn sorted_entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
     let mut out: Vec<PathBuf> = fs::read_dir(dir)?.filter_map(|e| e.ok().map(|e| e.path())).collect();
-    out.sort_by(|a, b| sort_key(a).cmp(&sort_key(b)));
+    out.sort_by_cached_key(|p| sort_key(p));
     Ok(out)
 }
 

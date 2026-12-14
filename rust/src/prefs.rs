@@ -50,7 +50,7 @@ pub fn load_prefs() -> Map<String, Value> {
         .into_iter()
         .filter_map(|p| std::fs::metadata(&p).and_then(|m| m.modified()).ok().map(|t| (t, p)))
         .collect();
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
     for (_, path) in found {
         let Ok(text) = std::fs::read_to_string(&path) else { continue };
         let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(&text) else { continue };

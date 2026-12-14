@@ -8,7 +8,7 @@ impl App {
         let modal = egui::Modal::new(Id::unique("edit-setting")).frame(modal_frame()).show(ctx, |ui| {
             ui.set_width(440.0);
             ui.spacing_mut().item_spacing.y = 6.0;
-            ui.add(egui::Label::new(title(format!("{} › {}", s.mod_name, s.label), 17.0)).wrap());
+            ui.add(egui::Label::new(title(format!("{} › {}", self.ws.mod_name(edit.uid), s.label), 17.0)).wrap());
             ui.label(RichText::new(format!("{}  ·  {}", s.key, type_name(&s.value))).size(12.5).color(pal().dim));
             ui.add_space(8.0);
             let field = ui.add(egui::TextEdit::singleline(&mut edit.text).margin(vec2(10.0, 7.0)).desired_width(f32::INFINITY));

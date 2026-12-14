@@ -1,5 +1,5 @@
 use std::fs;
-use std::io::{Read, Write};
+use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::process::{Command, Stdio};
@@ -309,9 +309,11 @@ pub fn replace_exe(new: &Path, exe: &Path) -> Result<PathBuf, String> {
     Ok(exe.to_path_buf())
 }
 
-fn zip_entry_bytes(zip_path: &Path, wanted: impl Fn(&str) -> bool) -> Result<Vec<(String, Vec<u8>, Option<u32>)>, String> {
+type ZipEntry = (String, Vec<u8>, Option<u32>);
+
+fn zip_entry_bytes(zip_path: &Path, wanted: impl Fn(&str) -> bool) -> Result<Vec<ZipEntry>, String> {
     let file = fs::File::open(zip_path).map_err(|e| e.to_string())?;
-    let mut z = zip::ZipArchive::new(file).map_err(|e| format!("the download isn't a valid zip: {e}"))?;
+    let mut z = zip::ZipArchive::new(BufReader::new(file)).map_err(|e| format!("the download isn't a valid zip: {e}"))?;
     let mut out = Vec::new();
     for i in 0..z.len() {
         let mut entry = z.by_index(i).map_err(|e| e.to_string())?;
@@ -418,7 +420,7 @@ pub fn restart(target: &Path) -> std::io::Result<()> {
         std::process::Command::new("open").arg("-n").arg(target).spawn()?;
     } else {
         let mut cmd = std::process::Command::new(target);
-        if let Some(dir) = std::env::current_dir().ok() {
+        if let Ok(dir) = std::env::current_dir() {
             cmd.current_dir(dir);
         }
         cmd.spawn()?;

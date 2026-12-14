@@ -2,7 +2,8 @@ use super::*;
 
 impl App {
     pub(super) fn priorities(&mut self, ui: &mut egui::Ui) {
-        let (_, by_area, by_feature) = &self.counts;
+        let by_area = |a: &str| self.counts.by_area.get(self.ws.set.area_index(a)).copied().unwrap_or(0);
+        let by_feature = &self.counts.by_feature;
         egui::Panel::left("areas")
             .resizable(false)
             .exact_size(188.0)
@@ -12,7 +13,7 @@ impl App {
                     ui.spacing_mut().item_spacing.y = 2.0;
                     for a in &self.ws.set.areas {
                         let live = self.ws.choices.contains_key(a);
-                        let n = by_area.get(a).copied().unwrap_or(0);
+                        let n = by_area(a);
                         if w::area_item(ui, a, *a == self.area, live, n).clicked() {
                             self.actions.push(Action::Area(a.clone()));
                         }
@@ -26,7 +27,7 @@ impl App {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     let area = self.area.clone();
                     let feats = self.ws.live_features(Some(&area));
-                    let n = by_area.get(&area).copied().unwrap_or(0);
+                    let n = by_area(&area);
                     let owner = self.ws.owner.get(&area).cloned().unwrap_or_default();
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
@@ -151,7 +152,7 @@ impl App {
                                 }
                                 row.col(|ui| {
                                     row_line(ui, pad);
-                                    count_cell(ui, Some(by_feature.get(&f.key).copied().unwrap_or(0)));
+                                    count_cell(ui, Some(by_feature.get(f.index).copied().unwrap_or(0)));
                                 });
                             });
                         });

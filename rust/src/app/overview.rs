@@ -76,7 +76,6 @@ impl App {
     }
 
     pub(super) fn mods_table(&self, ui: &mut egui::Ui, names: &[String]) {
-        let by_mod = &self.counts.0;
         let folder = self.ws.folder.clone().unwrap_or_default();
         let pad = 6.0;
         let latest_title = format!("Latest for {}", self.ws.game_version);
@@ -136,7 +135,7 @@ impl App {
                     });
                     row.col(|ui| {
                         row_line(ui, pad);
-                        count_cell(ui, loaded.then(|| by_mod.get(name).copied().unwrap_or(0)));
+                        count_cell(ui, loaded.then(|| self.ws.mods.get_index_of(name).and_then(|i| self.counts.by_mod.get(i)).copied().unwrap_or(0)));
                     });
                     row.col(|ui| {
                         row_line(ui, pad);

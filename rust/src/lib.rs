@@ -3,6 +3,7 @@ pub mod fsutil;
 pub mod instance;
 pub mod jars;
 pub mod jsonc;
+pub mod par;
 pub mod prefs;
 pub mod selfupdate;
 pub mod text;

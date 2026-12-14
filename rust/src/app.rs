@@ -269,7 +269,6 @@ impl App {
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         self.remember();
-        self.ws.attach_installed();
         let mut lines = Vec::new();
         for m in self.ws.mods.values() {
             for err in &m.errors {
@@ -285,7 +284,7 @@ impl App {
         if locked > 0 {
             lines.push(format!("Locked {}: they're shown in gray and can't be edited.", plural(locked, "debug setting")));
         }
-        let layout = self.ws.settings.iter().filter(|s| s.layout && !s.shared).count();
+        let layout = self.ws.settings.iter().filter(|s| s.layout && !s.shared()).count();
         if layout > 0 {
             lines.push(format!("Left {} out of the Unique tab: HUD positions and scales are easier to set in each mod's own editor.",
                                plural(layout, "HUD position or scale setting")));
@@ -313,7 +312,7 @@ impl App {
             Ok(()) => {
                 let s = &self.ws.settings[uid];
                 let shown = if s.value.is_boolean() { on_off(&s.value) } else { fmt(&s.value, 80) };
-                let msg = format!("{} › {} set to {shown}. Not saved yet.", s.mod_name, s.label);
+                let msg = format!("{} › {} set to {shown}. Not saved yet.", self.ws.mod_name(uid), s.label);
                 self.changed();
                 self.say(&msg);
             }
@@ -324,7 +323,7 @@ impl App {
     fn edit_setting(&mut self, uid: usize) {
         let s = &self.ws.settings[uid];
         if s.locked {
-            let msg = format!("{} › {} is a debug setting, so it can't be edited.", s.mod_name, s.label);
+            let msg = format!("{} › {} is a debug setting, so it can't be edited.", self.ws.mod_name(uid), s.label);
             return self.say(&msg);
         }
         if let Value::Bool(b) = s.value {
@@ -469,9 +468,7 @@ impl App {
     }
 
     fn total_conflicts(&self) -> (usize, usize) {
-        let all: usize = self.counts.0.values().sum();
-        let shared: usize = self.counts.1.values().sum();
-        (shared, all.saturating_sub(shared))
+        (self.counts.shared, self.counts.unique)
     }
 
     fn handle_close(&mut self, ctx: &egui::Context) {
