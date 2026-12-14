@@ -1,3 +1,7 @@
+## 4.3.4
+
+- No changes to the app or the mod list.
+
 ## 4.3.3
 
 - New supported mods: Enhanced Chat, FishyAddons, IQ Addons, SkyBlock RPC, SkyblockCollectionTracker, Skysoft and Waypointer. Their settings that match other mods' are part of the shared features, so each feature stays on in only the mod you pick.

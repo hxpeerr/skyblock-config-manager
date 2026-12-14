@@ -57,8 +57,7 @@
     "github": "v2.1.8"
   },
   "IQAddons": {
-    "modrinth": "1.0.5",
-    "github": "RELEASES"
+    "modrinth": "1.0.5"
   },
   "LegacySkyblock": {
     "modrinth": "2.10.2-26.4+"
