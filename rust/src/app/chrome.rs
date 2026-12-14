@@ -111,6 +111,15 @@ impl App {
                 if resolve.on_hover_text("Set every conflicting setting to its recommended value.").clicked() {
                     self.actions.push(Action::Resolve(None));
                 }
+                ui.add_space(4.0);
+                let key = |k: Key| ui.ctx().format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, k));
+                let (undo_key, redo_key) = (key(Key::Z), key(Key::Y));
+                if w::icon_button(ui, Icon::Redo, !self.history.redo.is_empty(), "Redo").on_hover_text(format!("Redo ({redo_key})")).clicked() {
+                    self.actions.push(Action::Redo);
+                }
+                if w::icon_button(ui, Icon::Undo, !self.history.undo.is_empty(), "Undo").on_hover_text(format!("Undo ({undo_key})")).clicked() {
+                    self.actions.push(Action::Undo);
+                }
                 ui.add_space(16.0);
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.vertical(|ui| {

@@ -73,6 +73,10 @@ pub(super) fn on_off(v: &Value) -> String {
     }
 }
 
+pub(super) fn shown_value(v: &Value) -> String {
+    if v.is_boolean() { on_off(v) } else { fmt(v, 80) }
+}
+
 pub(super) fn value_text(v: &Value, dim: bool) -> RichText {
     match v {
         Value::Bool(b) => RichText::new(on_off(v)).color(if dim { pal().dim } else if *b { pal().fg } else { pal().muted }),

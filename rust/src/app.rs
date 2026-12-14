@@ -76,15 +76,45 @@ enum Kind {
     Unique,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+enum Show {
+    #[default]
+    All,
+    Conflicts,
+    Unsaved,
+}
+
+impl Show {
+    const ALL: [Show; 3] = [Show::All, Show::Conflicts, Show::Unsaved];
+
+    fn label(self) -> &'static str {
+        match self {
+            Show::All => "All settings",
+            Show::Conflicts => "Conflicts",
+            Show::Unsaved => "Unsaved changes",
+        }
+    }
+}
+
 #[derive(Default)]
 struct ListView {
     query: String,
     group: String,
-    only_bad: bool,
+    show: Show,
     selected: Option<usize>,
     rows: Vec<usize>,
-    built: Option<(u64, String, String, bool)>,
+    built: Option<(u64, String, String, Show)>,
 }
+
+type Change = (usize, Value, Value);
+
+#[derive(Default)]
+struct History {
+    undo: Vec<Vec<Change>>,
+    redo: Vec<Vec<Change>>,
+}
+
+const HISTORY_LIMIT: usize = 200;
 
 struct EditState {
     uid: usize,
@@ -127,6 +157,9 @@ enum Action {
     Select(Kind, usize),
     Edit(usize),
     UseRecommended(usize),
+    Revert(usize),
+    Undo,
+    Redo,
     CheckApp,
     InstallApp,
     RestartApp,
@@ -146,6 +179,7 @@ pub struct App {
     edit: Option<EditState>,
     dialog: Option<Dialog>,
     actions: Vec<Action>,
+    history: History,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -185,7 +219,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -265,6 +299,7 @@ impl App {
             return;
         }
         self.edit = None;
+        self.history = History::default();
         let folder = self.ws.folder.clone().unwrap_or_default();
         self.follow_instance_version(&folder);
         self.path_text = folder.to_string_lossy().into_owned();
@@ -307,16 +342,52 @@ impl App {
     }
 
     fn apply(&mut self, uid: usize, value: Value) {
-        match self.ws.set_value(uid, value) {
+        let old = self.ws.settings[uid].value.clone();
+        match self.ws.set_value(uid, value.clone()) {
             Ok(()) => {
+                self.record(vec![(uid, old, value)]);
                 let s = &self.ws.settings[uid];
-                let shown = if s.value.is_boolean() { on_off(&s.value) } else { fmt(&s.value, 80) };
-                let msg = format!("{} › {} set to {shown}. Not saved yet.", self.ws.mod_name(uid), s.label);
+                let msg = format!("{} › {} set to {}. Not saved yet.", self.ws.mod_name(uid), s.label, shown_value(&s.value));
                 self.changed();
                 self.say(&msg);
             }
             Err(e) => self.say(&e),
         }
+    }
+
+    fn record(&mut self, batch: Vec<Change>) {
+        if batch.is_empty() {
+            return;
+        }
+        self.history.undo.push(batch);
+        if self.history.undo.len() > HISTORY_LIMIT {
+            self.history.undo.remove(0);
+        }
+        self.history.redo.clear();
+    }
+
+    fn step(&mut self, back: bool) {
+        let popped = if back { self.history.undo.pop() } else { self.history.redo.pop() };
+        let Some(batch) = popped else { return };
+        let n = batch.len();
+        for i in 0..n {
+            let (uid, before, after) = &batch[if back { n - 1 - i } else { i }];
+            let _ = self.ws.set_value(*uid, if back { before } else { after }.clone());
+        }
+        let msg = match batch.as_slice() {
+            [(uid, _, _)] => {
+                let s = &self.ws.settings[*uid];
+                format!("{}: {} › {} is {} again.", if back { "Undone" } else { "Redone" }, self.ws.mod_name(*uid), s.label, shown_value(&s.value))
+            }
+            _ => format!("{} {}.", if back { "Undid" } else { "Redid" }, plural(n, "change")),
+        };
+        if back {
+            self.history.redo.push(batch);
+        } else {
+            self.history.undo.push(batch);
+        }
+        self.changed();
+        self.say(&msg);
     }
 
     fn edit_setting(&mut self, uid: usize) {
@@ -332,10 +403,12 @@ impl App {
     }
 
     fn resolve(&mut self, area: Option<String>) {
-        let n = self.ws.resolve(area.as_deref(), None);
+        let done = self.ws.resolve(area.as_deref(), None);
+        let n = done.len();
         if n == 0 {
             return self.say("No conflicts to resolve.");
         }
+        self.record(done);
         self.changed();
         let at = area.map(|a| format!(" in {a}")).unwrap_or_default();
         self.note(&format!("Applied {}{at}. Save to keep them.", plural(n, "recommended value")));
@@ -456,6 +529,13 @@ impl App {
                         self.apply(uid, rec);
                     }
                 }
+                Action::Revert(uid) => {
+                    if let Some(orig) = self.ws.changed.get(&uid).cloned() {
+                        self.apply(uid, orig);
+                    }
+                }
+                Action::Undo => self.step(true),
+                Action::Redo => self.step(false),
             }
         }
     }
@@ -491,8 +571,18 @@ impl eframe::App for App {
         crate::theme::sync(&ctx);
         self.poll();
         self.handle_close(&ctx);
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::S)) && self.edit.is_none() && self.dialog.is_none() {
-            self.actions.push(Action::Save);
+        if self.edit.is_none() && self.dialog.is_none() {
+            if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::S)) {
+                self.actions.push(Action::Save);
+            }
+            if !ctx.egui_wants_keyboard_input() {
+                let redo = ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::Z) || i.consume_key(egui::Modifiers::COMMAND, Key::Y));
+                if redo {
+                    self.actions.push(Action::Redo);
+                } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Z)) {
+                    self.actions.push(Action::Undo);
+                }
+            }
         }
         egui::Panel::left("nav")
             .resizable(false)

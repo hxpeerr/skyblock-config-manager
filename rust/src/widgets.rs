@@ -16,6 +16,8 @@ pub enum Icon {
     Close,
     Lock,
     Moon,
+    Undo,
+    Redo,
 }
 
 pub fn paint_icon(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
@@ -73,6 +75,17 @@ pub fn paint_icon(p: &Painter, rect: Rect, icon: Icon, color: Color32) {
             shackle.push(at(10.4, 7.2));
             p.add(Shape::line(shackle, line));
         }
+        Icon::Undo | Icon::Redo => {
+            let flip = |x: f32| if icon == Icon::Redo { 16.0 - x } else { x };
+            p.add(Shape::line([(6.0, 9.3), (2.7, 6.0), (6.0, 2.7)].iter().map(|&(x, y)| at(flip(x), y)).collect(), line));
+            let mut path = vec![at(flip(2.7), 6.0)];
+            path.extend((0..=16).map(|i| {
+                let a = (-90.0 + 180.0 * i as f32 / 16.0).to_radians();
+                at(flip(9.7 + 3.7 * a.cos()), 9.7 + 3.7 * a.sin())
+            }));
+            path.push(at(flip(7.3), 13.4));
+            p.add(Shape::line(path, line));
+        }
         Icon::Moon => {
             let (r, ri, d) = (5.8 * s, 4.6 * s, 4.4 * s);
             let c0 = at(8.4, 7.6);
@@ -116,6 +129,13 @@ pub fn primary(ui: &mut Ui, enabled: bool, atoms: impl IntoAtoms<'static>) -> Re
 pub fn secondary(ui: &mut Ui, enabled: bool, atoms: impl IntoAtoms<'static>) -> Response {
     let resp = ui.add_enabled(enabled, egui::Button::new(atoms));
     if enabled { resp.on_hover_cursor(CursorIcon::PointingHand) } else { resp }
+}
+
+pub fn icon_button(ui: &mut Ui, icon: Icon, enabled: bool, label: &str) -> Response {
+    let atom = egui::Atom::paint(vec2(14.0, 14.0), move |ui, args| paint_icon(ui.painter(), args.rect, icon, args.fallback_text_color));
+    let resp = secondary(ui, enabled, atom);
+    resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, label));
+    resp
 }
 
 pub fn toggle(ui: &mut Ui, on: &mut bool, label: &str) -> Response {

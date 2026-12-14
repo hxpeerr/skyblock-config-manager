@@ -439,8 +439,8 @@ impl Workspace {
         Ok(())
     }
 
-    pub fn resolve(&mut self, area: Option<&str>, feature_key: Option<&str>) -> usize {
-        let mut n = 0;
+    pub fn resolve(&mut self, area: Option<&str>, feature_key: Option<&str>) -> Vec<(usize, Value, Value)> {
+        let mut done = Vec::new();
         for i in 0..self.ruled.len() {
             let u = self.ruled[i];
             let s = &self.settings[u];
@@ -454,12 +454,12 @@ impl Workspace {
             if feature_key.is_some_and(|k| feature.is_none_or(|f| f.key != k)) {
                 continue;
             }
-            let rec = s.rec.clone().expect("a conflict has a recommendation");
-            if self.set_value(u, rec).is_ok() {
-                n += 1;
+            let (old, rec) = (s.value.clone(), s.rec.clone().expect("a conflict has a recommendation"));
+            if self.set_value(u, rec.clone()).is_ok() {
+                done.push((u, old, rec));
             }
         }
-        n
+        done
     }
 
     pub fn dirty_files(&self) -> Vec<usize> {
@@ -825,7 +825,7 @@ mod tests {
         let map = ws.features.iter().position(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap();
         assert_eq!((c.by_mod[skyblocker], c.by_area[dungeons], c.by_feature[map], c.shared, c.unique), (1, 1, 1, 1, 0));
         assert_eq!(ws.features[map].winner.as_deref(), Some("Odin"));
-        assert_eq!(ws.resolve(Some("Dungeons"), None), 1);
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 1);
         assert_eq!(ws.conflicts().shared, 0);
         let u = ws.changed.keys().copied().next().unwrap();
         assert_eq!(ws.changed[&u], Value::Bool(true));
@@ -849,7 +849,7 @@ mod tests {
         assert_eq!(ws.shared.len(), 2);
         assert!(ws.shared.iter().all(|&u| ws.settings[u].shared() && ws.settings[u].rec.is_none()));
         assert_eq!(ws.conflicts().shared, 0);
-        assert_eq!(ws.resolve(None, None), 0);
+        assert!(ws.resolve(None, None).is_empty());
         ws.set_override(&key, None);
         assert_eq!(ws.conflicts().shared, 1);
     }

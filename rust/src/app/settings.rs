@@ -15,6 +15,7 @@ impl App {
         let selected_uid = view.selected;
         let selected_conflict = selected_uid.is_some_and(|u| ws.settings[u].is_conflict());
         let selected_locked = selected_uid.is_some_and(|u| ws.settings[u].locked);
+        let selected_changed = selected_uid.is_some_and(|u| ws.changed.contains_key(&u));
         let loaded = ws.folder.is_some();
 
         if view.group != ALL && !groups.contains(&view.group.as_str()) {
@@ -30,13 +31,16 @@ impl App {
                     ui.selectable_value(&mut view.group, g.to_string(), g);
                 }
             });
-            ui.add_space(8.0);
-            w::toggle(ui, &mut view.only_bad, "Conflicts only");
+            egui::ComboBox::from_id_salt(("show", group_label)).selected_text(RichText::new(view.show.label()).color(pal().fg)).width(150.0).show_ui(ui, |ui| {
+                for s in Show::ALL {
+                    ui.selectable_value(&mut view.show, s, s.label());
+                }
+            });
         });
         ui.add_space(6.0);
 
-        let fresh = view.built.as_ref().is_some_and(|(g, q, gr, bad)| {
-            *g == generation && *q == view.query && *gr == view.group && *bad == view.only_bad
+        let fresh = view.built.as_ref().is_some_and(|(g, q, gr, show)| {
+            *g == generation && *q == view.query && *gr == view.group && *show == view.show
         });
         if !fresh {
             let terms: Vec<String> = view.query.to_lowercase().split_whitespace().map(str::to_string).collect();
@@ -50,16 +54,21 @@ impl App {
                         Kind::Shared => s.feature.map_or("", |fi| ws.features[fi].area.as_str()),
                         Kind::Unique => m.name.as_str(),
                     };
-                    (view.group == ALL || g == view.group)
-                        && (!view.only_bad || s.is_conflict())
+                    let shown = match view.show {
+                        Show::All => true,
+                        Show::Conflicts => s.is_conflict(),
+                        Show::Unsaved => ws.changed.contains_key(&u),
+                    };
+                    shown
+                        && (view.group == ALL || g == view.group)
                         && terms.iter().all(|t| s.hay.contains(t.as_str()) || m.search.contains(t.as_str()))
                 })
                 .collect();
-            view.built = Some((generation, view.query.clone(), view.group.clone(), view.only_bad));
+            view.built = Some((generation, view.query.clone(), view.group.clone(), view.show));
         }
 
         let count = plural(view.rows.len(), "setting");
-        let filtered = !view.query.trim().is_empty() || view.group != ALL || view.only_bad;
+        let filtered = !view.query.trim().is_empty() || view.group != ALL || view.show != Show::All;
         let rows = &view.rows;
         let where_text = selected_uid
             .map(|u| {
@@ -88,6 +97,10 @@ impl App {
                         }
                         if w::secondary(ui, selected_conflict, "Use recommended").clicked() && let Some(u) = selected_uid {
                             actions.push(Action::UseRecommended(u));
+                        }
+                        let revert = w::secondary(ui, selected_changed, "Revert");
+                        if revert.on_hover_text("Put back the value this setting had when it was loaded.").clicked() && let Some(u) = selected_uid {
+                            actions.push(Action::Revert(u));
                         }
                         ui.add_space(8.0);
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -159,7 +172,11 @@ impl App {
                                             switch = Some(hit);
                                         }
                                     }
-                                    ui.add(egui::Label::new(value_text(&s.value, s.locked)).truncate().selectable(false));
+                                    let text = match ws.changed.get(&uid) {
+                                        Some(old) => RichText::new(format!("{} → {}", shown_value(old), shown_value(&s.value))).color(pal().fg),
+                                        None => value_text(&s.value, s.locked),
+                                    };
+                                    ui.add(egui::Label::new(text).truncate().selectable(false));
                                 }
                                 _ => status_cell(ui, s, edited),
                             }
