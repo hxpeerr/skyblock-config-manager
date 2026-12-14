@@ -5,6 +5,7 @@ pub mod jars;
 pub mod jsonc;
 pub mod par;
 pub mod prefs;
+pub mod seen;
 pub mod selfupdate;
 pub mod text;
 pub mod updates;

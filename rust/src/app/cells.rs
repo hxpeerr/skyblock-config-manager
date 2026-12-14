@@ -84,7 +84,7 @@ pub(super) fn value_text(v: &Value, dim: bool) -> RichText {
     }
 }
 
-pub(super) fn status_cell(ui: &mut egui::Ui, s: &Setting, edited: bool) {
+pub(super) fn status_cell(ui: &mut egui::Ui, s: &Setting, edited: bool, new: bool) {
     if s.locked {
         w::icon(ui, Icon::Lock, 12.0, pal().dim);
         ui.add(egui::Label::new(RichText::new("Locked").color(pal().dim)).selectable(false))
@@ -95,5 +95,8 @@ pub(super) fn status_cell(ui: &mut egui::Ui, s: &Setting, edited: bool) {
             .on_hover_text("Click Use recommended, or Resolve conflicts to fix every conflict at once.");
     } else if edited {
         ui.add(egui::Label::new(RichText::new("Unsaved").color(pal().accent_fg)).selectable(false));
+    } else if new {
+        ui.add(egui::Label::new(RichText::new("New").color(pal().muted)).selectable(false))
+            .on_hover_text("This setting wasn't in the file the last time the app opened this folder.");
     }
 }

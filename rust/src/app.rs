@@ -1,3 +1,4 @@
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -12,6 +13,7 @@ use serde_json::{Map, Value};
 use scm::features::{self, FeatureSet, Source};
 use scm::instance;
 use scm::prefs;
+use scm::seen::Seen;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
 use scm::text::{fmt, plural, thousands};
 use scm::updates;
@@ -82,16 +84,18 @@ enum Show {
     All,
     Conflicts,
     Unsaved,
+    New,
 }
 
 impl Show {
-    const ALL: [Show; 3] = [Show::All, Show::Conflicts, Show::Unsaved];
+    const ALL: [Show; 4] = [Show::All, Show::Conflicts, Show::Unsaved, Show::New];
 
     fn label(self) -> &'static str {
         match self {
             Show::All => "All settings",
             Show::Conflicts => "Conflicts",
             Show::Unsaved => "Unsaved changes",
+            Show::New => "New since last time",
         }
     }
 }
@@ -180,6 +184,9 @@ pub struct App {
     dialog: Option<Dialog>,
     actions: Vec<Action>,
     history: History,
+    seen: Seen,
+    seen_before: Seen,
+    new_settings: HashSet<usize>,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -215,11 +222,12 @@ impl App {
         let ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
+        let seen = Seen::load();
         let mut app = App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -319,6 +327,19 @@ impl App {
         let locked = self.ws.settings.iter().filter(|s| s.locked).count();
         if locked > 0 {
             lines.push(format!("Locked {}: they're shown in gray and can't be edited.", plural(locked, "debug setting")));
+        }
+        self.new_settings = self.seen_before.new_settings(&self.ws).into_iter().collect();
+        self.seen.remember(&self.ws, now_secs());
+        self.seen.save();
+        if !self.new_settings.is_empty() {
+            let mut by_mod: IndexMap<&str, usize> = IndexMap::new();
+            for &u in &self.new_settings {
+                *by_mod.entry(self.ws.mod_name(u)).or_default() += 1;
+            }
+            by_mod.sort_by(|a, an, b, bn| bn.cmp(an).then(a.cmp(b)));
+            let list: Vec<String> = by_mod.iter().map(|(m, n)| format!("{m} {}", thousands(*n))).collect();
+            lines.push(format!("Found {} that weren't there last time ({}). Pick Show › {} on the Shared or Unique page to see them.",
+                               plural(self.new_settings.len(), "setting"), list.join(", "), Show::New.label()));
         }
         let layout = self.ws.settings.iter().filter(|s| s.layout && !s.shared()).count();
         if layout > 0 {

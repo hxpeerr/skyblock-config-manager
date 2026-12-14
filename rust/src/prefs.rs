@@ -20,7 +20,7 @@ pub fn home() -> Option<PathBuf> {
     std::env::home_dir()
 }
 
-fn places(portable: &str, in_home: &str) -> Vec<PathBuf> {
+pub(crate) fn places(portable: &str, in_home: &str) -> Vec<PathBuf> {
     exe_dir().map(|d| d.join(portable)).into_iter().chain(home().map(|h| h.join(in_home))).collect()
 }
 

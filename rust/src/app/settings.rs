@@ -2,7 +2,7 @@ use super::*;
 
 impl App {
     pub(super) fn settings_tab(&mut self, ui: &mut egui::Ui, kind: Kind) {
-        let App { ws, shared, unique, actions, generation, edit, dialog, .. } = self;
+        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, .. } = self;
         let (generation, busy) = (*generation, edit.is_some() || dialog.is_some());
         let (view, source, group_label, all_label) = match kind {
             Kind::Shared => (shared, &ws.shared, "Area", "All areas"),
@@ -61,6 +61,7 @@ impl App {
                         Show::All => true,
                         Show::Conflicts => s.is_conflict(),
                         Show::Unsaved => ws.changed.contains_key(&u),
+                        Show::New => new_settings.contains(&u),
                     };
                     shown
                         && (view.group == ALL || g == view.group)
@@ -203,7 +204,7 @@ impl App {
                                     };
                                     ui.add(egui::Label::new(text).truncate().selectable(false));
                                 }
-                                _ => status_cell(ui, s, edited),
+                                _ => status_cell(ui, s, edited, new_settings.contains(&uid)),
                             }
                         });
                     }
