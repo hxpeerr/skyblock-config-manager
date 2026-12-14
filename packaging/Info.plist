@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>SkyBlock Config Manager</string>
-  <key>CFBundleDisplayName</key><string>SkyBlock Config Manager</string>
+  <key>CFBundleName</key><string>Skyblock Config Manager</string>
+  <key>CFBundleDisplayName</key><string>Skyblock Config Manager</string>
   <key>CFBundleExecutable</key><string>SkyblockConfigManager</string>
   <key>CFBundleIdentifier</key><string>io.github.hxpeerr.skyblockconfigmanager</string>
   <key>CFBundleIconFile</key><string>icon</string>

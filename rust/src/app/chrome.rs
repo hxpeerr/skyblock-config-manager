@@ -24,7 +24,7 @@ impl App {
             ui.add_space(12.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
-                ui.label(title("SkyBlock", 14.0));
+                ui.label(title("Skyblock", 14.0));
                 ui.label(small("Config Manager"));
             });
         });

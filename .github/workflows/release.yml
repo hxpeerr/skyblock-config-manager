@@ -310,5 +310,5 @@ jobs:
             fi
           else
             gh release create "$TAG" "${files[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" \
-              --title "SkyBlock Config Manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+              --title "Skyblock Config Manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
