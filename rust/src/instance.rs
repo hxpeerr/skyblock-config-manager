@@ -47,7 +47,7 @@ fn runs_in(cwd: Option<&Path>, args: &[String], game: &str) -> bool {
 pub fn game_running(config_dir: &Path) -> bool {
     let Some(game) = config_dir.parent() else { return false };
     let game = comparable(&game.to_string_lossy());
-    let mut sys = System::new();
+    let Ok(mut sys) = System::new() else { return false };
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,

@@ -296,10 +296,8 @@ impl App {
             view.selected = None;
             view.built = None;
         }
-        if !self.ws.choices.contains_key(&self.area) {
-            if let Some(first) = self.ws.choices.keys().next() {
-                self.area = first.clone();
-            }
+        if !self.ws.choices.contains_key(&self.area) && let Some(first) = self.ws.choices.keys().next() {
+            self.area = first.clone();
         }
         self.changed();
         let found = self.ws.mods.values().filter(|m| m.loaded()).count();

@@ -6,7 +6,7 @@ use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 use ureq::tls::{RootCerts, TlsConfig};
@@ -98,10 +98,8 @@ static SHA1: LazyLock<Mutex<HashMap<PathBuf, (Stamp, String)>>> = LazyLock::new(
 
 pub fn sha1_file(path: &Path) -> std::io::Result<String> {
     let st = stamp(path)?;
-    if let Some((s, h)) = SHA1.lock().unwrap().get(path) {
-        if *s == st {
-            return Ok(h.clone());
-        }
+    if let Some((s, h)) = SHA1.lock().unwrap().get(path) && *s == st {
+        return Ok(h.clone());
     }
     let mut f = File::open(path)?;
     let mut hasher = Sha1::new();

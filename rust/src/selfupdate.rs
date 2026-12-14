@@ -184,12 +184,10 @@ fn inline_spans(text: &str) -> Vec<(Span, String)> {
             rest = r;
             continue;
         }
-        if let Some(r) = rest.strip_prefix('`') {
-            if let Some(end) = r.find('`') {
-                push_span(&mut out, Span::Code, &r[..end]);
-                rest = &r[end + 1..];
-                continue;
-            }
+        if let Some(r) = rest.strip_prefix('`') && let Some(end) = r.find('`') {
+            push_span(&mut out, Span::Code, &r[..end]);
+            rest = &r[end + 1..];
+            continue;
         }
         if let Some((label, after)) = link(rest) {
             push_span(&mut out, plain, label);

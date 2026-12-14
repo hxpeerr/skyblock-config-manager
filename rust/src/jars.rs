@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::FeatureSet;
@@ -74,10 +74,8 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
 }
 
 fn jar_meta(jar: &Path, st: Stamp) -> Option<Arc<JarInfo>> {
-    if let Some((s, info)) = CACHE.lock().unwrap().get(jar) {
-        if *s == st {
-            return info.clone();
-        }
+    if let Some((s, info)) = CACHE.lock().unwrap().get(jar) && *s == st {
+        return info.clone();
     }
     let info = read_meta(jar).map(Arc::new);
     CACHE.lock().unwrap().insert(jar.to_path_buf(), (st, info.clone()));

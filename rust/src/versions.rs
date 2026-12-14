@@ -1,7 +1,7 @@
 use std::cmp::Ordering;
 use std::sync::LazyLock;
 
-use regex::Regex;
+use regex_lite::Regex;
 
 use crate::features::{Keys, SwitchSpec};
 

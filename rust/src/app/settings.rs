@@ -81,15 +81,13 @@ impl App {
                     ui.label(RichText::new(count).size(13.0).color(pal().muted));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let edit = w::secondary(ui, selected_uid.is_some() && !selected_locked, "Edit…");
-                        if edit.on_hover_text("You can also double-click a setting or press Enter.").clicked() {
-                            if let Some(u) = selected_uid {
-                                actions.push(Action::Edit(u));
-                            }
+                        if edit.on_hover_text("You can also double-click a setting or press Enter.").clicked()
+                            && let Some(u) = selected_uid
+                        {
+                            actions.push(Action::Edit(u));
                         }
-                        if w::secondary(ui, selected_conflict, "Use recommended").clicked() {
-                            if let Some(u) = selected_uid {
-                                actions.push(Action::UseRecommended(u));
-                            }
+                        if w::secondary(ui, selected_conflict, "Use recommended").clicked() && let Some(u) = selected_uid {
+                            actions.push(Action::UseRecommended(u));
                         }
                         ui.add_space(8.0);
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -190,10 +188,8 @@ impl App {
                 actions.push(Action::Edit(uid));
             }
         }
-        if let Some(u) = selected_uid {
-            if !busy && !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(Key::Enter)) {
-                actions.push(Action::Edit(u));
-            }
+        if let Some(u) = selected_uid && !busy && !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            actions.push(Action::Edit(u));
         }
     }
 }

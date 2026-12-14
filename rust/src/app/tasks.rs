@@ -22,10 +22,8 @@ impl App {
             m.latest = None;
         }
         self.ws.set_game_version(&version);
-        if !self.ws.choices.contains_key(&self.area) {
-            if let Some(first) = self.ws.choices.keys().next() {
-                self.area = first.clone();
-            }
+        if !self.ws.choices.contains_key(&self.area) && let Some(first) = self.ws.choices.keys().next() {
+            self.area = first.clone();
         }
         self.changed();
         self.note(&format!("Minecraft {version} selected: setting names and Check for mod updates now follow it."));

@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
@@ -131,10 +131,8 @@ fn features_of(set: &FeatureSet) -> Vec<Feature> {
 
 fn expand_home(folder: &Path) -> PathBuf {
     let s = folder.to_string_lossy();
-    if s == "~" || s.starts_with("~/") || s.starts_with("~\\") {
-        if let Some(h) = crate::prefs::home() {
-            return h.join(s[1..].trim_start_matches(['/', '\\']));
-        }
+    if (s == "~" || s.starts_with("~/") || s.starts_with("~\\")) && let Some(h) = crate::prefs::home() {
+        return h.join(s[1..].trim_start_matches(['/', '\\']));
     }
     folder.to_path_buf()
 }
@@ -518,10 +516,8 @@ fn prune_backups(path: &Path, name: &str) {
 }
 
 fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String> {
-    if let Some(st) = file.stamp {
-        if stamp(&file.path).map_err(|e| e.to_string())? != st {
-            return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
-        }
+    if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
+        return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
     }
     if file.backup.is_none() {
         let mut bak = file.path.with_file_name(format!("{name}.bak_{when}"));
