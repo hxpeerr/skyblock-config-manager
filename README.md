@@ -6,10 +6,6 @@ Runs on Windows, Linux, and macOS, including Apple silicon.
 
 [**Latest release**](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) — everything stays on your computer, and your original config files are backed up first.
 
-<!-- Add a screenshot or collage of the app here:
-![Skyblock Config Manager](path/to/screenshot.png)
--->
-
 Includes the [desktop app](rust) for managing shared and unique mod settings, a [feature list](features.jsonc) that maps duplicate settings across mods, and [check scripts](tools/modcheck) that watch for added or renamed settings. No in-game mods or extra launcher plugins needed.
 
 [**Download**](#download), [How to use](#how-to-use), [Supported mods](#supported-mods), [Request a mod](https://github.com/hxpeerr/skyblock-config-manager/issues/new)
@@ -43,9 +39,18 @@ You can also search, filter, and edit any setting in the **Shared** and **Unique
 
 ## Supported mods
 
-Works with 36 Fabric mods for Minecraft 1.21.5 to 26.4:
+Works with **36 Fabric mods** for Minecraft **1.21.5 to 26.4**:
 
-[Aaron’s Mod](https://modrinth.com/mod/aaron-mod), [Apec](https://modrinth.com/mod/apec), [Athen](https://modrinth.com/mod/athen), [Bazaar Utils](https://modrinth.com/mod/bazaar-utils), [BtrBz](https://modrinth.com/mod/btrbz), [CaribouStonks](https://modrinth.com/mod/cariboustonks), [Catharsis](https://modrinth.com/mod/catharsis), [Custom Scoreboard](https://modrinth.com/mod/skyblock-custom-scoreboard), [Devonian](https://modrinth.com/mod/devonian), [Enhanced Chat](https://modrinth.com/mod/enhanced-chat), [Feesh](https://modrinth.com/mod/feesh), [Firmament](https://modrinth.com/mod/firmament), [FishyAddons](https://modrinth.com/mod/fishyaddons), [IQ Addons](https://modrinth.com/mod/iq-addons), [Legacy Skyblock](https://modrinth.com/mod/legacyskyblock), [Modern Warp Menu](https://modrinth.com/mod/modern-warp-menu), [NoammAddons](https://modrinth.com/mod/noammaddons), [Noba](https://modrinth.com/mod/noba), [NoFrills](https://modrinth.com/mod/nofrills), [Odin](https://modrinth.com/mod/odin), [Riccio Fishing Utils](https://modrinth.com/mod/rfu), [Scatha-Pro](https://modrinth.com/mod/scatha-pro), [Secret Routes](https://modrinth.com/mod/secret-routes-mod), [SkyblockAddons](https://modrinth.com/mod/skyblockaddons-unofficial), [SkyBlock Enhancements](https://modrinth.com/mod/skyblock-enhancements), [Skyblock Enhanced Storage](https://modrinth.com/mod/skyblock-enhanced-storage), [Skyblock Overhaul](https://modrinth.com/mod/skyblock-overhaul), [SkyBlock RPC](https://modrinth.com/mod/skyblock-rpc), [SkyblockCollectionTracker](https://modrinth.com/mod/sct), [Skyblocker](https://modrinth.com/mod/skyblocker-liap), [SkyCubed](https://modrinth.com/mod/skycubed), [SkyHanni](https://modrinth.com/mod/skyhanni), [SkyOcean](https://modrinth.com/mod/skyocean), [Skysoft](https://modrinth.com/mod/skysoft), [Stella](https://modrinth.com/mod/stella), and [Waypointer](https://modrinth.com/mod/waypointer).
+| Focus | Mods |
+|:--|:--|
+| **All-round** | [Aaron’s Mod](https://modrinth.com/mod/aaron-mod) · [Athen](https://modrinth.com/mod/athen) · [CaribouStonks](https://modrinth.com/mod/cariboustonks) · [Devonian](https://modrinth.com/mod/devonian) · [Firmament](https://modrinth.com/mod/firmament) · [Legacy Skyblock](https://modrinth.com/mod/legacyskyblock) · [NoammAddons](https://modrinth.com/mod/noammaddons) · [Noba](https://modrinth.com/mod/noba) · [NoFrills](https://modrinth.com/mod/nofrills) · [SkyblockAddons](https://modrinth.com/mod/skyblockaddons-unofficial) · [SkyBlock Enhancements](https://modrinth.com/mod/skyblock-enhancements) · [Skyblocker](https://modrinth.com/mod/skyblocker-liap) · [SkyHanni](https://modrinth.com/mod/skyhanni) · [SkyOcean](https://modrinth.com/mod/skyocean) · [Skysoft](https://modrinth.com/mod/skysoft) |
+| **Dungeons&nbsp;&amp;&nbsp;Kuudra** | [IQ Addons](https://modrinth.com/mod/iq-addons) · [Odin](https://modrinth.com/mod/odin) · [Secret Routes](https://modrinth.com/mod/secret-routes-mod) · [Stella](https://modrinth.com/mod/stella) |
+| **Mining&nbsp;&amp;&nbsp;waypoints** | [Scatha-Pro](https://modrinth.com/mod/scatha-pro) · [SkyblockCollectionTracker](https://modrinth.com/mod/sct) · [Waypointer](https://modrinth.com/mod/waypointer) |
+| **Fishing** | [Feesh](https://modrinth.com/mod/feesh) · [FishyAddons](https://modrinth.com/mod/fishyaddons) · [Riccio Fishing Utils](https://modrinth.com/mod/rfu) |
+| **Events** | [Skyblock Overhaul](https://modrinth.com/mod/skyblock-overhaul) |
+| **Bazaar** | [Bazaar Utils](https://modrinth.com/mod/bazaar-utils) · [BtrBz](https://modrinth.com/mod/btrbz) |
+| **Interface&nbsp;&amp;&nbsp;looks** | [Apec](https://modrinth.com/mod/apec) · [Catharsis](https://modrinth.com/mod/catharsis) · [Custom Scoreboard](https://modrinth.com/mod/skyblock-custom-scoreboard) · [Enhanced Chat](https://modrinth.com/mod/enhanced-chat) · [Modern Warp Menu](https://modrinth.com/mod/modern-warp-menu) · [Skyblock Enhanced Storage](https://modrinth.com/mod/skyblock-enhanced-storage) · [SkyCubed](https://modrinth.com/mod/skycubed) |
+| **Discord** | [SkyBlock RPC](https://modrinth.com/mod/skyblock-rpc) |
 
 Want another mod supported? [Open an issue](https://github.com/hxpeerr/skyblock-config-manager/issues/new).
 
