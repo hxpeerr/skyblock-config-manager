@@ -1,6 +1,6 @@
 # About
 
-Desktop app that turns off duplicate features across your Hypixel SkyBlock mods.
+Desktop app that turns off duplicate features across your Hypixel Skyblock mods.
 
 Runs on Windows, Linux, and macOS, including Apple silicon.
 
