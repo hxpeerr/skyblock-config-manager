@@ -1,3 +1,4 @@
+use std::io::Write;
 use std::path::Path;
 
 fn largest_png(ico: &[u8]) -> &[u8] {
@@ -16,10 +17,16 @@ fn largest_png(ico: &[u8]) -> &[u8] {
 
 fn main() {
     println!("cargo:rerun-if-changed=../features.jsonc");
+    println!("cargo:rerun-if-changed=../descriptions.json");
     println!("cargo:rerun-if-changed=../packaging/icon.ico");
     let ico = std::fs::read("../packaging/icon.ico").expect("couldn't read packaging/icon.ico");
     let out = std::env::var("OUT_DIR").expect("cargo sets OUT_DIR");
     std::fs::write(Path::new(&out).join("icon.png"), largest_png(&ico)).expect("couldn't write the window icon");
+    let descriptions = std::fs::read("../descriptions.json").expect("couldn't read descriptions.json");
+    let mut packed = flate2::write::DeflateEncoder::new(Vec::new(), flate2::Compression::best());
+    packed.write_all(&descriptions).expect("couldn't pack descriptions.json");
+    std::fs::write(Path::new(&out).join("descriptions.deflate"), packed.finish().expect("couldn't pack descriptions.json"))
+        .expect("couldn't write the packed descriptions");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("../packaging/icon.ico");

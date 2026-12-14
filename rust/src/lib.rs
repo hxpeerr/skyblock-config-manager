@@ -1,4 +1,5 @@
 pub mod apply;
+pub mod descriptions;
 pub mod features;
 pub mod fsutil;
 pub mod instance;

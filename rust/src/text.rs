@@ -186,6 +186,14 @@ pub fn thousands(n: usize) -> String {
     out
 }
 
+pub fn and_list(items: &[&str]) -> String {
+    match items {
+        [] => String::new(),
+        [one] => one.to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+    }
+}
+
 pub fn plural(n: usize, word: &str) -> String {
     format!("{} {word}{}", thousands(n), if n == 1 { "" } else { "s" })
 }
@@ -264,6 +272,8 @@ mod tests {
         assert_eq!(thousands(0), "0");
         assert_eq!(thousands(999), "999");
         assert_eq!(thousands(1_234_567), "1,234,567");
+        assert_eq!([and_list(&[]), and_list(&["Odin"]), and_list(&["Odin", "SkyHanni"]), and_list(&["Odin", "SkyHanni", "Skyblocker"])],
+                   ["", "Odin", "Odin and SkyHanni", "Odin, SkyHanni and Skyblocker"]);
         let now = 2_000_000_000;
         let ago = |secs: u64| ago(now - secs, now);
         assert_eq!([ago(0), ago(3599), ago(7300), ago(90_000), ago(3 * 86_400), ago(20 * 86_400), ago(90 * 86_400), ago(800 * 86_400)],

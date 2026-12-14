@@ -65,6 +65,8 @@ impl App {
         std::thread::spawn(move || {
             let _ = tx.send(Msg::Features { manual, result: updates::fetch_features() });
             ctx.request_repaint();
+            let _ = tx.send(Msg::Descriptions(updates::fetch_descriptions()));
+            ctx.request_repaint();
         });
     }
 
@@ -87,6 +89,7 @@ impl App {
             match msg {
                 Msg::Updates { version, result } => self.got_updates(version, result),
                 Msg::Features { manual, result } => self.got_features(manual, result),
+                Msg::Descriptions(result) => self.got_descriptions(result),
                 Msg::Release(result) => self.got_release(result),
                 Msg::Installed(result) => self.got_installed(result),
                 Msg::Folders(found) => {
@@ -165,6 +168,16 @@ impl App {
             self.pending_set = Some(set);
             self.log(&format!("Downloaded a newer mod list (revision {revision}). It's used the next time you load or reload the folder."));
         }
+    }
+
+    pub(super) fn got_descriptions(&mut self, result: Result<(String, Descriptions), String>) {
+        let Ok((text, found)) = result else { return };
+        let current = self.descriptions.get_or_insert_with(load_descriptions);
+        if found.updated < current.updated || found == *current {
+            return;
+        }
+        prefs::save_description_cache(&text);
+        *current = found;
     }
 
     pub(super) fn check_app(&mut self) {

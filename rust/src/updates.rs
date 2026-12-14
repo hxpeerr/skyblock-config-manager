@@ -11,6 +11,7 @@ use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 use ureq::tls::{RootCerts, TlsConfig};
 
+use crate::descriptions::Descriptions;
 use crate::features::FeatureSet;
 use crate::fsutil::{stamp, Stamp};
 use crate::value::py_str;
@@ -20,6 +21,7 @@ pub const LOADER: &str = "fabric";
 const MODRINTH_API: &str = "https://api.modrinth.com/v2";
 const CFWIDGET: &str = "https://api.cfwidget.com";
 pub const FEATURES_URL: &str = "https://raw.githubusercontent.com/hxpeerr/skyblock-config-manager/main/features.jsonc";
+pub const DESCRIPTIONS_URL: &str = "https://raw.githubusercontent.com/hxpeerr/skyblock-config-manager/main/descriptions.json";
 const MAX_BODY: u64 = 16 * 1024 * 1024;
 const MAX_FEATURES: u64 = 2 * 1024 * 1024;
 
@@ -243,6 +245,12 @@ pub fn fetch_features() -> Result<(String, FeatureSet), String> {
     let text = get_text(&url, MAX_FEATURES).map_err(|e| e.to_string())?;
     let set = FeatureSet::parse(&text, crate::features::Source::Downloaded(PathBuf::new()))?;
     Ok((text, set))
+}
+
+pub fn fetch_descriptions() -> Result<(String, Descriptions), String> {
+    let text = get_text(&base("SCM_DESCRIPTIONS_URL", DESCRIPTIONS_URL), MAX_BODY).map_err(|e| e.to_string())?;
+    let found = Descriptions::parse(&text)?;
+    Ok((text, found))
 }
 
 #[cfg(test)]

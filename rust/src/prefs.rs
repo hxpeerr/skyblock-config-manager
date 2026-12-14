@@ -10,6 +10,8 @@ const PORTABLE_PREFS: &str = "skyblock_config_manager.settings.json";
 const HOME_PREFS: &str = ".skyblock_config_manager.json";
 const PORTABLE_CACHE: &str = "skyblock_config_manager.features.jsonc";
 const HOME_CACHE: &str = ".skyblock_config_manager.features.jsonc";
+const PORTABLE_DESCRIPTIONS: &str = "skyblock_config_manager.descriptions.json";
+const HOME_DESCRIPTIONS: &str = ".skyblock_config_manager.descriptions.json";
 pub const USER_FEATURES: &str = "features.jsonc";
 const KEEP_RECENT: usize = 6;
 const PICKS_FORMAT: u64 = 1;
@@ -125,6 +127,14 @@ pub fn save_feature_cache(text: &str) -> Option<PathBuf> {
 
 pub fn feature_cache_file() -> Option<PathBuf> {
     feature_cache_files().into_iter().find(|p| p.is_file())
+}
+
+pub fn save_description_cache(text: &str) -> Option<PathBuf> {
+    places(PORTABLE_DESCRIPTIONS, HOME_DESCRIPTIONS).into_iter().find(|p| atomic_write(p, text).is_ok())
+}
+
+pub fn description_cache_file() -> Option<PathBuf> {
+    places(PORTABLE_DESCRIPTIONS, HOME_DESCRIPTIONS).into_iter().find(|p| p.is_file())
 }
 
 pub fn string_map(prefs: &Map<String, Value>, key: &str) -> HashMap<String, String> {

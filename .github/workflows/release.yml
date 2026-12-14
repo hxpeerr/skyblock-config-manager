@@ -7,12 +7,14 @@ on:
     paths:
       - rust/**
       - features.jsonc
+      - descriptions.json
       - packaging/**
       - .github/workflows/release.yml
   pull_request:
     paths:
       - rust/**
       - features.jsonc
+      - descriptions.json
       - packaging/**
       - .github/workflows/release.yml
   workflow_dispatch:

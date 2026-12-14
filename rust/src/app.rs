@@ -10,6 +10,7 @@ use egui_extras::{Column, TableBuilder};
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
+use scm::descriptions::{self, Descriptions};
 use scm::features::{self, FeatureSet, Source};
 use scm::fsutil::path_key;
 use scm::instance;
@@ -18,7 +19,7 @@ use scm::prefs;
 use scm::prism::{self, Hook};
 use scm::seen::Seen;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
-use scm::text::{ago, fmt, plural, thousands};
+use scm::text::{ago, and_list, fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
@@ -60,6 +61,10 @@ pub fn run() -> eframe::Result {
 
 fn window_icon() -> Option<egui::IconData> {
     eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("OUT_DIR"), "/icon.png"))).ok()
+}
+
+fn load_descriptions() -> Descriptions {
+    descriptions::choose(prefs::description_cache_file().as_deref())
 }
 
 fn now_secs() -> u64 {
@@ -148,6 +153,7 @@ enum Dialog {
 enum Msg {
     Updates { version: String, result: Result<IndexMap<String, (String, State)>, String> },
     Features { manual: bool, result: Result<(String, FeatureSet), String> },
+    Descriptions(Result<(String, Descriptions), String>),
     Release(Result<Release, String>),
     Installed(Result<PathBuf, String>),
     Folders(Folders),
@@ -199,6 +205,7 @@ pub struct App {
     seen: Seen,
     seen_before: Seen,
     new_settings: HashSet<usize>,
+    descriptions: Option<Descriptions>,
     folders: Option<Folders>,
     scanning: bool,
     hook: Option<Hook>,
@@ -242,7 +249,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), folders: None, scanning: false, hook: None, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };

@@ -2,7 +2,7 @@ use super::*;
 
 impl App {
     pub(super) fn settings_tab(&mut self, ui: &mut egui::Ui, kind: Kind) {
-        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, .. } = self;
+        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, descriptions, .. } = self;
         let (generation, busy) = (*generation, edit.is_some() || dialog.is_some());
         let (view, source, group_label, all_label) = match kind {
             Kind::Shared => (shared, &ws.shared, "Area", "All areas"),
@@ -177,16 +177,17 @@ impl App {
                     let s = &ws.settings[uid];
                     row.set_selected(selected_uid == Some(uid));
                     let edited = ws.changed.contains_key(&uid);
+                    let new = new_settings.contains(&uid);
                     let mut switch: Option<Rect> = None;
                     for col in 0..4 {
                         row.col(|ui| {
                             row_line(ui, pad);
                             match col {
                                 0 => {
-                                    ui.add(egui::Label::new(RichText::new(&ws.mods[s.m].name).color(if s.locked { pal().dim } else { pal().muted })).truncate().selectable(false));
+                                    ui.add(egui::Label::new(RichText::new(&ws.mods[s.m].name).color(if s.locked { pal().dim } else { pal().muted })).truncate().show_tooltip_when_elided(false).selectable(false));
                                 }
                                 1 => {
-                                    ui.add(egui::Label::new(RichText::new(&*s.label).color(if s.locked { pal().dim } else { pal().fg })).truncate().selectable(false));
+                                    ui.add(egui::Label::new(RichText::new(&*s.label).color(if s.locked { pal().dim } else { pal().fg })).truncate().show_tooltip_when_elided(false).selectable(false));
                                 }
                                 2 => {
                                     if let Value::Bool(b) = s.value {
@@ -202,13 +203,16 @@ impl App {
                                         Some(old) => RichText::new(format!("{} → {}", shown_value(old), shown_value(&s.value))).color(pal().fg),
                                         None => value_text(&s.value, s.locked),
                                     };
-                                    ui.add(egui::Label::new(text).truncate().selectable(false));
+                                    ui.add(egui::Label::new(text).truncate().show_tooltip_when_elided(false).selectable(false));
                                 }
-                                _ => status_cell(ui, s, edited, new_settings.contains(&uid)),
+                                _ => status_cell(ui, s, edited, new),
                             }
                         });
                     }
-                    let resp = row.response();
+                    let resp = row.response().on_hover_ui(|ui| {
+                        let about = descriptions.get_or_insert_with(load_descriptions).get(&ws.mods[s.m].name, &s.key);
+                        setting_tip(ui, ws, about, uid, new);
+                    });
                     let on_switch = |pos: Option<egui::Pos2>| switch.is_some_and(|r| pos.is_some_and(|p| r.contains(p)));
                     if on_switch(resp.hover_pos()) {
                         resp.ctx.set_cursor_icon(CursorIcon::PointingHand);

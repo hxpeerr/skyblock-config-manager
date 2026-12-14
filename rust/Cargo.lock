@@ -3216,6 +3216,7 @@ dependencies = [
  "chrono",
  "eframe",
  "egui_extras",
+ "flate2",
  "indexmap",
  "regex-lite",
  "rfd",
