@@ -1,19 +1,22 @@
-use std::collections::{BTreeSet, HashMap, HashSet};
+use std::collections::btree_map::Entry;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock};
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::Value;
 
-use crate::features::FeatureSet;
+use crate::features::{FeatureSet, SwitchSpec};
 use crate::fsutil::{atomic_write, copy_with_times, find_files, read_text, stamp, Stamp};
-use crate::jars::{discover_mods, installed_jars};
+use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
-use crate::text::{fmt, is_debug, is_layout, make_label};
-use crate::value::{leaves, node_mut, same, Seg};
+use crate::par::par_map;
+use crate::text::{is_debug, is_layout, make_label};
+use crate::value::{for_each_leaf, node_mut, same, Seg};
 use crate::versions::{switch_names, State};
-use crate::{MAX_FILE_BYTES, OFF};
+use crate::{LEAVE, MAX_FILE_BYTES, OFF};
 
 pub struct ConfigFile {
     pub path: PathBuf,
@@ -26,20 +29,15 @@ pub struct ConfigFile {
 }
 
 pub struct Setting {
-    pub uid: usize,
-    pub mod_name: String,
+    pub m: usize,
     pub cf: usize,
-    pub path: Vec<Seg>,
-    pub key: String,
-    pub label: String,
+    pub path: Box<[Seg]>,
+    pub key: Box<str>,
+    pub label: Box<str>,
+    pub hay: Box<str>,
     pub value: Value,
-    pub orig: Value,
-    pub hay: String,
-    pub shared: bool,
-    pub domain: String,
-    pub feature: Option<usize>,
     pub rec: Option<Value>,
-    pub order: (usize, usize, usize, usize),
+    pub feature: Option<usize>,
     pub locked: bool,
     pub layout: bool,
 }
@@ -49,33 +47,30 @@ impl Setting {
         self.rec.as_ref().is_some_and(|r| !same(&self.value, r))
     }
 
-    pub fn status_text(&self) -> String {
-        if self.locked {
-            "locked (debug)".into()
-        } else if self.is_conflict() {
-            format!("conflict; expect {}", fmt(self.rec.as_ref().unwrap_or(&Value::Null), 80))
-        } else {
-            "OK".into()
-        }
+    pub fn shared(&self) -> bool {
+        self.feature.is_some()
     }
 }
 
 pub struct ModInfo {
     pub name: String,
+    pub search: String,
     pub files: Vec<usize>,
     pub errors: Vec<String>,
-    pub settings: Vec<usize>,
+    pub settings: Range<usize>,
     pub shared: usize,
     pub installed: Option<String>,
     pub jar: Option<PathBuf>,
     pub latest: Option<(String, State)>,
     pub auto: bool,
+    pub id: Option<String>,
+    by_key: Vec<usize>,
 }
 
 impl ModInfo {
     fn new(name: &str, auto: bool) -> ModInfo {
-        ModInfo { name: name.into(), files: Vec::new(), errors: Vec::new(), settings: Vec::new(), shared: 0,
-                  installed: None, jar: None, latest: None, auto }
+        ModInfo { name: name.into(), search: name.to_lowercase(), files: Vec::new(), errors: Vec::new(), settings: 0..0, shared: 0,
+                  installed: None, jar: None, latest: None, auto, id: None, by_key: Vec::new() }
     }
 
     pub fn loaded(&self) -> bool {
@@ -86,6 +81,7 @@ impl ModInfo {
 pub struct Feature {
     pub index: usize,
     pub area: String,
+    pub area_index: usize,
     pub name: String,
     pub key: String,
     pub switches: IndexMap<String, Vec<usize>>,
@@ -93,16 +89,19 @@ pub struct Feature {
 }
 
 impl Feature {
-    pub fn contenders(&self) -> Vec<String> {
-        self.switches.keys().cloned().collect()
-    }
-
     pub fn live(&self) -> bool {
         self.switches.len() > 1 && self.switches.values().any(|v| !v.is_empty())
     }
 }
 
-pub type Counts = (HashMap<String, usize>, HashMap<String, usize>, HashMap<String, usize>);
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Counts {
+    pub by_mod: Vec<usize>,
+    pub by_area: Vec<usize>,
+    pub by_feature: Vec<usize>,
+    pub shared: usize,
+    pub unique: usize,
+}
 
 pub struct Workspace {
     pub set: Arc<FeatureSet>,
@@ -111,8 +110,7 @@ pub struct Workspace {
     pub mods: IndexMap<String, ModInfo>,
     pub files: Vec<ConfigFile>,
     pub settings: Vec<Setting>,
-    pub index: HashMap<(String, String), usize>,
-    pub changed: BTreeSet<usize>,
+    pub changed: BTreeMap<usize, Value>,
     pub priority: HashMap<String, String>,
     pub overrides: HashMap<String, String>,
     pub features: Vec<Feature>,
@@ -127,19 +125,21 @@ fn features_of(set: &FeatureSet) -> Vec<Feature> {
     set.features
         .iter()
         .enumerate()
-        .map(|(i, f)| Feature { index: i, area: f.area.clone(), name: f.name.clone(), key: format!("{}/{}", f.area, f.name),
-                                switches: IndexMap::new(), winner: None })
+        .map(|(i, f)| Feature { index: i, area: f.area.clone(), area_index: set.area_index(&f.area), name: f.name.clone(),
+                                key: format!("{}/{}", f.area, f.name), switches: IndexMap::new(), winner: None })
         .collect()
 }
 
 fn expand_home(folder: &Path) -> PathBuf {
     let s = folder.to_string_lossy();
-    if s == "~" || s.starts_with("~/") || s.starts_with("~\\") {
-        if let Some(h) = crate::prefs::home() {
-            return h.join(s[1..].trim_start_matches(['/', '\\']));
-        }
+    if (s == "~" || s.starts_with("~/") || s.starts_with("~\\")) && let Some(h) = crate::prefs::home() {
+        return h.join(s[1..].trim_start_matches(['/', '\\']));
     }
     folder.to_path_buf()
+}
+
+fn leaf(key: &str) -> &str {
+    key.rsplit('.').next().unwrap_or(key)
 }
 
 impl Workspace {
@@ -147,9 +147,9 @@ impl Workspace {
                game_version: &str) -> Workspace {
         let features = features_of(&set);
         let mut ws = Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
-                                 settings: Vec::new(), index: HashMap::new(), changed: BTreeSet::new(), priority, overrides,
-                                 features, choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(),
-                                 unique: Vec::new(), ruled: Vec::new() };
+                                 settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, features,
+                                 choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(), unique: Vec::new(),
+                                 ruled: Vec::new() };
         ws.move_overrides();
         ws
     }
@@ -177,28 +177,23 @@ impl Workspace {
         if !folder.is_dir() {
             return Err(format!("Folder not found: {}", folder.display()));
         }
-        let mut b = Building::default();
         let set = Arc::clone(&self.set);
-        for (name, spec) in &set.mods {
-            let paths = find_files(&folder, spec);
-            b.add(&set, name, spec.dir.is_some(), &paths, false);
-        }
-        let claimed = b.claimed.clone();
-        for (name, found) in discover_mods(&folder, &claimed, &set) {
-            b.add(&set, &name, false, &found.paths, true);
-            if b.mods[&name].loaded() {
-                let m = b.mods.get_mut(&name).expect("just added");
-                m.installed = Some(found.version.clone());
-                m.jar = Some(found.jar.clone());
-            } else {
-                b.mods.shift_remove(&name);
+        let jars = scan_mods(&mods_dir(&folder));
+        let mut b = Building::default();
+        let known = set.mods.iter().map(|(name, spec)| Plan { name: name.clone(), prefixed: spec.dir.is_some(), paths: find_files(&folder, spec), found: None });
+        b.add(&set, known.collect());
+        for (name, (version, jar)) in installed_jars(&set, &jars) {
+            if let Some(m) = b.mods.get_mut(&name) {
+                m.installed = Some(version);
+                m.jar = Some(jar);
             }
         }
+        let found = discover_mods(&folder, &b.claimed, &set, &jars);
+        b.add(&set, found.into_iter().map(|(name, f)| Plan { name, prefixed: false, paths: f.paths, found: Some((f.id, f.version, f.jar)) }).collect());
         self.folder = Some(folder);
         self.mods = b.mods;
         self.files = b.files;
         self.settings = b.settings;
-        self.index = b.index;
         self.changed.clear();
         self.ruled.clear();
         self.resolve_features();
@@ -206,15 +201,14 @@ impl Workspace {
         Ok(())
     }
 
-    pub fn attach_installed(&mut self) {
-        let Some(folder) = &self.folder else { return };
-        let mods_dir = folder.parent().map(|p| p.join("mods")).unwrap_or_else(|| PathBuf::from("mods"));
-        for (name, (version, jar)) in installed_jars(&mods_dir, &self.set) {
-            if let Some(m) = self.mods.get_mut(&name) {
-                m.installed = Some(version);
-                m.jar = Some(jar);
-            }
-        }
+    pub fn mod_name(&self, uid: usize) -> &str {
+        &self.mods[self.settings[uid].m].name
+    }
+
+    pub fn find(&self, mod_name: &str, key: &str) -> Option<usize> {
+        let by_key = &self.mods.get(mod_name)?.by_key;
+        let at = by_key.partition_point(|&u| &*self.settings[u].key < key);
+        by_key.get(at).copied().filter(|&u| &*self.settings[u].key == key)
     }
 
     pub fn set_feature_set(&mut self, set: Arc<FeatureSet>) {
@@ -243,46 +237,39 @@ impl Workspace {
         }
     }
 
-    fn match_key(&self, mod_name: &str, key: &str, by_leaf: &HashMap<String, Vec<usize>>) -> Vec<usize> {
-        if key.starts_with('*') {
-            let tail = key.trim_start_matches(['*', '.']);
-            let dotted = format!(".{tail}");
-            let leaf = tail.rsplit('.').next().unwrap_or(tail);
-            return by_leaf
-                .get(leaf)
-                .map(|v| v.iter().copied().filter(|&u| self.settings[u].key == tail || self.settings[u].key.ends_with(&dotted)).collect())
-                .unwrap_or_default();
-        }
-        self.index.get(&(mod_name.to_string(), key.to_string())).map(|&u| vec![u]).unwrap_or_default()
-    }
-
     fn resolve_features(&mut self) {
-        let mut leaf_index: HashMap<String, HashMap<String, Vec<usize>>> = HashMap::new();
-        let set = Arc::clone(&self.set);
+        let mut by_leaf: HashMap<&str, HashMap<&str, Vec<usize>>> = HashMap::new();
         let mut all = Vec::with_capacity(self.features.len());
-        for spec in &set.features {
+        for spec in &self.set.features {
             let mut switches = IndexMap::new();
             for (mod_name, sw) in &spec.mods {
-                if !self.mods.get(mod_name).is_some_and(ModInfo::loaded) {
-                    continue;
-                }
-                if matches!(sw, crate::features::SwitchSpec::NoSwitch) {
+                let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded()) else { continue };
+                if matches!(sw, SwitchSpec::NoSwitch) {
                     switches.insert(mod_name.clone(), Vec::new());
                     continue;
                 }
-                if !leaf_index.contains_key(mod_name) {
-                    let mut d: HashMap<String, Vec<usize>> = HashMap::new();
-                    for &u in &self.mods[mod_name].settings {
-                        let leaf = self.settings[u].key.rsplit('.').next().unwrap_or("").to_string();
-                        d.entry(leaf).or_default().push(u);
-                    }
-                    leaf_index.insert(mod_name.clone(), d);
-                }
-                let by_leaf = &leaf_index[mod_name];
                 for keys in switch_names(sw, &self.game_version) {
                     let (mut found, mut seen) = (Vec::new(), HashSet::new());
                     for key in keys.iter() {
-                        for u in self.match_key(mod_name, key, by_leaf) {
+                        let hits: Vec<usize> = match key.strip_prefix('*') {
+                            Some(tail) => {
+                                let tail = tail.trim_start_matches(['*', '.']);
+                                let leaves = by_leaf.entry(mod_name.as_str()).or_insert_with(|| {
+                                    let mut d: HashMap<&str, Vec<usize>> = HashMap::new();
+                                    for u in info.settings.clone() {
+                                        d.entry(leaf(&self.settings[u].key)).or_default().push(u);
+                                    }
+                                    d
+                                });
+                                let dotted = format!(".{tail}");
+                                leaves
+                                    .get(leaf(tail))
+                                    .map(|v| v.iter().copied().filter(|&u| &*self.settings[u].key == tail || self.settings[u].key.ends_with(&dotted)).collect())
+                                    .unwrap_or_default()
+                            }
+                            None => self.find(mod_name, key).into_iter().collect(),
+                        };
+                        for u in hits {
                             let s = &self.settings[u];
                             if s.value.is_boolean() && !s.locked && seen.insert(u) {
                                 found.push(u);
@@ -309,28 +296,28 @@ impl Workspace {
     pub fn recompute(&mut self) {
         for &u in &self.ruled {
             let s = &mut self.settings[u];
-            (s.rec, s.shared, s.feature, s.order) = (None, false, None, (0, 0, 0, 0));
-            s.domain.clear();
+            (s.rec, s.feature) = (None, None);
         }
         for m in self.mods.values_mut() {
             m.shared = 0;
         }
         let live = self.live_features(None);
-        let mut choices: HashMap<String, Vec<String>> = HashMap::new();
+        let mut choices: HashMap<&str, Vec<String>> = HashMap::new();
         for &fi in &live {
             let f = &self.features[fi];
-            let pool = choices.entry(f.area.clone()).or_default();
+            let pool = choices.entry(f.area.as_str()).or_default();
             for m in f.switches.keys() {
                 if !pool.contains(m) {
                     pool.push(m.clone());
                 }
             }
         }
-        self.choices = self.set.areas.iter().filter_map(|a| choices.remove(a).map(|p| (a.clone(), p))).collect();
+        let choices: IndexMap<String, Vec<String>> =
+            self.set.areas.iter().filter_map(|a| choices.remove(a.as_str()).map(|p| (a.clone(), p))).collect();
         let split: HashMap<&str, &str> = self.set.split_from.iter().map(|(new, old)| (new.as_str(), old.as_str())).collect();
         let mut owner: HashMap<String, String> = HashMap::new();
         for later in [false, true] {
-            for (area, pool) in self.choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
+            for (area, pool) in choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
                 let want = self
                     .priority
                     .get(area)
@@ -340,59 +327,58 @@ impl Workspace {
                 owner.insert(area.clone(), want.unwrap_or_else(|| pool[0].clone()));
             }
         }
+        self.choices = choices;
         self.owner = owner;
 
-        let (mut ruled, mut seen) = (Vec::new(), HashSet::new());
-        for f in &mut self.features {
+        let Workspace { features, settings, mods, overrides, owner, set, .. } = self;
+        let (mut ruled, mut seen, mut order) = (Vec::new(), HashSet::new(), Vec::new());
+        for f in features.iter_mut() {
             f.winner = None;
         }
         for fi in live {
-            let (present, area, key) = {
-                let f = &self.features[fi];
-                (f.contenders(), f.area.clone(), f.key.clone())
+            let f = &features[fi];
+            let Some(owner) = owner.get(&f.area) else { continue };
+            let pick = |m: &str| f.switches.get_index_of(m);
+            let choice = overrides.get(&f.key).map(String::as_str);
+            let winner = match choice {
+                Some(OFF | LEAVE) => None,
+                Some(ov) if pick(ov).is_some() => pick(ov),
+                _ => Some(pick(owner).unwrap_or(0)),
             };
-            let Some(owner) = self.owner.get(&area).cloned() else { continue };
-            let winner = match self.overrides.get(&key) {
-                Some(ov) if ov == OFF => None,
-                Some(ov) if present.contains(ov) => Some(ov.clone()),
-                _ => Some(if present.contains(&owner) { owner } else { present[0].clone() }),
-            };
-            self.features[fi].winner = winner.clone();
-            let area_i = self.set.area_index(&area);
-            let mut ranked = present.clone();
-            ranked.sort_by_key(|m| Some(m) != winner.as_ref());
-            for (rank, m) in ranked.iter().enumerate() {
-                let uids = self.features[fi].switches[m].clone();
-                for (j, u) in uids.into_iter().enumerate() {
+            let leave = choice == Some(LEAVE);
+            let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| Some(i) != winner));
+            for (rank, i) in ranked.enumerate() {
+                let (m, uids) = f.switches.get_index(i).expect("ranked from the switches");
+                for (j, &u) in uids.iter().enumerate() {
                     if !seen.insert(u) {
                         continue;
                     }
-                    let s = &mut self.settings[u];
-                    s.rec = Some(Value::Bool(Some(m) == winner.as_ref()));
-                    s.shared = true;
-                    s.domain = area.clone();
+                    let s = &mut settings[u];
+                    s.rec = (!leave).then(|| Value::Bool(Some(i) == winner));
                     s.feature = Some(fi);
-                    s.order = (area_i, fi, rank, j);
-                    if let Some(info) = self.mods.get_mut(m) {
+                    order.push(((f.area_index, fi, rank, j), u));
+                    if let Some(info) = mods.get_mut(m) {
                         info.shared += 1;
                     }
                     ruled.push(u);
                 }
             }
+            let winner = winner.and_then(|i| f.switches.get_index(i)).map(|(m, _)| m.clone());
+            features[fi].winner = winner;
         }
-        for p in &self.set.preferred {
-            if let Some(&u) = self.index.get(&(p.mod_name.clone(), p.key.clone())) {
-                let s = &mut self.settings[u];
-                if !s.shared && !s.locked && s.value.is_boolean() == p.value.is_boolean() {
-                    s.rec = Some(p.value.clone());
-                    ruled.push(u);
-                }
+        for p in &set.preferred {
+            let Some(info) = mods.get(&p.mod_name) else { continue };
+            let at = info.by_key.partition_point(|&u| &*settings[u].key < p.key.as_str());
+            let Some(&u) = info.by_key.get(at).filter(|&&u| *settings[u].key == *p.key) else { continue };
+            let s = &mut settings[u];
+            if !s.shared() && !s.locked && s.value.is_boolean() == p.value.is_boolean() {
+                s.rec = Some(p.value.clone());
+                ruled.push(u);
             }
         }
-        let mut shared: Vec<usize> = ruled.iter().copied().filter(|&u| self.settings[u].shared).collect();
-        shared.sort_by_key(|&u| self.settings[u].order);
-        self.shared = shared;
-        self.unique = self.settings.iter().filter(|s| !s.shared && !s.layout).map(|s| s.uid).collect();
+        order.sort_unstable_by_key(|&(at, _)| at);
+        self.shared = order.into_iter().map(|(_, u)| u).collect();
+        self.unique = self.settings.iter().enumerate().filter(|(_, s)| !s.shared() && !s.layout).map(|(u, _)| u).collect();
         self.ruled = ruled;
     }
 
@@ -410,63 +396,89 @@ impl Workspace {
     }
 
     pub fn conflicts(&self) -> Counts {
-        let (mut by_mod, mut by_area, mut by_feature) = (HashMap::new(), HashMap::new(), HashMap::new());
+        let mut c = Counts { by_mod: vec![0; self.mods.len()], by_area: vec![0; self.set.areas.len()],
+                             by_feature: vec![0; self.features.len()], shared: 0, unique: 0 };
         for &u in &self.ruled {
             let s = &self.settings[u];
-            if s.is_conflict() {
-                *by_mod.entry(s.mod_name.clone()).or_insert(0) += 1;
-                if s.shared {
-                    *by_area.entry(s.domain.clone()).or_insert(0) += 1;
-                    if let Some(fi) = s.feature {
-                        *by_feature.entry(self.features[fi].key.clone()).or_insert(0) += 1;
-                    }
+            if !s.is_conflict() {
+                continue;
+            }
+            c.by_mod[s.m] += 1;
+            match s.feature {
+                Some(fi) => {
+                    c.by_area[self.features[fi].area_index] += 1;
+                    c.by_feature[fi] += 1;
+                    c.shared += 1;
                 }
+                None => c.unique += 1,
             }
         }
-        (by_mod, by_area, by_feature)
+        c
     }
 
     pub fn set_value(&mut self, uid: usize, value: Value) -> Result<(), String> {
         let s = &self.settings[uid];
         if s.locked {
-            return Err(format!("{} › {} is a debug setting, which can't be edited", s.mod_name, s.key));
+            return Err(format!("{} › {} is a debug setting, which can't be edited", self.mod_name(uid), s.key));
         }
         let node = node_mut(&mut self.files[s.cf].raw, &s.path).ok_or("the setting is no longer in its file")?;
         *node = value.clone();
         let s = &mut self.settings[uid];
-        s.value = value;
-        if same(&s.value, &s.orig) {
-            self.changed.remove(&uid);
-        } else {
-            self.changed.insert(uid);
+        let old = std::mem::replace(&mut s.value, value);
+        match self.changed.entry(uid) {
+            Entry::Occupied(orig) => {
+                if same(&s.value, orig.get()) {
+                    orig.remove();
+                }
+            }
+            Entry::Vacant(slot) => {
+                if !same(&s.value, &old) {
+                    slot.insert(old);
+                }
+            }
         }
         Ok(())
     }
 
-    pub fn resolve(&mut self, area: Option<&str>, feature_key: Option<&str>) -> usize {
-        let mut n = 0;
-        for u in self.ruled.clone() {
+    pub fn resolve(&mut self, area: Option<&str>, feature_key: Option<&str>) -> Vec<(usize, Value, Value)> {
+        let mut done = Vec::new();
+        for i in 0..self.ruled.len() {
+            let u = self.ruled[i];
             let s = &self.settings[u];
             if !s.is_conflict() {
                 continue;
             }
-            if area.is_some_and(|a| !(s.shared && s.domain == a)) {
+            let feature = s.feature.map(|fi| &self.features[fi]);
+            if area.is_some_and(|a| feature.is_none_or(|f| f.area != a)) {
                 continue;
             }
-            if feature_key.is_some_and(|k| !(s.shared && s.feature.is_some_and(|fi| self.features[fi].key == k))) {
+            if feature_key.is_some_and(|k| feature.is_none_or(|f| f.key != k)) {
                 continue;
             }
-            let rec = s.rec.clone().expect("a conflict has a recommendation");
-            if self.set_value(u, rec).is_ok() {
-                n += 1;
+            let (old, rec) = (s.value.clone(), s.rec.clone().expect("a conflict has a recommendation"));
+            if self.set_value(u, rec.clone()).is_ok() {
+                done.push((u, old, rec));
             }
         }
-        n
+        done
+    }
+
+    pub fn restore_points(&self) -> Vec<RestorePoint> {
+        let mut by_stamp: BTreeMap<String, Vec<(PathBuf, PathBuf)>> = BTreeMap::new();
+        for f in &self.files {
+            let mut taken = HashSet::new();
+            for ((stamp, _), bak) in backups_of(&f.path).into_iter().rev() {
+                if taken.insert(stamp.clone()) {
+                    by_stamp.entry(stamp).or_default().push((f.path.clone(), bak));
+                }
+            }
+        }
+        by_stamp.into_iter().rev().map(|(stamp, files)| RestorePoint { stamp, files }).collect()
     }
 
     pub fn dirty_files(&self) -> Vec<usize> {
         let mut out: Vec<usize> = Vec::new();
-        for &u in &self.changed {
+        for &u in self.changed.keys() {
             let cf = self.settings[u].cf;
             if !out.contains(&cf) {
                 out.push(cf);
@@ -478,24 +490,16 @@ impl Workspace {
     pub fn save(&mut self) -> (Vec<String>, Vec<String>) {
         let when = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
         let (mut saved, mut errors) = (Vec::new(), Vec::new());
-        let mut by_file: HashMap<usize, Vec<usize>> = HashMap::new();
-        for &u in &self.changed {
-            by_file.entry(self.settings[u].cf).or_default().push(u);
-        }
         let folder = self.folder.clone().unwrap_or_default();
         for cf in self.dirty_files() {
             let file = &mut self.files[cf];
-            let name = file.path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
             let shown = file.path.strip_prefix(&folder).unwrap_or(&file.path).to_string_lossy().replace('\\', "/");
-            if let Err(e) = write_one(file, &name, &when) {
+            if let Err(e) = write_one(file, &when) {
                 errors.push(format!("{shown}: {e}"));
                 continue;
             }
-            for &u in &by_file[&cf] {
-                let s = &mut self.settings[u];
-                s.orig = s.value.clone();
-                self.changed.remove(&u);
-            }
+            let settings = &self.settings;
+            self.changed.retain(|&u, _| settings[u].cf != cf);
             saved.push(shown);
         }
         (saved, errors)
@@ -506,10 +510,10 @@ pub const KEEP_BACKUPS: usize = 5;
 
 static BACKUP_STAMP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^(\d{8}_\d{6})(?:_(\d+))?$").unwrap());
 
-fn prune_backups(path: &Path, name: &str) {
-    let Some(dir) = path.parent() else { return };
-    let Ok(entries) = std::fs::read_dir(dir) else { return };
-    let prefix = format!("{name}.bak_");
+fn backups_of(path: &Path) -> Vec<((String, u64), PathBuf)> {
+    let (Some(dir), Some(name)) = (path.parent(), path.file_name()) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(dir) else { return Vec::new() };
+    let prefix = format!("{}.bak_", name.to_string_lossy());
     let mut backups: Vec<((String, u64), PathBuf)> = entries
         .filter_map(Result::ok)
         .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
@@ -521,27 +525,34 @@ fn prune_backups(path: &Path, name: &str) {
         })
         .collect();
     backups.sort_by(|a, b| b.0.cmp(&a.0));
-    for (_, old) in backups.into_iter().skip(KEEP_BACKUPS) {
+    backups
+}
+
+fn prune_backups(path: &Path) {
+    for (_, old) in backups_of(path).into_iter().skip(KEEP_BACKUPS) {
         let _ = std::fs::remove_file(old);
     }
 }
 
-fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String> {
-    if let Some(st) = file.stamp {
-        if stamp(&file.path).map_err(|e| e.to_string())? != st {
-            return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
-        }
+pub(crate) fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mut bak = path.with_file_name(format!("{name}.bak_{when}"));
+    let mut n = 1;
+    while bak.exists() {
+        bak = path.with_file_name(format!("{name}.bak_{when}_{n}"));
+        n += 1;
+    }
+    copy_with_times(path, &bak).map_err(|e| e.to_string())?;
+    prune_backups(path);
+    Ok(bak)
+}
+
+fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
+    if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
+        return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
     }
     if file.backup.is_none() {
-        let mut bak = file.path.with_file_name(format!("{name}.bak_{when}"));
-        let mut n = 1;
-        while bak.exists() {
-            bak = file.path.with_file_name(format!("{name}.bak_{when}_{n}"));
-            n += 1;
-        }
-        copy_with_times(&file.path, &bak).map_err(|e| e.to_string())?;
-        file.backup = Some(bak);
-        prune_backups(&file.path, name);
+        file.backup = Some(backup(&file.path, when)?);
     }
     let text = to_json_text(&file.raw, &file.indent) + "\n";
     atomic_write(&file.path, &text).map_err(|e| e.to_string())?;
@@ -549,68 +560,137 @@ fn write_one(file: &mut ConfigFile, name: &str, when: &str) -> Result<(), String
     Ok(())
 }
 
+#[derive(Clone, Debug, PartialEq)]
+pub struct RestorePoint {
+    pub stamp: String,
+    pub files: Vec<(PathBuf, PathBuf)>,
+}
+
+impl RestorePoint {
+    pub fn when(&self) -> String {
+        chrono::NaiveDateTime::parse_from_str(&self.stamp, "%Y%m%d_%H%M%S")
+            .map_or_else(|_| self.stamp.clone(), |t| t.format("%-d %b %Y, %H:%M").to_string())
+    }
+
+    pub fn restore(&self) -> Result<usize, String> {
+        let when = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
+        for (path, from) in &self.files {
+            let shown = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+            let data = std::fs::read(from).map_err(|e| format!("{shown}: {e}"))?;
+            if path.exists() {
+                backup(path, &when).map_err(|e| format!("{shown}: {e}"))?;
+            }
+            std::fs::write(path, data).map_err(|e| format!("{shown}: {e}"))?;
+        }
+        Ok(self.files.len())
+    }
+}
+
+struct Plan {
+    name: String,
+    prefixed: bool,
+    paths: Vec<PathBuf>,
+    found: Option<(String, String, PathBuf)>,
+}
+
+struct Row {
+    path: Box<[Seg]>,
+    key: Box<str>,
+    label: Box<str>,
+    hay: Box<str>,
+    value: Value,
+    locked: bool,
+    layout: bool,
+}
+
+struct Parsed {
+    raw: Value,
+    comments: bool,
+    indent: Indent,
+    stamp: Stamp,
+    rows: Vec<Row>,
+}
+
+fn read_config(set: &FeatureSet, mod_name: &str, path: &Path, prefix: Option<String>) -> Result<Parsed, String> {
+    let st = stamp(path).map_err(|e| e.to_string())?;
+    if st.0 > MAX_FILE_BYTES {
+        return Err("file is larger than 25 MB".into());
+    }
+    let text = read_text(path).map_err(|e| e.to_string())?;
+    let (raw, comments) = parse_jsonc(&text)?;
+    if !(raw.is_object() || raw.is_array()) {
+        return Err("not a JSON object".into());
+    }
+    let given = set.labels.get(mod_name);
+    let mut rows = Vec::new();
+    for_each_leaf(&raw, prefix.as_deref(), |path, shown, value| {
+        if path.is_empty() {
+            return;
+        }
+        let key = shown.join(".");
+        let label = make_label(given.and_then(|g| g.get(&key)), shown);
+        let hay = format!("{label} {key}").to_lowercase();
+        rows.push(Row { path: path.into(), locked: is_debug(shown), layout: is_layout(shown, value), key: key.into(), label: label.into(),
+                        hay: hay.into(), value: value.clone() });
+    });
+    Ok(Parsed { indent: detect_indent(&text), raw, comments, stamp: st, rows })
+}
+
 #[derive(Default)]
 struct Building {
     mods: IndexMap<String, ModInfo>,
     files: Vec<ConfigFile>,
     settings: Vec<Setting>,
-    index: HashMap<(String, String), usize>,
     claimed: HashSet<PathBuf>,
 }
 
 impl Building {
-    fn add(&mut self, set: &FeatureSet, name: &str, has_dir: bool, paths: &[PathBuf], auto: bool) {
-        let mut info = ModInfo::new(name, auto);
-        for path in paths {
-            let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            let loaded = (|| -> Result<(Value, bool, Indent, Stamp), String> {
-                let st = stamp(path).map_err(|e| e.to_string())?;
-                if st.0 > MAX_FILE_BYTES {
-                    return Err("file is larger than 25 MB".into());
-                }
-                let text = read_text(path).map_err(|e| e.to_string())?;
-                let (raw, comments) = parse_jsonc(&text)?;
-                Ok((raw, comments, detect_indent(&text), st))
-            })();
-            let (raw, comments, indent, st) = match loaded {
-                Ok(x) => x,
-                Err(e) => {
-                    info.errors.push(format!("{file_name} ({e})"));
+    fn add(&mut self, set: &FeatureSet, plans: Vec<Plan>) {
+        let jobs: Vec<(usize, usize)> = plans.iter().enumerate().flat_map(|(p, plan)| (0..plan.paths.len()).map(move |f| (p, f))).collect();
+        let mut parsed = par_map(&jobs, |&(p, f)| {
+            let plan = &plans[p];
+            let path = &plan.paths[f];
+            let prefix = (plan.prefixed || plan.paths.len() > 1).then(|| path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
+            read_config(set, &plan.name, path, prefix)
+        })
+        .into_iter();
+        for plan in plans {
+            let m = self.mods.len();
+            let mut info = ModInfo::new(&plan.name, plan.found.is_some());
+            let start = self.settings.len();
+            for path in plan.paths {
+                let file_name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let p = match parsed.next().expect("one result for every file") {
+                    Ok(p) => p,
+                    Err(e) => {
+                        info.errors.push(format!("{file_name} ({e})"));
+                        continue;
+                    }
+                };
+                let cf = self.files.len();
+                self.settings.extend(p.rows.into_iter().map(|r| Setting {
+                    m, cf, path: r.path, key: r.key, label: r.label, hay: r.hay, value: r.value, rec: None, feature: None,
+                    locked: r.locked, layout: r.layout,
+                }));
+                self.files.push(ConfigFile { path: path.clone(), raw: p.raw, comments: p.comments, backup: None, warned: false,
+                                             indent: p.indent, stamp: Some(p.stamp) });
+                info.files.push(cf);
+                self.claimed.insert(path);
+            }
+            info.settings = start..self.settings.len();
+            if let Some((id, version, jar)) = plan.found {
+                if !info.loaded() {
                     continue;
                 }
-            };
-            if !(raw.is_object() || raw.is_array()) {
-                info.errors.push(format!("{file_name} (not a JSON object)"));
-                continue;
+                info.id = Some(id);
+                info.installed = Some(version);
+                info.jar = Some(jar);
             }
-            let cf = self.files.len();
-            let prefix: Vec<String> = if has_dir || paths.len() > 1 {
-                vec![path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default()]
-            } else {
-                Vec::new()
-            };
-            for (real, shown, value) in leaves(&raw) {
-                if real.is_empty() {
-                    continue;
-                }
-                let shown: Vec<String> = prefix.iter().cloned().chain(shown).collect();
-                let key = shown.join(".");
-                let label = make_label(&set.labels, name, &key, &shown);
-                let uid = self.settings.len();
-                let hay = format!("{name} {label} {key}").to_lowercase();
-                self.settings.push(Setting {
-                    uid, mod_name: name.into(), cf, path: real, key: key.clone(), label, value: value.clone(),
-                    orig: value.clone(), hay, shared: false, domain: String::new(), feature: None, rec: None,
-                    order: (0, 0, 0, 0), locked: is_debug(&shown), layout: is_layout(&shown, value),
-                });
-                info.settings.push(uid);
-                self.index.entry((name.to_string(), key)).or_insert(uid);
-            }
-            self.files.push(ConfigFile { path: path.clone(), raw, comments, backup: None, warned: false, indent, stamp: Some(st) });
-            info.files.push(cf);
-            self.claimed.insert(path.clone());
+            let mut by_key: Vec<usize> = info.settings.clone().collect();
+            by_key.sort_by(|&a, &b| self.settings[a].key.cmp(&self.settings[b].key));
+            info.by_key = by_key;
+            self.mods.insert(plan.name, info);
         }
-        self.mods.insert(name.into(), info);
     }
 }
 
@@ -628,14 +708,15 @@ mod tests {
         let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
         ws.load(dir.path()).unwrap();
         assert!(!ws.shared.is_empty(), "the dungeon map should be shared by Odin and Skyblocker");
-        assert!(!ws.conflicts().0.is_empty(), "both maps are on, so one of them should be a conflict");
+        assert!(ws.conflicts().shared > 0, "both maps are on, so one of them should be a conflict");
 
         let mut smaller = (*set).clone();
         smaller.features.clear();
         ws.set_feature_set(Arc::new(smaller));
         assert!(ws.shared.is_empty());
-        assert!(ws.settings.iter().all(|s| s.feature.is_none() && !s.shared));
-        assert!(ws.conflicts().2.is_empty());
+        assert!(ws.settings.iter().all(|s| s.feature.is_none() && !s.shared()));
+        assert!(ws.conflicts().by_feature.is_empty());
+        assert_eq!(ws.conflicts().shared, 0);
     }
 
     #[test]
@@ -699,7 +780,7 @@ mod tests {
         let set = Arc::new(FeatureSet::builtin());
         let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
         ws.load(d).unwrap();
-        let u = ws.settings.iter().position(|s| s.key == "chat.peekChat").unwrap();
+        let u = ws.find("SkyHanni", "chat.peekChat").unwrap();
         ws.set_value(u, serde_json::json!(3)).unwrap();
         let (_, errors) = ws.save();
         assert!(errors.is_empty(), "{errors:?}");
@@ -740,5 +821,109 @@ mod tests {
         saved.sort();
         assert!(errors.is_empty(), "{errors:?}");
         assert_eq!(saved, ["noba/config.json", "skyhanni/config.json"]);
+    }
+
+    #[test]
+    fn settings_keep_their_order_and_can_be_found_by_key() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::create_dir_all(d.join("firmament")).unwrap();
+        std::fs::write(d.join("firmament/b.json"), r#"{"x": true, "y": 1}"#).unwrap();
+        std::fs::write(d.join("firmament/a.json"), r#"{"x": false}"#).unwrap();
+        std::fs::create_dir_all(d.join("odin")).unwrap();
+        std::fs::write(d.join("odin/odin-config.json"), r#"[{"name": "Map", "enabled": true}, {"name": "Map", "enabled": false}]"#).unwrap();
+        std::fs::write(d.join("skyblocker.json"), "{\"general\": {\"tabHud\": {\"tabHudEnabled\": true}},}").unwrap();
+        std::fs::create_dir_all(d.join("skyhanni")).unwrap();
+        std::fs::write(d.join("skyhanni/config.json"), "[1, 2").unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let load = || {
+            let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+            ws.load(d).unwrap();
+            ws
+        };
+        let ws = load();
+        let rows: Vec<(&str, &str, bool)> = (0..ws.settings.len()).map(|u| (ws.mod_name(u), &*ws.settings[u].key, ws.settings[u].value == true)).collect();
+        let by_mod: Vec<&str> = ws.mods.keys().map(String::as_str).collect();
+        let ranks: Vec<usize> = rows.iter().map(|(m, _, _)| by_mod.iter().position(|n| n == m).unwrap()).collect();
+        assert!(ranks.windows(2).all(|w| w[0] <= w[1]), "settings follow the order of the mods");
+        let firmament: Vec<&str> = rows.iter().filter(|r| r.0 == "Firmament").map(|r| r.1).collect();
+        assert_eq!(firmament, ["a.x", "b.x", "b.y"]);
+        assert_eq!(ws.find("Odin", "Map.enabled").map(|u| ws.settings[u].value == true), Some(true));
+        assert_eq!(ws.find("Skyblocker", "general.tabHud.tabHudEnabled").map(|u| ws.mod_name(u)), Some("Skyblocker"));
+        assert_eq!(ws.find("Skyblocker", "general.tabHud"), None);
+        assert_eq!(ws.find("Nobody", "x"), None);
+        assert!(ws.mods["SkyHanni"].errors[0].starts_with("config.json ("), "{:?}", ws.mods["SkyHanni"].errors);
+        assert!(!ws.files.iter().any(|f| f.comments));
+        let again = load();
+        let keys = |w: &Workspace| w.settings.iter().map(|s| (s.m, s.cf, s.key.clone())).collect::<Vec<_>>();
+        assert_eq!(keys(&ws), keys(&again));
+    }
+
+    #[test]
+    fn counts_conflicts_by_mod_area_and_feature() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::from([("Dungeons".into(), "Odin".into())]), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let c = ws.conflicts();
+        let skyblocker = ws.mods.get_index_of("Skyblocker").unwrap();
+        let dungeons = set.area_index("Dungeons");
+        let map = ws.features.iter().position(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap();
+        assert_eq!((c.by_mod[skyblocker], c.by_area[dungeons], c.by_feature[map], c.shared, c.unique), (1, 1, 1, 1, 0));
+        assert_eq!(ws.features[map].winner.as_deref(), Some("Odin"));
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 1);
+        assert_eq!(ws.conflicts().shared, 0);
+        let u = ws.changed.keys().copied().next().unwrap();
+        assert_eq!(ws.changed[&u], Value::Bool(true));
+        ws.set_value(u, Value::Bool(true)).unwrap();
+        assert!(ws.changed.is_empty());
+    }
+
+    #[test]
+    fn restores_files_as_they_were_before_a_save() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        let original = r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#;
+        std::fs::write(&path, original).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert!(ws.restore_points().is_empty());
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        assert_eq!(ws.save().1, Vec::<String>::new());
+        let points = ws.restore_points();
+        assert_eq!(points.len(), 1);
+        assert_eq!(points[0].files.len(), 1);
+        assert_eq!(points[0].files[0].0, path);
+        assert!(points[0].when().contains(' '));
+        assert_eq!(points[0].restore(), Ok(1));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+        ws.load(dir.path()).unwrap();
+        assert_eq!(ws.settings[ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()].value, Value::Bool(true));
+    }
+
+    #[test]
+    fn a_feature_left_as_is_stays_shared_without_a_recommendation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let map = ws.features.iter().position(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap();
+        let key = ws.features[map].key.clone();
+        ws.set_override(&key, Some(LEAVE));
+        assert_eq!(ws.features[map].winner, None);
+        assert_eq!(ws.shared.len(), 2);
+        assert!(ws.shared.iter().all(|&u| ws.settings[u].shared() && ws.settings[u].rec.is_none()));
+        assert_eq!(ws.conflicts().shared, 0);
+        assert!(ws.resolve(None, None).is_empty());
+        ws.set_override(&key, None);
+        assert_eq!(ws.conflicts().shared, 1);
     }
 }

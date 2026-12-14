@@ -1,15 +1,16 @@
 use std::collections::{HashMap, HashSet};
 use std::fs;
-use std::io::Read;
+use std::io::{BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, Mutex};
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::FeatureSet;
-use crate::fsutil::{has_json_suffix, sorted_entries, stamp, Stamp};
+use crate::fsutil::{entry_stamp, has_json_suffix, sorted_entries, Stamp};
+use crate::par::par_map;
 use crate::text::norm;
 use crate::value::py_str;
 use crate::AUTO_MAX_BYTES;
@@ -27,7 +28,11 @@ pub struct JarInfo {
     pub bundled: Vec<String>,
 }
 
-static CACHE: LazyLock<Mutex<HashMap<PathBuf, (Stamp, Option<Arc<JarInfo>>)>>> = LazyLock::new(Default::default);
+pub type Jars = Vec<(Arc<JarInfo>, PathBuf)>;
+
+type Cache = HashMap<PathBuf, (Stamp, Option<Arc<JarInfo>>)>;
+
+static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(Default::default);
 
 fn text_of(meta: &serde_json::Map<String, Value>, key: &str) -> Option<String> {
     match meta.get(key) {
@@ -39,7 +44,7 @@ fn text_of(meta: &serde_json::Map<String, Value>, key: &str) -> Option<String> {
 }
 
 fn read_meta(jar: &Path) -> Option<JarInfo> {
-    let mut z = zip::ZipArchive::new(fs::File::open(jar).ok()?).ok()?;
+    let mut z = zip::ZipArchive::new(BufReader::new(fs::File::open(jar).ok()?)).ok()?;
     let bundled = z
         .file_names()
         .filter_map(Result::ok)
@@ -69,37 +74,39 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
 }
 
 fn jar_meta(jar: &Path, st: Stamp) -> Option<Arc<JarInfo>> {
-    if let Some((s, info)) = CACHE.lock().unwrap().get(jar) {
-        if *s == st {
-            return info.clone();
-        }
+    if let Some((s, info)) = CACHE.lock().unwrap().get(jar) && *s == st {
+        return info.clone();
     }
     let info = read_meta(jar).map(Arc::new);
     CACHE.lock().unwrap().insert(jar.to_path_buf(), (st, info.clone()));
     info
 }
 
-pub fn scan_mods(mods_dir: &Path) -> Vec<(Arc<JarInfo>, PathBuf)> {
-    let Ok(rd) = fs::read_dir(mods_dir) else { return Vec::new() };
-    let mut jars: Vec<(PathBuf, Stamp)> = rd
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|e| e.to_string_lossy().to_lowercase() == "jar"))
-        .filter_map(|p| stamp(&p).ok().map(|s| (p, s)))
-        .collect();
-    jars.sort_by(|a, b| b.1 .1.cmp(&a.1 .1));
-    jars.into_iter().filter_map(|(p, s)| jar_meta(&p, s).map(|i| (i, p))).collect()
+pub fn mods_dir(config_dir: &Path) -> PathBuf {
+    config_dir.parent().map(|p| p.join("mods")).unwrap_or_else(|| PathBuf::from("mods"))
 }
 
-pub fn installed_jars(mods_dir: &Path, set: &FeatureSet) -> IndexMap<String, (String, PathBuf)> {
+pub fn scan_mods(mods_dir: &Path) -> Jars {
+    let Ok(rd) = fs::read_dir(mods_dir) else { return Vec::new() };
+    let mut jars: Vec<(PathBuf, Stamp)> = rd
+        .filter_map(Result::ok)
+        .filter(|e| Path::new(&e.file_name()).extension().is_some_and(|x| x.eq_ignore_ascii_case("jar")))
+        .filter_map(|e| entry_stamp(&e).ok().map(|s| (e.path(), s)))
+        .collect();
+    jars.sort_by_key(|(_, s)| std::cmp::Reverse(s.1));
+    par_map(&jars, |(p, s)| jar_meta(p, *s).map(|i| (i, p.clone()))).into_iter().flatten().collect()
+}
+
+pub fn installed_jars(set: &FeatureSet, jars: &Jars) -> IndexMap<String, (String, PathBuf)> {
     let by_id: HashMap<&str, &str> = set
         .mods
         .iter()
         .filter_map(|(name, spec)| spec.id.as_deref().map(|id| (id, name.as_str())))
         .collect();
     let mut found = IndexMap::new();
-    for (info, jar) in scan_mods(mods_dir) {
+    for (info, jar) in jars {
         if let Some(name) = by_id.get(info.id.as_str()) {
-            found.entry(name.to_string()).or_insert((info.version.clone(), jar));
+            found.entry(name.to_string()).or_insert_with(|| (info.version.clone(), jar.clone()));
         }
     }
     found
@@ -122,14 +129,13 @@ pub struct FoundMod {
 
 static SKIP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)cache|backup|\.bak").unwrap());
 
-pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &FeatureSet) -> IndexMap<String, FoundMod> {
+pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &FeatureSet, jars: &Jars) -> IndexMap<String, FoundMod> {
     let mut found = IndexMap::new();
     let Ok(entries) = sorted_entries(config_dir) else { return found };
     let mut known: HashSet<String> = set.mods.values().filter_map(|s| s.id.clone()).collect();
     let mut taken: HashSet<String> = set.mods.keys().cloned().collect();
-    let mods_dir = config_dir.parent().map(|p| p.join("mods")).unwrap_or_else(|| PathBuf::from("mods"));
-    for (info, jar) in scan_mods(&mods_dir) {
-        if known.contains(&info.id) || !is_skyblock_mod(&info) {
+    for (info, jar) in jars {
+        if known.contains(&info.id) || !is_skyblock_mod(info) {
             continue;
         }
         known.insert(info.id.clone());
@@ -174,7 +180,7 @@ pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &Featur
                 name.push_str(" (found)");
             }
             taken.insert(name.clone());
-            found.insert(name, FoundMod { paths, id: info.id.clone(), jar, version: info.version.clone() });
+            found.insert(name, FoundMod { paths, id: info.id.clone(), jar: jar.clone(), version: info.version.clone() });
         }
     }
     found

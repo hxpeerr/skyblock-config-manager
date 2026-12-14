@@ -3,6 +3,8 @@ use std::path::Path;
 use serde_json::Value;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
+use crate::fsutil::path_key;
+
 fn read_json(path: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
@@ -33,21 +35,15 @@ pub fn game_version(config_dir: &Path) -> Option<(String, &'static str)> {
     None
 }
 
-fn comparable(path: &str) -> String {
-    let s = path.replace('\\', "/");
-    let s = s.trim_end_matches('/');
-    if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s.to_string() }
-}
-
 fn runs_in(cwd: Option<&Path>, args: &[String], game: &str) -> bool {
-    cwd.is_some_and(|c| comparable(&c.to_string_lossy()) == game)
-        || args.iter().map(|a| comparable(a)).any(|a| a == game || a.ends_with(&format!("={game}")))
+    cwd.is_some_and(|c| path_key(&c.to_string_lossy()) == game)
+        || args.iter().map(|a| path_key(a)).any(|a| a == game || a.ends_with(&format!("={game}")))
 }
 
 pub fn game_running(config_dir: &Path) -> bool {
     let Some(game) = config_dir.parent() else { return false };
-    let game = comparable(&game.to_string_lossy());
-    let mut sys = System::new();
+    let game = path_key(&game.to_string_lossy());
+    let Ok(mut sys) = System::new() else { return false };
     sys.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,
@@ -57,6 +53,16 @@ pub fn game_running(config_dir: &Path) -> bool {
         let name = p.name().to_string_lossy().to_lowercase();
         let args: Vec<String> = p.cmd().iter().map(|a| a.to_string_lossy().into_owned()).collect();
         name.starts_with("java") && runs_in(p.cwd(), &args, &game)
+    })
+}
+
+pub fn launcher_running() -> Option<&'static str> {
+    let Ok(mut sys) = System::new() else { return None };
+    sys.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing());
+    sys.processes().values().find_map(|p| {
+        let name = p.name().to_string_lossy().to_lowercase();
+        let name = name.strip_suffix(".exe").unwrap_or(&name);
+        [("prismlauncher", "Prism Launcher"), ("polymc", "PolyMC"), ("multimc", "MultiMC")].iter().find(|(n, _)| *n == name).map(|(_, l)| *l)
     })
 }
 
@@ -85,7 +91,7 @@ mod tests {
 
     #[test]
     fn matches_the_game_folder() {
-        let game = comparable("C:\\Games\\Prism\\instances\\26.2 (fabric)\\minecraft");
+        let game = path_key("C:\\Games\\Prism\\instances\\26.2 (fabric)\\minecraft");
         let args = |a: &[&str]| a.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(runs_in(Some(Path::new("C:\\Games\\Prism\\instances\\26.2 (fabric)\\minecraft\\")), &[], &game));
         assert!(runs_in(None, &args(&["javaw", "--gameDir", "C:/Games/Prism/instances/26.2 (fabric)/minecraft"]), &game));

@@ -6,11 +6,12 @@ use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
 use indexmap::IndexMap;
-use regex::Regex;
+use regex_lite::Regex;
 use serde_json::{json, Value};
 use sha1::{Digest, Sha1};
 use ureq::tls::{RootCerts, TlsConfig};
 
+use crate::descriptions::Descriptions;
 use crate::features::FeatureSet;
 use crate::fsutil::{stamp, Stamp};
 use crate::value::py_str;
@@ -20,6 +21,7 @@ pub const LOADER: &str = "fabric";
 const MODRINTH_API: &str = "https://api.modrinth.com/v2";
 const CFWIDGET: &str = "https://api.cfwidget.com";
 pub const FEATURES_URL: &str = "https://raw.githubusercontent.com/hxpeerr/skyblock-config-manager/main/features.jsonc";
+pub const DESCRIPTIONS_URL: &str = "https://raw.githubusercontent.com/hxpeerr/skyblock-config-manager/main/descriptions.json";
 const MAX_BODY: u64 = 16 * 1024 * 1024;
 const MAX_FEATURES: u64 = 2 * 1024 * 1024;
 
@@ -98,10 +100,8 @@ static SHA1: LazyLock<Mutex<HashMap<PathBuf, (Stamp, String)>>> = LazyLock::new(
 
 pub fn sha1_file(path: &Path) -> std::io::Result<String> {
     let st = stamp(path)?;
-    if let Some((s, h)) = SHA1.lock().unwrap().get(path) {
-        if *s == st {
-            return Ok(h.clone());
-        }
+    if let Some((s, h)) = SHA1.lock().unwrap().get(path) && *s == st {
+        return Ok(h.clone());
     }
     let mut f = File::open(path)?;
     let mut hasher = Sha1::new();
@@ -245,6 +245,12 @@ pub fn fetch_features() -> Result<(String, FeatureSet), String> {
     let text = get_text(&url, MAX_FEATURES).map_err(|e| e.to_string())?;
     let set = FeatureSet::parse(&text, crate::features::Source::Downloaded(PathBuf::new()))?;
     Ok((text, set))
+}
+
+pub fn fetch_descriptions() -> Result<(String, Descriptions), String> {
+    let text = get_text(&base("SCM_DESCRIPTIONS_URL", DESCRIPTIONS_URL), MAX_BODY).map_err(|e| e.to_string())?;
+    let found = Descriptions::parse(&text)?;
+    Ok((text, found))
 }
 
 #[cfg(test)]

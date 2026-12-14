@@ -18,7 +18,7 @@ Includes the [desktop app](rust) for managing shared and unique mod settings, a 
 
 Before changing any file, the app saves a backup of the original. Debug settings are locked so they can’t be changed by accident, and if a file has comments that won’t be kept, the app warns you before saving.
 
-The app checks Modrinth and CurseForge for newer Fabric builds of the mods in your `mods` folder, downloads updates to the [feature list](features.jsonc) on its own so newly added mods and renamed settings work without a new release, and updates itself from the **App updates** tab.
+The app checks Modrinth and CurseForge for newer Fabric builds of the mods in your `mods` folder, downloads updates to the [feature list](features.jsonc) and [setting descriptions](descriptions.json) on its own so newly added mods and renamed settings work without a new release, and updates itself from the **App updates** tab.
 
 ## Download
 
@@ -32,10 +32,14 @@ Get the files for your system from the [latest release](https://github.com/hxpee
 
 1. Close Minecraft so running mods don’t overwrite your changes.
 2. Open the app. It finds your Minecraft `config` folder on its own; otherwise, click `Browse…` to pick it.
-3. On the **Priorities** tab, pick the mod you want to keep for each area. You can also change any single feature to use a different mod, or turn it **Off in every mod**.
+3. On the **Priorities** tab, pick the mod you want to keep for each area. You can also change any single feature to use a different mod, turn it **Off in every mod**, or **Leave as is**.
 4. Click **Resolve conflicts**, then **Save changes** (`Ctrl+S` / `Cmd+S`).
 
 You can also search, filter, and edit any setting in the **Shared** and **Unique** tabs, or pick your Minecraft version at the bottom of the sidebar so setting names and mod update checks match your game. The **Dark mode** switch below it changes the app's look.
+
+Hover over a setting to see what it does, in the mod's own words. **Undo** and **Redo** step through your edits, **Restore…** on the **Overview** tab puts back the files from an earlier save, and **Export…** and **Import…** on the **Priorities** tab move your picks to another computer.
+
+Using Prism Launcher? Turn on **Apply my picks whenever Prism Launcher starts this instance** on the **Overview** tab, and your picks are applied before every launch without opening the app.
 
 ## Supported mods
 

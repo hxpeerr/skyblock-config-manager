@@ -1,3 +1,5 @@
+use std::borrow::Cow;
+
 use serde_json::{Number, Value};
 
 use crate::jsonc::py_float_repr;
@@ -35,40 +37,43 @@ pub fn py_str(v: &Value) -> String {
     }
 }
 
-pub fn leaves(root: &Value) -> Vec<(Vec<Seg>, Vec<String>, &Value)> {
-    let mut out = Vec::new();
-    let mut stack: Vec<(&Value, Vec<Seg>, Vec<String>)> = vec![(root, Vec::new(), Vec::new())];
-    while let Some((node, path, shown)) = stack.pop() {
-        match node {
-            Value::Object(map) => {
-                for (k, v) in map.iter().rev() {
-                    let (mut p, mut s) = (path.clone(), shown.clone());
-                    p.push(Seg::Key(k.clone()));
-                    s.push(k.clone());
-                    stack.push((v, p, s));
-                }
+type Visit<'a, 'v> = &'a mut dyn FnMut(&[Seg], &[Cow<'v, str>], &'v Value);
+
+fn walk<'v>(node: &'v Value, path: &mut Vec<Seg>, shown: &mut Vec<Cow<'v, str>>, visit: Visit<'_, 'v>) {
+    match node {
+        Value::Object(map) => {
+            for (k, v) in map {
+                path.push(Seg::Key(k.clone()));
+                shown.push(Cow::Borrowed(k));
+                walk(v, path, shown, visit);
+                path.pop();
+                shown.pop();
             }
-            Value::Array(items) if !items.is_empty() && items.iter().all(|x| x.get("name").is_some() && x.is_object()) => {
-                let mut kids = Vec::new();
-                for (i, item) in items.iter().enumerate() {
-                    let map = item.as_object().expect("checked above");
-                    let name = py_str(&map["name"]);
-                    for (k, v) in map.iter().filter(|(k, _)| k.as_str() != "name") {
-                        let (mut p, mut s) = (path.clone(), shown.clone());
-                        p.push(Seg::Index(i));
-                        p.push(Seg::Key(k.clone()));
-                        s.push(name.clone());
-                        s.push(k.clone());
-                        kids.push((v, p, s));
-                    }
-                }
-                stack.extend(kids.into_iter().rev());
-            }
-            Value::Null => {}
-            _ => out.push((path, shown, node)),
         }
+        Value::Array(items) if !items.is_empty() && items.iter().all(|x| x.get("name").is_some() && x.is_object()) => {
+            for (i, item) in items.iter().enumerate() {
+                let map = item.as_object().expect("checked above");
+                let name = match &map["name"] {
+                    Value::String(s) => Cow::Borrowed(s.as_str()),
+                    other => Cow::Owned(py_str(other)),
+                };
+                for (k, v) in map.iter().filter(|(k, _)| k.as_str() != "name") {
+                    path.extend([Seg::Index(i), Seg::Key(k.clone())]);
+                    shown.extend([name.clone(), Cow::Borrowed(k.as_str())]);
+                    walk(v, path, shown, visit);
+                    path.truncate(path.len() - 2);
+                    shown.truncate(shown.len() - 2);
+                }
+            }
+        }
+        Value::Null => {}
+        _ => visit(path, shown, node),
     }
-    out
+}
+
+pub fn for_each_leaf<'v>(root: &'v Value, prefix: Option<&'v str>, mut visit: impl FnMut(&[Seg], &[Cow<'v, str>], &'v Value)) {
+    let mut shown: Vec<Cow<'v, str>> = prefix.map(Cow::Borrowed).into_iter().collect();
+    walk(root, &mut Vec::new(), &mut shown, &mut visit);
 }
 
 pub fn node_mut<'a>(mut v: &'a mut Value, path: &[Seg]) -> Option<&'a mut Value> {
@@ -173,9 +178,15 @@ mod tests {
     #[test]
     fn walks_named_lists_by_name() {
         let v = json!({"a": {"b": true, "n": null}, "mods": [{"name": "Map", "enabled": true}], "l": [1, 2]});
-        let got: Vec<String> = leaves(&v).iter().map(|(_, s, _)| s.join(".")).collect();
-        assert_eq!(got, ["a.b", "mods.Map.enabled", "l"]);
-        assert_eq!(leaves(&v)[1].0, vec![Seg::Key("mods".into()), Seg::Index(0), Seg::Key("enabled".into())]);
+        let mut got = Vec::new();
+        for_each_leaf(&v, Some("file"), |path, shown, value| got.push((path.to_vec(), shown.join("."), value.clone())));
+        let keys: Vec<&str> = got.iter().map(|(_, k, _)| k.as_str()).collect();
+        assert_eq!(keys, ["file.a.b", "file.mods.Map.enabled", "file.l"]);
+        assert_eq!(got[1].0, vec![Seg::Key("mods".into()), Seg::Index(0), Seg::Key("enabled".into())]);
+        assert_eq!(got[2].2, json!([1, 2]));
+        let mut numbered = Vec::new();
+        for_each_leaf(&json!([{"name": 7, "on": true}]), None, |path, shown, _| numbered.push((path.len(), shown.join("."))));
+        assert_eq!(numbered, [(2, "7.on".to_string())]);
     }
 
     #[test]

@@ -71,7 +71,7 @@ pub struct FeatureSet {
     pub split_from: Vec<(String, String)>,
     pub features: Vec<FeatureSpec>,
     pub preferred: Vec<Preferred>,
-    pub labels: HashMap<(String, String), String>,
+    pub labels: HashMap<String, HashMap<String, String>>,
     pub source: Source,
 }
 
@@ -172,12 +172,12 @@ impl FeatureSet {
             });
         }
 
-        let mut labels = HashMap::new();
+        let mut labels: HashMap<String, HashMap<String, String>> = HashMap::new();
         if let Some(v) = root.get("labels") {
             for (mod_name, keys) in object(Some(v), "labels")? {
                 for (key, label) in object(Some(keys), &format!("labels.{mod_name}"))? {
                     let label = label.as_str().ok_or(format!("labels.{mod_name}.{key} isn't a string"))?;
-                    labels.insert((mod_name.clone(), key.clone()), label.to_string());
+                    labels.entry(mod_name.clone()).or_default().insert(key.clone(), label.to_string());
                 }
             }
         }

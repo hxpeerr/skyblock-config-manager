@@ -2,11 +2,19 @@ name: Build & release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
+    paths:
+      - rust/**
+      - features.jsonc
+      - descriptions.json
+      - packaging/**
+      - .github/workflows/release.yml
   pull_request:
     paths:
       - rust/**
       - features.jsonc
+      - descriptions.json
       - packaging/**
       - .github/workflows/release.yml
   workflow_dispatch:
@@ -32,6 +40,10 @@ jobs:
 
       - name: Update Rust
         run: rustup update stable --no-self-update && rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
 
       - name: Check the tag and release notes match the version
         shell: python
@@ -71,6 +83,10 @@ jobs:
       - name: Update Rust
         run: rustup update stable --no-self-update && rustup default stable
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
       - name: Install the Linux build libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev libxkbcommon-dev libwayland-dev
@@ -79,6 +95,11 @@ jobs:
         if: runner.os == 'Linux'
         with:
           python-version: "3.13"
+
+      - name: Clippy
+        if: runner.os == 'Linux'
+        working-directory: rust
+        run: rustup component add clippy && cargo clippy --all-targets -- -D warnings
 
       - name: Install zig, to build for older Linux versions
         if: runner.os == 'Linux'
@@ -184,6 +205,10 @@ jobs:
       - name: Update Rust
         run: rustup update stable --no-self-update && rustup default stable
 
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust -> target
+
       - name: Build one app for Apple and Intel chips
         working-directory: rust
         run: |
@@ -287,5 +312,5 @@ jobs:
             fi
           else
             gh release create "$TAG" "${files[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" \
-              --title "SkyBlock Config Manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
+              --title "Skyblock Config Manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
           fi
