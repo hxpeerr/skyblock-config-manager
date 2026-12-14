@@ -4,7 +4,7 @@ use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-use eframe::egui::{self, pos2, vec2, Align, Color32, CursorIcon, FontId, Id, Key, Layout, Margin, Rect, RichText, Sense, Stroke, TextureHandle};
+use eframe::egui::{self, pos2, vec2, Align, Color32, CursorIcon, FontId, Id, Key, Layout, Margin, Rect, RichText, Sense, Stroke};
 use egui_extras::{Column, TableBuilder};
 use indexmap::IndexMap;
 use serde_json::{Map, Value};
@@ -41,27 +41,8 @@ pub fn run() -> eframe::Result {
     eframe::run_native(APP_TITLE, options, Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx)))))
 }
 
-fn icon_image(at_least: u32) -> Option<ico::IconImage> {
-    let dir = ico::IconDir::read(std::io::Cursor::new(include_bytes!("../../packaging/icon.ico"))).ok()?;
-    let entries = dir.entries();
-    let entry = entries
-        .iter()
-        .filter(|e| e.width() >= at_least)
-        .min_by_key(|e| e.width())
-        .or_else(|| entries.iter().max_by_key(|e| e.width()))?;
-    entry.decode().ok()
-}
-
 fn window_icon() -> Option<egui::IconData> {
-    let image = icon_image(u32::MAX)?;
-    Some(egui::IconData { rgba: image.rgba_data().to_vec(), width: image.width(), height: image.height() })
-}
-
-fn brand_texture(ctx: &egui::Context) -> Option<TextureHandle> {
-    let image = icon_image(128)?;
-    let color = egui::ColorImage::from_rgba_unmultiplied([image.width() as usize, image.height() as usize], image.rgba_data());
-    let options = egui::TextureOptions { mipmap_mode: Some(egui::TextureFilter::Linear), ..egui::TextureOptions::LINEAR };
-    Some(ctx.load_texture("brand", color, options))
+    eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("OUT_DIR"), "/icon.png"))).ok()
 }
 
 fn now_secs() -> u64 {
@@ -279,7 +260,6 @@ pub struct App {
     download: Option<Arc<Progress>>,
     installed: Option<PathBuf>,
     install_error: Option<String>,
-    brand: Option<TextureHandle>,
 }
 
 impl App {
@@ -306,7 +286,6 @@ impl App {
             actions: Vec::new(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
-            brand: brand_texture(ctx),
         };
         for n in notes {
             app.log(&n);
@@ -866,11 +845,7 @@ impl App {
 
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = 10.0;
-            ui.add_space(6.0);
-            if let Some(tex) = &self.brand {
-                ui.add(egui::Image::from_texture(egui::load::SizedTexture::new(tex.id(), vec2(30.0, 30.0))));
-            }
+            ui.add_space(12.0);
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.label(title("SkyBlock", 14.0));
