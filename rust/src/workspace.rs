@@ -16,7 +16,7 @@ use crate::par::par_map;
 use crate::text::{is_debug, is_layout, make_label};
 use crate::value::{for_each_leaf, node_mut, same, Seg};
 use crate::versions::{switch_names, State};
-use crate::{MAX_FILE_BYTES, OFF};
+use crate::{LEAVE, MAX_FILE_BYTES, OFF};
 
 pub struct ConfigFile {
     pub path: PathBuf,
@@ -338,11 +338,13 @@ impl Workspace {
             let f = &features[fi];
             let Some(owner) = owner.get(&f.area) else { continue };
             let pick = |m: &str| f.switches.get_index_of(m);
-            let winner = match overrides.get(&f.key).map(String::as_str) {
-                Some(OFF) => None,
+            let choice = overrides.get(&f.key).map(String::as_str);
+            let winner = match choice {
+                Some(OFF | LEAVE) => None,
                 Some(ov) if pick(ov).is_some() => pick(ov),
                 _ => Some(pick(owner).unwrap_or(0)),
             };
+            let leave = choice == Some(LEAVE);
             let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| Some(i) != winner));
             for (rank, i) in ranked.enumerate() {
                 let (m, uids) = f.switches.get_index(i).expect("ranked from the switches");
@@ -351,7 +353,7 @@ impl Workspace {
                         continue;
                     }
                     let s = &mut settings[u];
-                    s.rec = Some(Value::Bool(Some(i) == winner));
+                    s.rec = (!leave).then(|| Value::Bool(Some(i) == winner));
                     s.feature = Some(fi);
                     order.push(((f.area_index, fi, rank, j), u));
                     if let Some(info) = mods.get_mut(m) {
@@ -829,5 +831,26 @@ mod tests {
         assert_eq!(ws.changed[&u], Value::Bool(true));
         ws.set_value(u, Value::Bool(true)).unwrap();
         assert!(ws.changed.is_empty());
+    }
+
+    #[test]
+    fn a_feature_left_as_is_stays_shared_without_a_recommendation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let map = ws.features.iter().position(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap();
+        let key = ws.features[map].key.clone();
+        ws.set_override(&key, Some(LEAVE));
+        assert_eq!(ws.features[map].winner, None);
+        assert_eq!(ws.shared.len(), 2);
+        assert!(ws.shared.iter().all(|&u| ws.settings[u].shared() && ws.settings[u].rec.is_none()));
+        assert_eq!(ws.conflicts().shared, 0);
+        assert_eq!(ws.resolve(None, None), 0);
+        ws.set_override(&key, None);
+        assert_eq!(ws.conflicts().shared, 1);
     }
 }

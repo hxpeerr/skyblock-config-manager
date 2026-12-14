@@ -119,11 +119,12 @@ impl App {
                                     row_line(ui, pad);
                                     let current = match self.ws.overrides.get(&f.key) {
                                         Some(o) if o == OFF => OFF_LABEL.to_string(),
+                                        Some(o) if o == LEAVE => LEAVE_LABEL.to_string(),
                                         Some(o) if f.switches.contains_key(o) => o.clone(),
                                         _ => follow.clone(),
                                     };
                                     let mut picked = current.clone();
-                                    let shown = if current == OFF_LABEL {
+                                    let shown = if current == OFF_LABEL || current == LEAVE_LABEL {
                                         RichText::new(&picked).color(pal().muted)
                                     } else if current == follow {
                                         RichText::new(&picked).color(pal().fg)
@@ -136,16 +137,24 @@ impl App {
                                             ui.selectable_value(&mut picked, m.clone(), m);
                                         }
                                         ui.selectable_value(&mut picked, OFF_LABEL.to_string(), OFF_LABEL);
+                                        ui.selectable_value(&mut picked, LEAVE_LABEL.to_string(), LEAVE_LABEL)
+                                            .on_hover_text("Keep each mod's own setting for this feature: nothing is changed and it never counts as a conflict.");
                                     });
                                     if picked != current {
-                                        let choice = if picked == follow { None } else if picked == OFF_LABEL { Some(OFF.to_string()) } else { Some(picked) };
+                                        let choice = match picked.as_str() {
+                                            p if p == follow => None,
+                                            OFF_LABEL => Some(OFF.to_string()),
+                                            LEAVE_LABEL => Some(LEAVE.to_string()),
+                                            _ => Some(picked),
+                                        };
                                         self.actions.push(Action::SetOverride(f.key.clone(), choice));
                                     }
                                 });
                                 if wide {
                                     row.col(|ui| {
                                         row_line(ui, pad);
-                                        let losers: Vec<&str> = f.switches.keys().filter(|m| Some(*m) != f.winner.as_ref()).map(String::as_str).collect();
+                                        let left = self.ws.overrides.get(&f.key).is_some_and(|o| o == LEAVE);
+                                        let losers: Vec<&str> = f.switches.keys().filter(|m| !left && Some(*m) != f.winner.as_ref()).map(String::as_str).collect();
                                         let text = if losers.is_empty() { "—".to_string() } else { losers.join(", ") };
                                         ui.add(egui::Label::new(RichText::new(text).color(pal().muted)).truncate());
                                     });

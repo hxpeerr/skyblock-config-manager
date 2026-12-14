@@ -18,7 +18,7 @@ use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
 use scm::workspace::{Counts, Setting, Workspace};
-use scm::{APP_TITLE, OFF};
+use scm::{APP_TITLE, LEAVE, OFF};
 
 use crate::theme::*;
 use crate::widgets::{self as w, Icon};
@@ -36,6 +36,7 @@ use cells::*;
 
 const FOLLOW: &str = "Area choice";
 const OFF_LABEL: &str = "Off in every mod";
+const LEAVE_LABEL: &str = "Leave as is";
 const ALL: &str = "All";
 const FEATURES_EVERY: u64 = 6 * 3600;
 const SIDEBAR_WIDTH: f32 = 200.0;
@@ -435,6 +436,7 @@ impl App {
                     let what = match m.as_deref() {
                         None => "follows the area choice.".to_string(),
                         Some(OFF) => "off in every mod.".to_string(),
+                        Some(LEAVE) => "left as it is in every mod.".to_string(),
                         Some(m) => format!("uses {m}."),
                     };
                     self.note(&format!("{name}: {what}"));
