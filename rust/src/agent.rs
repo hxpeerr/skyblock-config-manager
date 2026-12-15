@@ -84,5 +84,7 @@ mod tests {
     #[test]
     fn carries_a_compiled_agent() {
         assert_eq!(&CLASS[..4], &[0xCA, 0xFE, 0xBA, 0xBE]);
+        assert!(CLASS.windows(9).any(|w| w == b"scm/Agent"), "assets/agent/Agent.class isn't the compiled agent");
+        assert!(CLASS.windows(7).any(|w| w == b"premain"), "assets/agent/Agent.class has no premain");
     }
 }
