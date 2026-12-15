@@ -3492,6 +3492,28 @@
    "Warps.warpDiff": "The additional block difference to consider when warping to a waypoint. (0 to disable)",
    "Warps.warpTitleAsSubtitle": "Shows the warp title as a subtitle instead of title, reducing its size on screen. This will also cause it to move down slightly."
   },
+  "SkyBlockPV": {
+   "Dev.devMode": "Enable Debug Dev Features. Might bring unwanted consequences like crashes.",
+   "Dev.hoppityParser": "Parse all Hoppity Rabbits from Hypixel's Rabbits UI in an rarity-to-API-name format",
+   "Dev.offlineMode": "Permanently caches requested profiles. This is only ever intended for local development!",
+   "Dev.sacksParser": "Parse all Sack Items",
+   "alignCategoryButtonsLeft": "Align the category buttons to the left side of the screen instead of the right.",
+   "autocompleteSources": "The sources to use for the username autocomplete in the /pv command.",
+   "currency": "The currency to use for the networth to IRL currency conversion.",
+   "disableOutsideHypixel": "Disables/unregisters the /pv command outside of hypixel.",
+   "displayScaling": "Scales displays to better fill the space available This might lead to unexpected behavior and overflowing.",
+   "partyFinderMessage": "Shows a breakdown of the joined player's profile in chat, giving you a quick overview.",
+   "profileChatClick": "Change the click action of player messages to open their pv page rather than their social menu",
+   "profileChatClickOther": "Change the click action of player messages in party and guild chat to open their pv page",
+   "profileSpying": "Add a button to the Hypixel Profile Viewer that allows you to open our Profile Viewer directly.",
+   "rememberLastTab": "Remembers the last opened tab and opens it when reopening the profile viewer.",
+   "replaceStatisticsButton": "Replaces the Statistics button in the Pause menu to open your own profile. Only works while on SkyBlock.",
+   "showPronouns": "Show the pronouns of the player in the profile viewer if available. (Loaded from pronoundb.org)",
+   "showPronounsDecoration": "Shows the decoration as a gradient in the pronouns field.",
+   "skillOverflow": "Shows the skill overflow level instead of the skill level. Currently only works with Dungeon Skills.",
+   "socials": "Show a dropdown with all linked socials of the player and SkyCrypt.",
+   "theme": "The theme to use for the profile viewer."
+  },
   "SkyCubed": {
    "chat.chatColors": "Changes the color of the line next to a chat message to a color based on the message type.",
    "chat.compactChat": "Makes the chat more compact by removing old messages of similar type. ie. cooldowns or lists or other spammy messages but important messages.",

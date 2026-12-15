@@ -12,7 +12,7 @@ Includes the [desktop app](rust) for managing shared and unique mod settings, a 
 
 ## Status
 
-[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-36-2f62e8)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.4-2f62e8)](#supported-mods)
+[![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-37-2f62e8)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.4-2f62e8)](#supported-mods)
 
 <sub>* Supported mods: mods whose shared features are compared directly (listed in [features.jsonc](features.jsonc)). Other Hypixel SkyBlock mods found in your `config` folder still show up in the **Unique** tab so you can search and edit their settings, even though they aren’t compared with other mods.</sub>
 
@@ -43,7 +43,7 @@ Turn on **Apply my picks whenever the game starts** on the **Overview** tab, and
 
 ## Supported mods
 
-Works with **36 Fabric mods** for Minecraft **1.21.5 to 26.4**:
+Works with **37 Fabric mods** for Minecraft **1.21.5 to 26.4**:
 
 | Focus | Mods |
 |:--|:--|
@@ -54,6 +54,7 @@ Works with **36 Fabric mods** for Minecraft **1.21.5 to 26.4**:
 | **Events** | [Skyblock Overhaul](https://modrinth.com/mod/skyblock-overhaul) |
 | **Bazaar** | [Bazaar Utils](https://modrinth.com/mod/bazaar-utils) · [BtrBz](https://modrinth.com/mod/btrbz) |
 | **Interface&nbsp;&amp;&nbsp;looks** | [Apec](https://modrinth.com/mod/apec) · [Catharsis](https://modrinth.com/mod/catharsis) · [Custom Scoreboard](https://modrinth.com/mod/skyblock-custom-scoreboard) · [Enhanced Chat](https://modrinth.com/mod/enhanced-chat) · [Modern Warp Menu](https://modrinth.com/mod/modern-warp-menu) · [Skyblock Enhanced Storage](https://modrinth.com/mod/skyblock-enhanced-storage) · [SkyCubed](https://modrinth.com/mod/skycubed) |
+| **Profile viewer** | [SkyBlock Profile Viewer](https://modrinth.com/mod/skyblock-profile-viewer) |
 | **Discord** | [SkyBlock RPC](https://modrinth.com/mod/skyblock-rpc) |
 
 Want another mod supported? [Open an issue](https://github.com/hxpeerr/skyblock-config-manager/issues/new).

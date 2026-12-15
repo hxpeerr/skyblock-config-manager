@@ -11,6 +11,7 @@
     "SBO": {"repo": "https://github.com/SkyblockOverhaul/SBO-Kotlin", "branch": "release", "kind": "dsl"},
     "Noba": {"repo": "https://codeberg.org/nobaboy/NobaAddons", "kind": "noba"},
     "CustomScoreboard": {"repo": "https://github.com/meowdding/CustomScoreboard", "kind": "dsl"},
+    "SkyBlockPV": {"repo": "https://github.com/meowdding/skyblock-pv", "kind": "dsl"},
     "Catharsis": {"repo": "https://github.com/meowdding/catharsis", "kind": "none"},
     "Devonian": {"repo": "https://github.com/Synnerz/devonian", "kind": "devonian"},
     "Stella": {"repo": "https://github.com/Eclipse-5214/stella", "branch": "release", "kind": "stella"},

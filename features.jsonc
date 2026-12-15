@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 13,
+  "revision": 14,
   "game_versions": ["26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -39,7 +39,8 @@
     "CollectionTracker": {"files": ["sct/config.json"], "id": "skyblockcollectiontracker", "slug": "sct"},
     "Waypointer": {"files": ["waypointer/config.json"], "id": "waypointer", "slug": "waypointer"},
     "FishyAddons": {"files": ["fishyaddons/settings.json"], "id": "fishyaddons", "slug": "fishyaddons"},
-    "SkyBlockRPC": {"files": ["skyblock-rpc/config.json", "skyblock-rpc/config.jsonc"], "id": "skyblockrpc", "slug": "skyblock-rpc"}
+    "SkyBlockRPC": {"files": ["skyblock-rpc/config.json", "skyblock-rpc/config.jsonc"], "id": "skyblockrpc", "slug": "skyblock-rpc"},
+    "SkyBlockPV": {"files": ["skyblockpv/config.jsonc"], "id": "skyblockpv", "slug": "skyblock-profile-viewer"}
   },
   "areas": ["Dungeons", "Floor 7", "Secrets", "Kuudra", "Slayers", "Farming", "Mining", "Foraging", "Hunting", "Fishing", "Events", "Rift", "GUI/HUD", "Inventory", "Tooltips", "Auction House", "Bazaar", "Chat", "Visuals", "Controls", "Misc"],
   "split_areas": {"Floor 7": "Dungeons", "Secrets": "Dungeons", "Chat": "Misc", "Visuals": "Misc", "Controls": "Misc"},
