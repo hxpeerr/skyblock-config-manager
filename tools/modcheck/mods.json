@@ -1,6 +1,6 @@
 {
   "mods": {
-    "NoFrills": {"repo": "https://github.com/WhatYouThing/NoFrills", "kind": "nofrills"},
+    "NoFrills": {"repo": "https://github.com/WhatYouThing/NoFrills", "branch": "release", "kind": "nofrills"},
     "SkyHanni": {"repo": "https://github.com/SkyHanniStudios/SkyHanni", "kind": "skyhanni"},
     "Skyblocker": {"repo": "https://github.com/SkyblockerMod/Skyblocker", "kind": "yacl"},
     "AaronsMod": {"repo": "https://github.com/AzureAaron/aaron-mod", "kind": "yacl"},
