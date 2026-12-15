@@ -53,7 +53,7 @@
     "github": "44.3.0+mc26.1"
   },
   "FishyAddons": {
-    "modrinth": "2.1.8",
+    "modrinth": "2.1.9",
     "github": "v2.1.8"
   },
   "IQAddons": {
@@ -63,7 +63,7 @@
     "modrinth": "2.10.2-26.4+"
   },
   "ModernWarpMenu": {
-    "modrinth": "0.2.4+26.2"
+    "modrinth": "0.2.5+26.3"
   },
   "NoFrills": {
     "modrinth": "0.5.0",
@@ -109,7 +109,7 @@
     "modrinth": "1.10.1.1"
   },
   "SkyHanni": {
-    "modrinth": "9.8.0",
+    "modrinth": "9.9.0",
     "github": "9.8.0"
   },
   "SkyOcean": {

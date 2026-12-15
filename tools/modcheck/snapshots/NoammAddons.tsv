@@ -528,6 +528,7 @@ config.Protect Item.configSettings.Show Lore Text	bool
 config.Protect Item.configSettings.Show Protected Items	bool
 config.Protect Item.enabled	bool
 config.Puzzle Solvers.configSettings.Answer Color	color
+config.Puzzle Solvers.configSettings.Answer Display	dropdown
 config.Puzzle Solvers.configSettings.Auto Walk	bool
 config.Puzzle Solvers.configSettings.Blaze Done Message	bool
 config.Puzzle Solvers.configSettings.Blazes to Highlight	slider
