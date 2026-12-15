@@ -18,18 +18,18 @@ pub fn folder(arg: Option<&str>, saved: &Map<String, Value>) -> Option<PathBuf> 
     saved.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from)
 }
 
-pub fn run(arg: Option<&str>) -> Vec<String> {
+pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
     let saved = prefs::load_prefs();
     let (set, _) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
     match folder(arg, &saved) {
-        Some(f) => apply(&f, &saved, set),
+        Some(f) => apply(&f, &saved, set, at_launch),
         None => vec![format!("{APP_TITLE} {VERSION}: no config folder. Run it as SkyblockConfigManager --apply <config folder>.")],
     }
 }
 
-pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet) -> Vec<String> {
+pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_launch: bool) -> Vec<String> {
     let head = format!("{APP_TITLE} {VERSION}");
-    if instance::game_running(folder) {
+    if !at_launch && instance::game_running(folder) {
         return vec![format!("{head}: Minecraft is running from this folder, so nothing was changed.")];
     }
     let known = |v: &str| set.game_versions.iter().any(|g| g == v);
@@ -74,12 +74,12 @@ mod tests {
         let set = FeatureSet::builtin();
         let mut saved = Map::new();
         saved.insert("priority".into(), serde_json::json!({"Dungeons": "Odin"}));
-        let out = apply(&config, &saved, set.clone());
+        let out = apply(&config, &saved, set.clone(), false);
         assert!(out[0].contains("set 1 setting to the recommended value in 1 file: skyblocker.json"), "{out:?}");
         let text: Value = serde_json::from_str(&std::fs::read_to_string(config.join("skyblocker.json")).unwrap()).unwrap();
         assert_eq!(text["dungeons"]["dungeonMap"]["enableMap"], false);
         assert_eq!(std::fs::read_dir(&config).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak_")).count(), 1);
-        let again = apply(&config, &saved, set.clone());
+        let again = apply(&config, &saved, set.clone(), false);
         assert!(again[0].contains("nothing to change"), "{again:?}");
         assert_eq!(folder(Some(" \"D:/mc/config\" "), &saved), Some(PathBuf::from("D:/mc/config")));
     }
