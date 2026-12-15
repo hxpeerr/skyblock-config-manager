@@ -140,7 +140,7 @@ fn tip_lines(ui: &mut egui::Ui, ws: &Workspace, about: Option<&str>, uid: usize,
         status.push((format!("Not saved yet. It was {} when loaded.", shown_value(old)), pal().accent_fg));
     }
     if new {
-        status.push(("New: this setting wasn't in the file the last time the app opened this folder.".to_string(), pal().muted));
+        status.push(("New: this setting wasn't in the file before you started the app this time.".to_string(), pal().muted));
     }
     if !status.is_empty() {
         ui.add_space(4.0);

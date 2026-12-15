@@ -353,17 +353,18 @@ impl App {
             lines.push(format!("Locked {}: they're shown in gray and can't be edited.", plural(locked, "debug setting")));
         }
         self.new_settings = self.seen_before.new_settings(&self.ws).into_iter().collect();
+        let fresh = self.seen.new_settings(&self.ws);
         self.seen.remember(&self.ws, now_secs());
         self.seen.save();
-        if !self.new_settings.is_empty() {
+        if !fresh.is_empty() {
             let mut by_mod: IndexMap<&str, usize> = IndexMap::new();
-            for &u in &self.new_settings {
+            for &u in &fresh {
                 *by_mod.entry(self.ws.mod_name(u)).or_default() += 1;
             }
             by_mod.sort_by(|a, an, b, bn| bn.cmp(an).then(a.cmp(b)));
             let list: Vec<String> = by_mod.iter().map(|(m, n)| format!("{m} {}", thousands(*n))).collect();
             lines.push(format!("Found {} that weren't there last time ({}). Pick Show › {} on the Shared or Unique page to see them.",
-                               plural(self.new_settings.len(), "setting"), list.join(", "), Show::New.label()));
+                               plural(fresh.len(), "setting"), list.join(", "), Show::New.label()));
         }
         let layout = self.ws.settings.iter().filter(|s| s.layout && !s.shared()).count();
         if layout > 0 {
