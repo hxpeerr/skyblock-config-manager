@@ -113,7 +113,10 @@ jobs:
 
       - name: Install the Linux build libraries
         if: runner.os == 'Linux'
-        run: sudo apt-get update -q && sudo apt-get install -y -q libx11-dev libxkbcommon-dev libwayland-dev
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          sudo apt-get update -q || echo "::warning::Some package lists couldn't be updated"
+          sudo apt-get install -y -q libx11-dev libxkbcommon-dev libwayland-dev
 
       - uses: actions/setup-python@v7
         if: runner.os == 'Linux'
@@ -219,7 +222,7 @@ jobs:
 
   build-macos:
     name: Build (macOS)
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 60
     permissions:
       contents: write
