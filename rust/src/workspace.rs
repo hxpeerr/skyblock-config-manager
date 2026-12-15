@@ -9,7 +9,7 @@ use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
-use crate::fsutil::{atomic_write, copy_with_times, find_files, read_text, stamp, Stamp};
+use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
 use crate::par::par_map;
@@ -118,6 +118,7 @@ pub struct Workspace {
     pub owner: HashMap<String, String>,
     pub shared: Vec<usize>,
     pub unique: Vec<usize>,
+    pub unreadable: Vec<PathBuf>,
     ruled: Vec<usize>,
 }
 
@@ -149,7 +150,7 @@ impl Workspace {
         let mut ws = Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
                                  settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, features,
                                  choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(), unique: Vec::new(),
-                                 ruled: Vec::new() };
+                                 unreadable: Vec::new(), ruled: Vec::new() };
         ws.move_overrides();
         ws
     }
@@ -194,6 +195,7 @@ impl Workspace {
         self.mods = b.mods;
         self.files = b.files;
         self.settings = b.settings;
+        self.unreadable = b.unreadable;
         self.changed.clear();
         self.ruled.clear();
         self.resolve_features();
@@ -465,11 +467,11 @@ impl Workspace {
 
     pub fn restore_points(&self) -> Vec<RestorePoint> {
         let mut by_stamp: BTreeMap<String, Vec<(PathBuf, PathBuf)>> = BTreeMap::new();
-        for f in &self.files {
+        for path in self.files.iter().map(|f| &f.path).chain(&self.unreadable) {
             let mut taken = HashSet::new();
-            for ((stamp, _), bak) in backups_of(&f.path).into_iter().rev() {
+            for ((stamp, _), bak) in backups_of(path).into_iter().rev() {
                 if taken.insert(stamp.clone()) {
-                    by_stamp.entry(stamp).or_default().push((f.path.clone(), bak));
+                    by_stamp.entry(stamp).or_default().push((path.clone(), bak));
                 }
             }
         }
@@ -574,13 +576,21 @@ impl RestorePoint {
 
     pub fn restore(&self) -> Result<usize, String> {
         let when = chrono::Local::now().format("%Y%m%d_%H%M%S").to_string();
+        let shown = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let mut data = Vec::with_capacity(self.files.len());
         for (path, from) in &self.files {
-            let shown = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-            let data = std::fs::read(from).map_err(|e| format!("{shown}: {e}"))?;
-            if path.exists() {
-                backup(path, &when).map_err(|e| format!("{shown}: {e}"))?;
+            data.push(std::fs::read(from).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?);
+        }
+        for (done, ((path, _), bytes)) in self.files.iter().zip(data).enumerate() {
+            let step = if path.exists() { backup(path, &when).map(|_| ()) } else { Ok(()) }
+                .and_then(|()| atomic_write_bytes(path, &bytes).map_err(|e| e.to_string()));
+            if let Err(e) = step {
+                let kept = match done {
+                    0 => "Nothing was changed.".to_string(),
+                    n => format!("{} of {} were already put back.", n, self.files.len()),
+                };
+                return Err(format!("{}: {e}. {kept}", shown(path)));
             }
-            std::fs::write(path, data).map_err(|e| format!("{shown}: {e}"))?;
         }
         Ok(self.files.len())
     }
@@ -642,6 +652,7 @@ struct Building {
     files: Vec<ConfigFile>,
     settings: Vec<Setting>,
     claimed: HashSet<PathBuf>,
+    unreadable: Vec<PathBuf>,
 }
 
 impl Building {
@@ -664,6 +675,8 @@ impl Building {
                     Ok(p) => p,
                     Err(e) => {
                         info.errors.push(format!("{file_name} ({e})"));
+                        self.claimed.insert(path.clone());
+                        self.unreadable.push(path);
                         continue;
                     }
                 };
@@ -904,6 +917,40 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
         ws.load(dir.path()).unwrap();
         assert_eq!(ws.settings[ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()].value, Value::Bool(true));
+    }
+
+    #[test]
+    fn restores_a_file_that_no_longer_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        std::fs::write(&path, r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        assert_eq!(ws.save().1, Vec::<String>::new());
+        std::fs::write(&path, "{\"dungeons\": ").unwrap();
+        ws.load(dir.path()).unwrap();
+        assert!(ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").is_none());
+        assert_eq!(ws.unreadable, vec![path.clone()]);
+        let points = ws.restore_points();
+        assert_eq!(points.len(), 1);
+        assert_eq!(points[0].restore(), Ok(1));
+        ws.load(dir.path()).unwrap();
+        assert!(ws.unreadable.is_empty());
+        assert_eq!(ws.settings[ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()].value, Value::Bool(true));
+    }
+
+    #[test]
+    fn a_failed_restore_says_what_it_changed() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        std::fs::write(&path, "{}").unwrap();
+        let point = RestorePoint { stamp: "20261214_120000".into(), files: vec![(path.clone(), dir.path().join("missing.bak"))] };
+        let err = point.restore().unwrap_err();
+        assert!(err.ends_with("Nothing was changed."), "{err}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
     }
 
     #[test]

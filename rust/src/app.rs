@@ -507,12 +507,11 @@ impl App {
             [(one, _)] => format!("{} as it was", self.relative(one)),
             files => format!("{} as they were", plural(files.len(), "file")),
         };
-        match point.restore() {
-            Ok(_) => {
-                let folder = self.ws.folder.clone().unwrap_or_default();
-                self.load_now(&folder.to_string_lossy());
-                self.note(&format!("Restored {what} before you saved on {}. What you had is kept as a backup too.", point.when()));
-            }
+        let result = point.restore();
+        let folder = self.ws.folder.clone().unwrap_or_default();
+        self.load_now(&folder.to_string_lossy());
+        match result {
+            Ok(_) => self.note(&format!("Restored {what} before you saved on {}. What you had is kept as a backup too.", point.when())),
             Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't restore the backup".into(), text: e }),
         }
     }

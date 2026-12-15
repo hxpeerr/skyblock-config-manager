@@ -29,10 +29,14 @@ pub fn read_text(p: &Path) -> io::Result<String> {
 }
 
 pub fn atomic_write(path: &Path, text: &str) -> io::Result<()> {
+    atomic_write_bytes(path, text.as_bytes())
+}
+
+pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut tmp = tempfile::Builder::new().prefix(&format!("{name}.")).suffix(".tmp").tempfile_in(dir)?;
-    tmp.write_all(text.as_bytes())?;
+    tmp.write_all(bytes)?;
     tmp.as_file().sync_all()?;
     if let Ok(m) = fs::metadata(path) {
         let _ = fs::set_permissions(tmp.path(), m.permissions());
