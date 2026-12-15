@@ -1,3 +1,7 @@
+## 4.5.1
+
+- Setting descriptions are back for SkyOcean, and CustomScoreboard settings now have descriptions too.
+
 ## 4.5.0
 
 - **Apply my picks whenever the game starts** now works with any launcher, not just Prism Launcher. Turn it on, and the app shows one Java argument with a Copy button and where to paste it in CurseForge, the Minecraft Launcher, Modrinth App, ATLauncher and others. From then on, each time the game starts, your picks are applied before any mod loads.

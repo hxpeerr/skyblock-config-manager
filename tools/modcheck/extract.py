@@ -572,7 +572,8 @@ def dsl(root):
             span = src.body(end + 1)
             if ident is None or not span:
                 continue
-            cats[m.group(1)] = {"id": ident, "root": m.group(2) in ("ConfigKt", "Config"), "fields": dsl_fields(src, span, lang)}
+            cats[m.group(1)] = {"id": ident, "root": m.group(2) in ("ConfigKt", "Config"),
+                                "fields": dsl_fields(src, span, lang, dsl_base(src.clean[span[0]:span[1]]))}
             dsl_children(src, span[0] + 1, span[1], m.group(1), edges)
     parent = {}
     for p, c in edges:
@@ -597,7 +598,34 @@ def dsl(root):
     return rows
 
 
-def dsl_fields(src, span, lang):
+def dsl_base(body):
+    """The category's baseTranslation, which ResourcefulConfigKt puts in front of short translation keys,
+    and the string constants its translation keys use."""
+    consts = dict(re.findall(r"\bconst\s+val\s+(\w+)\s*(?::\s*String\s*)?=\s*\"([^\"$]*)\"", body))
+    m = re.search(r"\boverride\s+va[lr]\s+baseTranslation\b[^=\n]*=\s*(?:\"([^\"$]+)\"|name\.translation\b)", body)
+    base = m and m.group(1)
+    if m and not base:
+        n = re.search(r"\boverride\s+va[lr]\s+name\b[^=\n]*=\s*Translated\(\s*\"([^\"$]+)\"", body)
+        base = n.group(1) if n else None
+    if base:
+        consts["baseTranslation"] = base
+    return {"base": base, "consts": consts}
+
+
+def dsl_key(key, lang, ctx):
+    """The lang key a field's translation points at, with the category's constants filled in
+    and its baseTranslation tried in front."""
+    ctx = ctx or {}
+    consts, base = ctx.get("consts", {}), ctx.get("base")
+    key = re.sub(r"\$\{(\w+)\}|\$(\w+)", lambda m: consts.get(m.group(1) or m.group(2), m.group(0)), key)
+    tries = [key] + ([f"{base}.{key}"] if base and not key.startswith(base + ".") else [])
+    for k in tries:
+        if k in lang or k in lang["@desc"]:
+            return k
+    return key
+
+
+def dsl_fields(src, span, lang, ctx=None):
     a, b = span
     depth = src.depths(a, b)
     out = []
@@ -623,12 +651,13 @@ def dsl_fields(src, span, lang):
         tail = src.after(bend)
         text = src.clean[tail[0]:tail[1]] if tail else ""
         label = None
-        t = re.search(r"translation\s*=\s*\"([^\"]+)\"", text)
+        t = re.search(r"translation\s*=\s*(?:\"([^\"]+)\"|(\w+)\s*$)", text, re.M)
+        tkey = t and (t.group(1) or "$" + t.group(2))
         n = re.search(r"\bname\s*=\s*(?:Literal|Translated)\(\s*\"((?:[^\"\\]|\\.)*)\"", text)
         if n:
             label = lang.get(n.group(1), unescape(n.group(1)))
         elif t:
-            label = lang.get(t.group(1))
+            label = lang.get(dsl_key(tkey, lang, ctx))
         dm = re.search(r"\bdescription\s*=\s*([Ll]iteral|[Tt]ranslated)\s*\(", text)
         desc = None
         if dm and tail:
@@ -639,7 +668,7 @@ def dsl_fields(src, span, lang):
             else:
                 desc = raw
         elif t:
-            desc = lang["@desc"].get(t.group(1))
+            desc = lang["@desc"].get(dsl_key(tkey, lang, ctx))
         out.append((ident or d.group(1), BOOL if builder == "boolean" else builder, tidy(label) if label else humanize(d.group(1)), desc))
     return out
 

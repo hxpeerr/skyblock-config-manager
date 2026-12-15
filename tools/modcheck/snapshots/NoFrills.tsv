@@ -160,6 +160,8 @@ dupeClassAlert.enabled	bool
 eggHitsDisplay.color	color
 eggHitsDisplay.enabled	bool
 eggHitsDisplay.scale	double
+elusiveHighlight.color	color
+elusiveHighlight.enabled	bool
 endNodeHighlight.color	color
 endNodeHighlight.enabled	bool
 endNodeHighlight.outlineColor	color
@@ -410,10 +412,6 @@ rareAnnounce.replace	bool
 rareAnnounce.send	bool
 rareAnnounce.sound	bool
 rareAnnounce.title	bool
-rareGlow.color	color
-rareGlow.enabled	bool
-rareGlow.fillColor	color
-rareGlow.style	enum
 recipeLookup.bind	keybind
 recipeLookup.enabled	bool
 recipeLookup.mode	enum

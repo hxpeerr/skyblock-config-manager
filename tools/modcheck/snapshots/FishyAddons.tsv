@@ -111,6 +111,7 @@ integers.floorDropColor	int
 integers.invisibugColor	int
 integers.npcWaypointMs	int
 integers.petXpColor	int
+integers.profitInactivityS	int
 integers.profitTrackerLines	int
 integers.renderCoordsColor	int
 integers.renderCoordsMs	int

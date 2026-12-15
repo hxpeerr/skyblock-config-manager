@@ -6,4 +6,5 @@ dynamicPriority	draggable
 logo	enum
 primaryLine	draggable
 secondaryLine	draggable
+skyOceanTextReplacements	bool
 timeBetweenRotations	int
