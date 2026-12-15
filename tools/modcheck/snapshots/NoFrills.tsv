@@ -81,9 +81,14 @@ commissionHighlight.color	color
 commissionHighlight.enabled	bool
 corpseHighlight.enabled	bool
 corpseHighlight.hideOpened	bool
+corpseHighlight.lapisFill	color
 corpseHighlight.lapisOutline	color
+corpseHighlight.mineralFill	color
 corpseHighlight.mineralOutline	color
+corpseHighlight.style	enum
+corpseHighlight.vanguardFill	color
 corpseHighlight.vanguardOutline	color
+corpseHighlight.yogFill	color
 corpseHighlight.yogOutline	color
 cratePriority.enabled	bool
 croesusSolver.enabled	bool
@@ -160,8 +165,6 @@ dupeClassAlert.enabled	bool
 eggHitsDisplay.color	color
 eggHitsDisplay.enabled	bool
 eggHitsDisplay.scale	double
-elusiveHighlight.color	color
-elusiveHighlight.enabled	bool
 endNodeHighlight.color	color
 endNodeHighlight.enabled	bool
 endNodeHighlight.outlineColor	color
@@ -188,7 +191,6 @@ experimentSolver.ultrasequencer	bool
 eyeHeightFix.enabled	bool
 eyeHeightFix.skyblockCheck	bool
 forceNametag.enabled	bool
-forceNametag.hideOwnHealth	bool
 forceNametag.self	bool
 freshTimer.enabled	bool
 freshTimer.message	string
@@ -412,6 +414,10 @@ rareAnnounce.replace	bool
 rareAnnounce.send	bool
 rareAnnounce.sound	bool
 rareAnnounce.title	bool
+rareGlow.color	color
+rareGlow.enabled	bool
+rareGlow.fillColor	color
+rareGlow.style	enum
 recipeLookup.bind	keybind
 recipeLookup.enabled	bool
 recipeLookup.mode	enum
