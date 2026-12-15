@@ -142,7 +142,7 @@ impl App {
         if let Some(i) = moved {
             actions.push(Action::Select(kind, rows[i]));
         }
-        if keys.2 && let Some(u) = selected_uid.filter(|&u| ws.settings[u].value.is_boolean() && !ws.settings[u].locked) {
+        if keys.2 && let Some(u) = at.map(|i| rows[i]).filter(|&u| ws.settings[u].value.is_boolean() && !ws.settings[u].locked) {
             actions.push(Action::Edit(u));
         }
         let mut clicked: Option<(usize, bool)> = None;

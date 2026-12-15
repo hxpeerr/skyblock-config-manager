@@ -1,3 +1,12 @@
+## 4.4.1
+
+- Restore… can now put back a config file that got broken and no longer loads, as long as the app saved it before.
+- If Restore… can't put back every file, it now says how many it already put back, and the app reloads the folder so it shows what's really in the files. Restored files are written the same safe way as Save.
+- Space no longer switches a setting that the search or the Show filter has hidden.
+- Turning off the Prism Launcher switch now also stops the instance from overriding the launcher's own commands, even if the app's settings file was deleted or moved after the switch was turned on.
+- The Prism Launcher switch now names the instance's config folder in the command it adds, so the picks always go to the instance being started. If the switch is already on, turn it off and on again to update it.
+- Reloading a folder no longer repeats the message about settings that weren't there last time.
+
 ## 4.4.0
 
 - Hover over a setting on the Shared or Unique page to see what it does, in the mod's own words, along with its key and file. For a shared setting it also shows the other mods that have it and which one keeps it on. 7,108 settings across 24 mods have a description, and the descriptions update along with the mod list.
