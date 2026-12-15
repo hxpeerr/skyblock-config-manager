@@ -52,14 +52,30 @@ impl App {
                 }
             });
         });
+        ui.add_space(6.0);
+        const LABEL: &str = "Apply my picks whenever the game starts";
         if let Some(hook) = &self.hook {
-            ui.add_space(6.0);
             let mut on = hook.on;
-            let label = format!("Apply my picks whenever {} starts this instance", hook.launcher);
             let hint = format!("Adds a pre-launch command to this instance in {}. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks. Turn this off before you move or delete the app.", hook.launcher);
-            if w::toggle(ui, &mut on, &label).on_hover_text(hint).changed() {
+            if w::toggle(ui, &mut on, LABEL).on_hover_text(hint).changed() {
                 self.actions.push(Action::SetHook(on));
             }
+        }
+        if self.hook.is_none() || self.agent_on {
+            ui.horizontal(|ui| {
+                let mut on = self.agent_on;
+                let label = if self.hook.is_some() { "Apply my picks in other launchers too" } else { LABEL };
+                let hint = "Works with any launcher: you paste one Java argument into it once. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks.";
+                if w::toggle(ui, &mut on, label).on_hover_text(hint).changed() {
+                    self.actions.push(Action::SetAgent(on));
+                }
+                if self.agent_on {
+                    ui.add_space(8.0);
+                    if w::secondary(ui, true, "Java argument…").on_hover_text("Show the argument to paste into your launcher.").clicked() {
+                        self.actions.push(Action::ShowArgument);
+                    }
+                }
+            });
         }
         ui.add_space(18.0);
 
