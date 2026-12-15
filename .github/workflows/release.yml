@@ -6,6 +6,7 @@ on:
     tags: ["v*"]
     paths:
       - rust/**
+      - agent/**
       - features.jsonc
       - descriptions.json
       - packaging/**
@@ -13,6 +14,7 @@ on:
   pull_request:
     paths:
       - rust/**
+      - agent/**
       - features.jsonc
       - descriptions.json
       - packaging/**
@@ -61,9 +63,31 @@ jobs:
               print(f"::error::{e}")
           sys.exit(1 if errors else 0)
 
+      - uses: actions/setup-java@v6
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Compile the Java agent
+        if: runner.os == 'Linux'
+        run: |
+          javac --release 8 -d "$RUNNER_TEMP/agent" agent/scm/Agent.java
+          cp "$RUNNER_TEMP/agent/scm/Agent.class" rust/assets/agent/Agent.class
+
       - name: Unit tests
         working-directory: rust
         run: cargo test --no-default-features
+
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: Agent.class
+          path: rust/assets/agent/Agent.class
+
+      - name: Check the compiled Java agent is committed
+        if: runner.os == 'Linux'
+        run: git diff --quiet -- rust/assets/agent/Agent.class || { echo "::error::rust/assets/agent/Agent.class doesn't match agent/scm/Agent.java. Download the Agent.class artifact from this run and commit it."; exit 1; }
 
   build:
     name: Build (${{ matrix.name }})

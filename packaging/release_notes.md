@@ -1,3 +1,9 @@
+## 4.5.0
+
+- **Apply my picks whenever the game starts** now works with any launcher, not just Prism Launcher. Turn it on, and the app shows one Java argument with a Copy button and where to paste it in CurseForge, the Minecraft Launcher, Modrinth App, ATLauncher and others. From then on, each time the game starts, your picks are applied before any mod loads.
+- In Prism Launcher, PolyMC and MultiMC the switch still sets everything up by itself.
+- If you move or delete the app, or turn the switch off, the game still starts normally and just stops applying your picks. The switch keeps a small helper file in your home folder: take the Java argument out of your launcher before you delete that file.
+
 ## 4.4.1
 
 - Restore… can now put back a config file that got broken and no longer loads, as long as the app saved it before.

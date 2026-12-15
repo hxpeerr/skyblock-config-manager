@@ -39,7 +39,7 @@ You can also search, filter, and edit any setting in the **Shared** and **Unique
 
 Hover over a setting to see what it does, in the mod's own words. **Undo** and **Redo** step through your edits, **Restore…** on the **Overview** tab puts back the files from an earlier save, and **Export…** and **Import…** on the **Priorities** tab move your picks to another computer.
 
-Using Prism Launcher? Turn on **Apply my picks whenever Prism Launcher starts this instance** on the **Overview** tab, and your picks are applied before every launch without opening the app.
+Turn on **Apply my picks whenever the game starts** on the **Overview** tab, and your picks are applied before every launch without opening the app. In Prism Launcher, PolyMC and MultiMC the switch sets this up for the instance by itself. With any other launcher (CurseForge, the Minecraft Launcher, Modrinth App, ATLauncher and others), the app shows one Java argument to paste into the launcher's Java arguments once.
 
 ## Supported mods
 

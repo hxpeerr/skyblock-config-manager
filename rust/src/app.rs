@@ -16,6 +16,7 @@ use scm::fsutil::path_key;
 use scm::instance;
 use scm::launchers::{self, Folders};
 use scm::prefs;
+use scm::agent;
 use scm::prism::{self, Hook};
 use scm::seen::Seen;
 use scm::selfupdate::{self, Block, Progress, Release, Span};
@@ -148,6 +149,7 @@ enum Dialog {
     Confirm { title: String, text: String, then: Then },
     Error { title: String, text: String },
     Restore(Vec<RestorePoint>),
+    JavaArgument(String),
 }
 
 enum Msg {
@@ -164,6 +166,8 @@ enum Action {
     Browse,
     FindFolders,
     SetHook(bool),
+    SetAgent(bool),
+    ShowArgument,
     OpenRestore,
     Resolve(Option<String>),
     Save,
@@ -209,6 +213,7 @@ pub struct App {
     folders: Option<Folders>,
     scanning: bool,
     hook: Option<Hook>,
+    agent_on: bool,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -225,6 +230,13 @@ pub struct App {
     download: Option<Arc<Progress>>,
     installed: Option<PathBuf>,
     install_error: Option<String>,
+}
+
+fn agent_on() -> bool {
+    match (agent::jar(), std::env::current_exe()) {
+        (Some(jar), Ok(exe)) => agent::is_on(&jar, &exe),
+        _ => false,
+    }
 }
 
 impl App {
@@ -249,7 +261,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent_on: agent_on(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -390,6 +402,28 @@ impl App {
     fn relative(&self, path: &Path) -> String {
         let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
         path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
+    }
+
+    fn set_agent(&mut self, on: bool) {
+        let Some(jar) = agent::jar() else {
+            self.dialog = Some(Dialog::Error { title: "Couldn't find your home folder".into(), text: "The helper file goes in your home folder, and the app couldn't tell where that is.".into() });
+            return;
+        };
+        match std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| agent::write(&jar, &exe, on)) {
+            Ok(()) => {
+                self.agent_on = on;
+                if on {
+                    self.note("Add the Java argument to your launcher, and the game applies your picks each time it starts.");
+                    self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));
+                } else {
+                    self.note(&format!("The game no longer applies your picks when it starts. You can take the Java argument out of your launcher now. Until you do, keep {}, or the game won't start.", jar.display()));
+                }
+            }
+            Err(e) => {
+                let title = if on { "Couldn't turn this on" } else { "Couldn't turn this off" };
+                self.dialog = Some(Dialog::Error { title: title.into(), text: e });
+            }
+        }
     }
 
     fn set_hook(&mut self, on: bool) {
@@ -661,6 +695,12 @@ impl App {
                 }
                 Action::FindFolders => self.find_folders(),
                 Action::SetHook(on) => self.set_hook(on),
+                Action::SetAgent(on) => self.set_agent(on),
+                Action::ShowArgument => {
+                    if let Some(jar) = agent::jar() {
+                        self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));
+                    }
+                }
                 Action::OpenRestore => self.open_restore(),
                 Action::Resolve(area) => self.resolve(area),
                 Action::Save => self.save(),

@@ -109,6 +109,63 @@ impl App {
         }
     }
 
+    fn argument_dialog(&mut self, ctx: &egui::Context) {
+        let Some(Dialog::JavaArgument(arg)) = &self.dialog else { return };
+        let arg = arg.clone();
+        let (mut close, mut copied) = (false, false);
+        let places = [
+            ("CurseForge", "Settings › Minecraft › Java Settings › Additional Arguments"),
+            ("Minecraft Launcher", "Installations › … next to the installation › Edit › More options › JVM arguments"),
+            ("Modrinth App", "the instance's Settings › Java and memory › Java arguments"),
+            ("ATLauncher", "Settings › Java/Minecraft › Java Parameters"),
+            ("Other launchers", "the Java or JVM arguments of the instance or profile"),
+        ];
+        let modal = egui::Modal::new(Id::unique("java-argument")).frame(modal_frame()).show(ctx, |ui| {
+            ui.set_width(540.0);
+            ui.label(title("Add this to your launcher", 17.0));
+            ui.add_space(4.0);
+            ui.add(egui::Label::new(RichText::new("Paste it at the end of your launcher's Java arguments, after a space. Each time the game starts, the app sets every conflicting setting to its recommended value first.").color(pal().text2)).wrap());
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                let mut shown = arg.as_str();
+                let width = ui.available_width() - 72.0;
+                ui.add(egui::TextEdit::singleline(&mut shown).font(egui::TextStyle::Monospace).margin(vec2(10.0, 7.0)).desired_width(width));
+                if w::primary(ui, true, strong("Copy")).clicked() {
+                    ctx.copy_text(arg.clone());
+                    copied = true;
+                }
+            });
+            ui.add_space(14.0);
+            ui.label(caption("Where to paste it"));
+            ui.add_space(2.0);
+            egui::Grid::new("java-argument-places").num_columns(2).spacing(vec2(14.0, 6.0)).show(ui, |ui| {
+                for (launcher, place) in places {
+                    ui.label(strong(launcher).color(pal().fg));
+                    ui.add(egui::Label::new(RichText::new(place).color(pal().text2)).wrap());
+                    ui.end_row();
+                }
+            });
+            ui.add_space(8.0);
+            ui.add(egui::Label::new(small("Prism Launcher, PolyMC and MultiMC don't need this: open an instance's config folder and the switch sets it up there.")).wrap());
+            ui.add_space(16.0);
+            ui.horizontal(|ui| {
+                ui.add_space(ui.available_width() - 64.0);
+                if w::secondary(ui, true, "Done").clicked() {
+                    close = true;
+                }
+            });
+        });
+        if modal.should_close() {
+            close = true;
+        }
+        if copied {
+            self.note("Copied the Java argument.");
+        }
+        if close {
+            self.dialog = None;
+        }
+    }
+
     pub(super) fn dialogs(&mut self, ctx: &egui::Context) {
         let Some(dialog) = &self.dialog else { return };
         let (heading, text, yes_label) = match dialog {
@@ -124,6 +181,7 @@ impl App {
             }
             Dialog::Error { title, text } => (title.clone(), text.clone(), None),
             Dialog::Restore(_) => return self.restore_dialog(ctx),
+            Dialog::JavaArgument(_) => return self.argument_dialog(ctx),
         };
         let (mut yes, mut close) = (false, false);
         let modal = egui::Modal::new(Id::unique("dialog")).frame(modal_frame()).show(ctx, |ui| {
