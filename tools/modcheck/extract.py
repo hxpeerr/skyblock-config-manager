@@ -609,7 +609,28 @@ def dsl_base(body):
         base = n.group(1) if n else None
     if base:
         consts["baseTranslation"] = base
-    return {"base": base, "consts": consts}
+    t = re.search(r"\boverride\s+val\s+translationBase\b[^=\n]*=\s*\"([^\"$]+)\"", body)
+    return {"base": base, "consts": consts, "auto": t and t.group(1)}
+
+
+def dsl_builder(name):
+    if name in DSL_BUILDERS:
+        return name
+    if name.startswith("auto") and name[4:].lower() in DSL_BUILDERS:
+        return name[4:].lower()
+    return None
+
+
+def dsl_auto(field, lang, ctx):
+    base = (ctx or {}).get("auto")
+    if not base:
+        return None
+    snake = re.sub(r"(?<!^)([A-Z])", r"_\1", field).lower()
+    for head in (base, base.partition(".")[2]):
+        key = f"{head}.{snake}" if head else snake
+        if key in lang or key in lang["@desc"]:
+            return key
+    return None
 
 
 def dsl_key(key, lang, ctx):
@@ -633,12 +654,11 @@ def dsl_fields(src, span, lang, ctx=None):
         if depth[d.start()] != 1:
             continue
         args, spans, end = src.args(a + d.end() - 1)
-        builder, bargs, bend = d.group(2), args, end
-        if builder not in DSL_BUILDERS:
-            builder = None
+        builder, bargs, bend = dsl_builder(d.group(2)), args, end
+        if builder is None:
             for inner in re.finditer(r"\b(\w+)\s*\(", src.code[a + d.end():end]):
-                if inner.group(1) in DSL_BUILDERS:
-                    builder = inner.group(1)
+                if dsl_builder(inner.group(1)):
+                    builder = dsl_builder(inner.group(1))
                     bargs, _, bend = src.args(a + d.end() + inner.end() - 1)
                     break
             if builder is None:
@@ -658,6 +678,9 @@ def dsl_fields(src, span, lang, ctx=None):
             label = lang.get(n.group(1), unescape(n.group(1)))
         elif t:
             label = lang.get(dsl_key(tkey, lang, ctx))
+        auto = None if n or t else dsl_auto(d.group(1), lang, ctx)
+        if auto:
+            label = lang.get(auto)
         dm = re.search(r"\bdescription\s*=\s*([Ll]iteral|[Tt]ranslated)\s*\(", text)
         desc = None
         if dm and tail:
@@ -669,6 +692,8 @@ def dsl_fields(src, span, lang, ctx=None):
                 desc = raw
         elif t:
             desc = lang["@desc"].get(dsl_key(tkey, lang, ctx))
+        elif auto:
+            desc = lang["@desc"].get(auto)
         out.append((ident or d.group(1), BOOL if builder == "boolean" else builder, tidy(label) if label else humanize(d.group(1)), desc))
     return out
 
