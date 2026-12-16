@@ -136,6 +136,8 @@ Overlays.fishingProfitTrackerPriceMode	enum
 Overlays.fishingProfitTrackerShowTop	int
 Overlays.galateaWaterTrackerCustomStyle	bool
 Overlays.galateaWaterTrackerOverlay	bool
+Overlays.hubTrackerCustomStyle	bool
+Overlays.hubTrackerOverlay	bool
 Overlays.jerryWorkshopTrackerCustomStyle	bool
 Overlays.jerryWorkshopTrackerOverlay	bool
 Overlays.lotusAtollTrackerCustomStyle	bool
@@ -159,6 +161,7 @@ Overlays.resetBayouTrackerOnGameClosed	bool
 Overlays.resetCrimsonIsleTrackerOnGameClosed	bool
 Overlays.resetFishingProfitTrackerOnGameClosed	bool
 Overlays.resetGalateaWaterTrackerOnGameClosed	bool
+Overlays.resetHubTrackerOnGameClosed	bool
 Overlays.resetJerryWorkshopTrackerOnGameClosed	bool
 Overlays.resetLotusAtollTrackerOnGameClosed	bool
 Overlays.resetMagmaCoreFishingTrackerSessionOnGameClosed	bool
@@ -204,6 +207,7 @@ World Rendering.highlightSeaCreatures	bool
 World Rendering.highlightSeaCreaturesList	select
 World Rendering.lavaReplacementWorlds	select
 World Rendering.lavaTintColor	color
+World Rendering.muteDolphinStunnedSound	bool
 World Rendering.muteJadeDragon	bool
 World Rendering.muteReindrakeGifts	bool
 World Rendering.replaceLavaWithWater	bool
