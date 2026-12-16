@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-15",
+ "updated": "2026-12-16",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -1252,6 +1252,7 @@
    "Overlays.resetCrimsonIsleTrackerOnGameClosed": "Automatically reset the Crimson Isle tracker when you close Minecraft.",
    "Overlays.resetFishingProfitTrackerOnGameClosed": "Automatically reset the fishing profit tracker [Session] when you close Minecraft.",
    "Overlays.resetGalateaWaterTrackerOnGameClosed": "Automatically reset the Moonglade Marsh water tracker when you close Minecraft.",
+   "Overlays.resetHubTrackerOnGameClosed": "Automatically reset the Hub tracker when you close Minecraft.",
    "Overlays.resetJerryWorkshopTrackerOnGameClosed": "Automatically reset the Jerry Workshop tracker when you close Minecraft.",
    "Overlays.resetLotusAtollTrackerOnGameClosed": "Automatically reset the Lotus Atoll tracker when you close Minecraft.",
    "Overlays.resetMagmaCoreFishingTrackerSessionOnGameClosed": "Automatically reset the Magma Core fishing tracker [Session] when you close Minecraft.",
@@ -1287,6 +1288,7 @@
    "World Rendering.highlightSeaCreaturesList": "Which sea creatures should have glowing outline applied to.",
    "World Rendering.lavaReplacementWorlds": "Worlds where lava is replaced with water.",
    "World Rendering.lavaTintColor": "Color applied to the water that replaces lava when \"Tint water\" is on.",
+   "World Rendering.muteDolphinStunnedSound": "Mutes 'entity.parrot.ambient' sound played when a Dolphin pet stuns a sea creature. If you use Sound Controller mod, this setting might be overridden by it!",
    "World Rendering.muteJadeDragon": "Mutes Jade dragon sounds 'entity.ender_dragon.*' while you are in dragon's cave. If you use Sound Controller mod, this setting might be overridden by it!",
    "World Rendering.muteReindrakeGifts": "Mutes loud 'item.totem.use' sounds while picking up gifts from a Reindrake. If you use Sound Controller mod, this setting might be overridden by it!",
    "World Rendering.replaceLavaWithWater": "Replaces lava with transparent water and removes fog when under lava in the selected worlds.",

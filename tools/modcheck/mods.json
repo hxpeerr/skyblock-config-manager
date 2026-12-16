@@ -40,6 +40,7 @@
   },
   "discovery": {"min_downloads": 10000, "min_stars": 50, "max_age_days": 180},
   "ignore": {
+    "github:dungeons-guide/skyblock-dungeons-guide": "Dungeons Guide is only released for Forge 1.8.9; its Fabric 26.2 port (5.0.0) has no release yet, and its Modrinth page will show up here once it does",
     "curseforge:1286702": "SkyCofl keeps its price tooltips on its server; its local settings are trade and sell protections no supported mod has",
     "curseforge:1505265": "MarketGuard on CurseForge: bid and price protection, which no supported mod has",
     "curseforge:1375477": "PackCore on CurseForge: a modpack helper; its settings are backups and update notices",
