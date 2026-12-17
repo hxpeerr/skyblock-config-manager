@@ -85,10 +85,11 @@ impl App {
         }
         ui.add_space(18.0);
 
+        let room = (ui.available_height() - 160.0).clamp(84.0, 480.0);
         egui::Panel::bottom("activity")
             .resizable(true)
             .default_size(140.0)
-            .size_range(84.0..=480.0)
+            .size_range(84.0..=room)
             .frame(egui::Frame::new().inner_margin(Margin { top: 14, ..Default::default() }))
             .show(ui, |ui| {
                 ui.label(caption("Activity"));
