@@ -63,6 +63,7 @@ pub struct ModInfo {
     pub jar: Option<PathBuf>,
     pub latest: Option<(String, State)>,
     pub auto: bool,
+    pub missing: bool,
     pub id: Option<String>,
     by_key: Vec<usize>,
 }
@@ -70,7 +71,7 @@ pub struct ModInfo {
 impl ModInfo {
     fn new(name: &str, auto: bool) -> ModInfo {
         ModInfo { name: name.into(), search: name.to_lowercase(), files: Vec::new(), errors: Vec::new(), settings: 0..0, shared: 0,
-                  installed: None, jar: None, latest: None, auto, id: None, by_key: Vec::new() }
+                  installed: None, jar: None, latest: None, auto, missing: false, id: None, by_key: Vec::new() }
     }
 
     pub fn loaded(&self) -> bool {
@@ -189,6 +190,9 @@ impl Workspace {
                 m.jar = Some(jar);
             }
         }
+        for (name, m) in b.mods.iter_mut() {
+            m.missing = !jars.is_empty() && m.installed.is_none() && set.mods.get(name).is_some_and(|s| s.id.is_some());
+        }
         let found = discover_mods(&folder, &b.claimed, &set, &jars);
         b.add(&set, found.into_iter().map(|(name, f)| Plan { name, prefixed: false, paths: f.paths, found: Some((f.id, f.version, f.jar)) }).collect());
         self.folder = Some(folder);
@@ -245,7 +249,7 @@ impl Workspace {
         for spec in &self.set.features {
             let mut switches = IndexMap::new();
             for (mod_name, sw) in &spec.mods {
-                let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded()) else { continue };
+                let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded() && !m.missing) else { continue };
                 if matches!(sw, SwitchSpec::NoSwitch) {
                     switches.insert(mod_name.clone(), Vec::new());
                     continue;
@@ -1072,6 +1076,42 @@ mod tests {
         let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
         ws.set_value(again, Value::Bool(true)).unwrap();
         assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn mods_missing_from_the_mods_folder_are_left_out() {
+        let jar = |path: &Path, id: &str| {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+            z.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(&mut z, format!(r#"{{"id": "{id}", "version": "1.0"}}"#).as_bytes()).unwrap();
+            z.finish().unwrap();
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let (config, mods) = (dir.path().join("config"), dir.path().join("mods"));
+        std::fs::create_dir_all(config.join("odin")).unwrap();
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(config.join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::write(config.join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let open = || {
+            let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+            ws.load(&config).unwrap();
+            ws
+        };
+        let ws = open();
+        assert!(!ws.mods["Skyblocker"].missing);
+        assert_eq!(ws.conflicts().shared, 1);
+        jar(&mods.join("odin.jar"), "odin");
+        jar(&mods.join("skyblocker.jar.disabled"), "skyblocker");
+        let ws = open();
+        assert!(ws.mods["Skyblocker"].missing && !ws.mods["Odin"].missing);
+        assert_eq!(ws.conflicts().shared, 0);
+        assert!(ws.shared.is_empty());
+        assert!(ws.unique.contains(&ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()));
+        jar(&mods.join("skyblocker.jar"), "skyblocker");
+        let ws = open();
+        assert!(!ws.mods["Skyblocker"].missing);
+        assert_eq!(ws.conflicts().shared, 1);
     }
 
     #[test]

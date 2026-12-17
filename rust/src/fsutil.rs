@@ -111,7 +111,7 @@ mod tests {
     use super::*;
 
     fn spec(files: &[&str], dir: Option<&str>) -> ModSpec {
-        ModSpec { files: files.iter().map(|s| s.to_string()).collect(), dir: dir.map(str::to_string), id: None, slug: None, curseforge: None }
+        ModSpec { files: files.iter().map(|s| s.to_string()).collect(), dir: dir.map(str::to_string), id: None, old_ids: Vec::new(), slug: None, curseforge: None }
     }
 
     fn names(dir: &Path) -> Vec<String> {

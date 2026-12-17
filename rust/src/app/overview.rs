@@ -231,6 +231,7 @@ impl App {
                     let m = self.ws.mods.get(name);
                     let loaded = m.is_some_and(|m| m.loaded());
                     let auto = m.is_some_and(|m| m.auto);
+                    let missing = m.is_some_and(|m| m.missing);
                     let (detail, detail_color) = match m {
                         Some(m) if m.loaded() => {
                             let first = &self.ws.files[m.files[0]].path;
@@ -239,7 +240,7 @@ impl App {
                                 rel = format!("{rel} +{} more", m.files.len() - 1);
                             }
                             let mut parts = vec![rel, plural(m.settings.len(), "setting")];
-                            if m.auto {
+                            if m.auto || m.missing {
                                 parts.push("not compared".into());
                             }
                             (parts.join("  ·  "), pal().dim)
@@ -259,6 +260,8 @@ impl App {
                         ui.painter().galley(pos2(rect.left(), y + top_h + 2.0), bottom, detail_color);
                         if auto {
                             resp.on_hover_text("Found on its own. Its settings are on the Unique tab and aren't compared with other mods.");
+                        } else if missing && loaded {
+                            resp.on_hover_text("The mods folder doesn't have this mod, or it's turned off there, so the game doesn't use these settings. They're on the Unique tab and aren't compared with other mods.");
                         }
                     });
                     row.col(|ui| {

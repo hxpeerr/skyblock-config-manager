@@ -8,7 +8,7 @@ use indexmap::IndexMap;
 use regex_lite::Regex;
 use serde_json::Value;
 
-use crate::features::FeatureSet;
+use crate::features::{FeatureSet, ModSpec};
 use crate::fsutil::{entry_stamp, has_json_suffix, sorted_entries, Stamp};
 use crate::par::par_map;
 use crate::text::norm;
@@ -26,6 +26,7 @@ pub struct JarInfo {
     pub description: String,
     pub deps: HashSet<String>,
     pub bundled: Vec<String>,
+    pub provides: Vec<String>,
 }
 
 pub type Jars = Vec<(Arc<JarInfo>, PathBuf)>;
@@ -54,7 +55,9 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
     let mut raw = Vec::new();
     z.by_name("fabric.mod.json").ok()?.read_to_end(&mut raw).ok()?;
     let raw = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&raw);
-    let meta: Value = serde_json::from_slice(raw).ok()?;
+    let meta: Value = serde_json::from_slice(raw)
+        .or_else(|_| serde_json::from_slice(&raw.iter().map(|&b| if b < 0x20 { b' ' } else { b }).collect::<Vec<u8>>()))
+        .ok()?;
     let meta = meta.as_object()?;
     let mut deps = HashSet::new();
     for k in ["depends", "recommends"] {
@@ -63,6 +66,10 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
         }
     }
     let id = meta.get("id").map(py_str).unwrap_or_default();
+    let provides = match meta.get("provides") {
+        Some(Value::Array(a)) => a.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+        _ => Vec::new(),
+    };
     Some(JarInfo {
         version: text_of(meta, "version").unwrap_or_else(|| "?".into()),
         name: text_of(meta, "name").or_else(|| text_of(meta, "id")).unwrap_or_default(),
@@ -70,6 +77,7 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
         id,
         deps,
         bundled,
+        provides,
     })
 }
 
@@ -97,16 +105,17 @@ pub fn scan_mods(mods_dir: &Path) -> Jars {
     par_map(&jars, |(p, s)| jar_meta(p, *s).map(|i| (i, p.clone()))).into_iter().flatten().collect()
 }
 
+pub fn is_jar_of(spec: &ModSpec, info: &JarInfo) -> bool {
+    spec.id.as_deref().is_some_and(|id| info.id == id || info.provides.iter().any(|p| p == id)) || spec.old_ids.contains(&info.id)
+}
+
 pub fn installed_jars(set: &FeatureSet, jars: &Jars) -> IndexMap<String, (String, PathBuf)> {
-    let by_id: HashMap<&str, &str> = set
-        .mods
-        .iter()
-        .filter_map(|(name, spec)| spec.id.as_deref().map(|id| (id, name.as_str())))
-        .collect();
     let mut found = IndexMap::new();
     for (info, jar) in jars {
-        if let Some(name) = by_id.get(info.id.as_str()) {
-            found.entry(name.to_string()).or_insert_with(|| (info.version.clone(), jar.clone()));
+        for (name, spec) in &set.mods {
+            if is_jar_of(spec, info) {
+                found.entry(name.clone()).or_insert_with(|| (info.version.clone(), jar.clone()));
+            }
         }
     }
     found
@@ -132,10 +141,10 @@ static SKIP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)cache|backup|\.
 pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &FeatureSet, jars: &Jars) -> IndexMap<String, FoundMod> {
     let mut found = IndexMap::new();
     let Ok(entries) = sorted_entries(config_dir) else { return found };
-    let mut known: HashSet<String> = set.mods.values().filter_map(|s| s.id.clone()).collect();
+    let mut known: HashSet<String> = HashSet::new();
     let mut taken: HashSet<String> = set.mods.keys().cloned().collect();
     for (info, jar) in jars {
-        if known.contains(&info.id) || !is_skyblock_mod(info) {
+        if known.contains(&info.id) || set.mods.values().any(|s| is_jar_of(s, info)) || !is_skyblock_mod(info) {
             continue;
         }
         known.insert(info.id.clone());
@@ -226,6 +235,31 @@ mod tests {
         assert!(is_skyblock_mod(helper));
         assert_eq!(jars[1].0.name, "SkyHanni");
         assert!(scan_mods(&dir.path().join("missing")).is_empty());
+    }
+
+    #[test]
+    fn knows_mods_by_their_old_ids_and_by_what_their_jars_provide() {
+        let dir = tempfile::tempdir().unwrap();
+        let (config, mods) = (dir.path().join("config"), dir.path().join("mods"));
+        fs::create_dir_all(config.join("nobaaddons")).unwrap();
+        fs::create_dir_all(&mods).unwrap();
+        fs::write(config.join("nobaaddons/config.json"), "{}").unwrap();
+        fs::write(config.join("skyblocker-fork.json"), "{}").unwrap();
+        fs::write(config.join("sbo-kotlin.json"), "{}").unwrap();
+        let skyblock = r#""description": "A Hypixel SkyBlock mod", "depends": {"hypixel-mod-api": "*"}"#;
+        jar(&mods.join("odin.jar"), br#"{"id": "odin-fabric", "version": "0.0.4"}"#, &[], 40);
+        jar(&mods.join("sbo.jar"), format!(r#"{{"id": "sbo-kotlin", "version": "0.2.0", {skyblock}}}"#).as_bytes(), &[], 30);
+        jar(&mods.join("fork.jar"), format!(r#"{{"id": "skyblocker-fork", "name": "Skyblocker Fork", "version": "5.0", "provides": ["skyblocker"], {skyblock}}}"#).as_bytes(), &[], 20);
+        jar(&mods.join("noba.jar"), format!(r#"{{"id": "nobaaddons", "name": "NoBaAddons", "version": "1.0.0-Beta.11", {skyblock}}}"#).as_bytes(), &[], 10);
+        jar(&mods.join("hanni.jar"), b"{\"id\": \"skyhanni\", \"version\": \"4.0\", \"description\": \"one line\nand\tanother\"}", &[], 5);
+        let set = FeatureSet::builtin();
+        let jars = scan_mods(&mods);
+        let mut found: Vec<(String, String)> = installed_jars(&set, &jars).into_iter().map(|(n, (v, _))| (n, v)).collect();
+        found.sort();
+        assert_eq!(found, [("Odin", "0.0.4"), ("SBO", "0.2.0"), ("SkyHanni", "4.0"), ("Skyblocker", "5.0")].map(|(n, v)| (n.to_string(), v.to_string())));
+        let discovered = discover_mods(&config, &HashSet::new(), &set, &jars);
+        assert_eq!(discovered.keys().collect::<Vec<_>>(), ["NoBaAddons"]);
+        assert_eq!(discovered["NoBaAddons"].paths, [config.join("nobaaddons").join("config.json")]);
     }
 
     #[test]

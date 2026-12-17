@@ -364,6 +364,12 @@ impl App {
             lines.push(format!("Found {} on its own: {}. Their settings are on the Unique tab; they aren't compared with other mods. Click Request next to one to ask for it to be supported.",
                                plural(auto.len(), "more Hypixel SkyBlock mod"), auto.join(", ")));
         }
+        let missing: Vec<&str> = self.ws.mods.values().filter(|m| m.loaded() && m.missing).map(|m| m.name.as_str()).collect();
+        if !missing.is_empty() {
+            let (it, its) = if missing.len() == 1 { ("it, or it's", "Its") } else { ("them, or they're", "Their") };
+            lines.push(format!("Not comparing {} with your other mods: the mods folder doesn't have {it} turned off there. {its} settings are on the Unique tab.",
+                               and_list(&missing)));
+        }
         let locked = self.ws.settings.iter().filter(|s| s.locked).count();
         if locked > 0 {
             lines.push(format!("Locked {}: they're shown in gray and can't be edited.", plural(locked, "debug setting")));
