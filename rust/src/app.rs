@@ -351,8 +351,9 @@ impl App {
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
+        let launches = self.read_launch_log();
         self.remember();
-        let mut lines = Vec::new();
+        let mut lines = launches;
         for m in self.ws.mods.values() {
             for err in &m.errors {
                 lines.push(format!("{}: could not read {err}", m.name));
@@ -400,6 +401,23 @@ impl App {
         let found = self.ws.mods.values().filter(|m| m.loaded()).count();
         self.note(&format!("Loaded {} settings from {} in {:.2}s.", thousands(self.ws.settings.len()),
                            plural(found, "mod"), t0.elapsed().as_secs_f64()));
+    }
+
+    fn read_launch_log(&mut self) -> Vec<String> {
+        let after = self.prefs.get("log_read").and_then(Value::as_str).unwrap_or_default().to_string();
+        let logged = scm::apply::log_file().map(|p| scm::apply::read_log(&p, &after)).unwrap_or_default();
+        let Some(last) = logged.last() else { return Vec::new() };
+        self.prefs.insert("log_read".into(), Value::String(last.when.clone()));
+        let shown: Vec<&scm::apply::Logged> = logged.iter().filter(|e| !e.text.ends_with("nothing to change.")).collect();
+        shown[shown.len().saturating_sub(10)..]
+            .iter()
+            .map(|e| {
+                let when = chrono::NaiveDateTime::parse_from_str(&e.when, "%Y-%m-%d %H:%M:%S").map_or(e.when.clone(), |t| t.format("%-d %b, %H:%M").to_string());
+                let text = e.text.split_once(": ").filter(|(head, _)| head.starts_with(APP_TITLE)).map_or(e.text.as_str(), |(_, rest)| rest);
+                let how = if e.at_start { "When the game started" } else { "When the app ran with --apply" };
+                format!("{how} ({when}): {text}")
+            })
+            .collect()
     }
 
     fn relative(&self, path: &Path) -> String {

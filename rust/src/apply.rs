@@ -4,6 +4,7 @@ use std::sync::Arc;
 use serde_json::{Map, Value};
 
 use crate::features::{self, FeatureSet};
+use crate::fsutil::atomic_write;
 use crate::text::plural;
 use crate::workspace::Workspace;
 use crate::{instance, prefs, APP_TITLE, VERSION};
@@ -18,13 +19,60 @@ pub fn folder(arg: Option<&str>, saved: &Map<String, Value>) -> Option<PathBuf> 
     saved.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from)
 }
 
+const LOG: &str = "skyblock_config_manager.log";
+const HOME_LOG: &str = ".skyblock_config_manager.log";
+const KEEP_LOG: usize = 200;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Logged {
+    pub when: String,
+    pub at_start: bool,
+    pub text: String,
+}
+
+pub fn log_file() -> Option<PathBuf> {
+    prefs::places(LOG, HOME_LOG).into_iter().find(|p| p.is_file())
+}
+
+pub fn append_log(path: &Path, when: &str, at_start: bool, lines: &[String]) -> std::io::Result<()> {
+    let old = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e),
+    };
+    let source = if at_start { "start" } else { "command" };
+    let mut all: Vec<String> = old.lines().map(str::to_string).collect();
+    all.extend(lines.iter().map(|l| format!("{when}\t{source}\t{}", l.replace(['\r', '\n', '\t'], " "))));
+    let keep = all.len().saturating_sub(KEEP_LOG);
+    atomic_write(path, &(all[keep..].join("\n") + "\n"))
+}
+
+pub fn read_log(path: &Path, after: &str) -> Vec<Logged> {
+    let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
+    text.lines()
+        .filter_map(|l| {
+            let mut parts = l.splitn(3, '\t');
+            let (when, source, text) = (parts.next()?, parts.next()?, parts.next()?);
+            (when > after).then(|| Logged { when: when.into(), at_start: source == "start", text: text.into() })
+        })
+        .collect()
+}
+
 pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
     let saved = prefs::load_prefs();
     let (set, _) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
-    match folder(arg, &saved) {
+    let lines = match folder(arg, &saved) {
         Some(f) => apply(&f, &saved, set, at_launch),
         None => vec![format!("{APP_TITLE} {VERSION}: no config folder. Run it as SkyblockConfigManager --apply <config folder>.")],
+    };
+    let when = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let at_start = at_launch || std::env::var_os("INST_MC_DIR").is_some_and(|v| !v.is_empty());
+    for path in prefs::places(LOG, HOME_LOG) {
+        if append_log(&path, &when, at_start, &lines).is_ok() {
+            break;
+        }
     }
+    lines
 }
 
 pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_launch: bool) -> Vec<String> {
@@ -82,5 +130,24 @@ mod tests {
         let again = apply(&config, &saved, set.clone(), false);
         assert!(again[0].contains("nothing to change"), "{again:?}");
         assert_eq!(folder(Some(" \"D:/mc/config\" "), &saved), Some(PathBuf::from("D:/mc/config")));
+    }
+
+    #[test]
+    fn keeps_a_short_log_of_what_it_did() {
+        let dir = tempfile::tempdir().unwrap();
+        let log = dir.path().join("skyblock_config_manager.log");
+        assert!(read_log(&log, "").is_empty());
+        append_log(&log, "2026-12-16 18:02:11", true, &["App 1.0: set 3 settings".into(), "Odin: couldn't read\nodin-config.json".into()]).unwrap();
+        append_log(&log, "2026-12-17 09:30:00", false, &["App 1.0: no conflicts".into()]).unwrap();
+        let all = read_log(&log, "");
+        assert_eq!(all.len(), 3);
+        assert_eq!(all[0], Logged { when: "2026-12-16 18:02:11".into(), at_start: true, text: "App 1.0: set 3 settings".into() });
+        assert_eq!(all[1].text, "Odin: couldn't read odin-config.json");
+        assert_eq!(read_log(&log, "2026-12-16 18:02:11"), vec![Logged { when: "2026-12-17 09:30:00".into(), at_start: false, text: "App 1.0: no conflicts".into() }]);
+        let many: Vec<String> = (0..KEEP_LOG + 5).map(|i| format!("line {i}")).collect();
+        append_log(&log, "2026-12-18 10:00:00", true, &many).unwrap();
+        let kept = read_log(&log, "");
+        assert_eq!(kept.len(), KEEP_LOG);
+        assert_eq!(kept.last().unwrap().text, format!("line {}", KEEP_LOG + 4));
     }
 }
