@@ -289,6 +289,18 @@ mod tests {
     }
 
     #[test]
+    fn keeps_numbers_keys_and_text_as_they_were_read() {
+        let text = r#"{"z": 1.0, "a": 1E5, "g": 1.0E-4, "m": -0, "big": 12345678901234567890, "f": 0.30000000000000004, "s": 1.5e-7, "e": "\u0026a \u003d \u4e2d \"q\" \\", "z2": [], "o": {}}"#;
+        let (v, comments) = parse_jsonc(text).unwrap();
+        assert!(!comments);
+        let out = to_json_text(&v, &Indent::OneLine);
+        assert_eq!(out, r#"{"z":1.0,"a":1e+5,"g":1.0e-4,"m":-0,"big":12345678901234567890,"f":0.30000000000000004,"s":1.5e-7,"e":"&a = 中 \"q\" \\","z2":[],"o":{}}"#);
+        assert_eq!(serde_json::from_str::<Value>(&out).unwrap(), v);
+        let (dup, _) = parse_jsonc(r#"{"a": 1, "b": 2, "a": 3}"#).unwrap();
+        assert_eq!(to_json_text(&dup, &Indent::OneLine), r#"{"a":3,"b":2}"#);
+    }
+
+    #[test]
     fn writes_like_python() {
         let v: Value = serde_json::from_str(r#"{"a": [1, {"b": true}], "c": {}, "d": [], "e": "é\n"}"#).unwrap();
         assert_eq!(to_json_text(&v, &Indent::OneLine), r#"{"a":[1,{"b":true}],"c":{},"d":[],"e":"é\n"}"#);

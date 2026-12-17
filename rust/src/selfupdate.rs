@@ -294,9 +294,34 @@ pub fn check_runs(binary: &Path, version: &str) -> Result<(), String> {
     Err(fail(why))
 }
 
+const MACHINE: u16 = if cfg!(target_arch = "aarch64") { 0xaa64 } else if cfg!(target_arch = "x86") { 0x14c } else { 0x8664 };
+
+fn pe_machine(head: &[u8]) -> Option<u16> {
+    let at = |i: usize, n: usize| head.get(i..i + n);
+    if at(0, 2)? != b"MZ" {
+        return None;
+    }
+    let pe = u32::from_le_bytes(at(0x3c, 4)?.try_into().ok()?) as usize;
+    if at(pe, 4)? != b"PE\0\0" {
+        return None;
+    }
+    Some(u16::from_le_bytes(at(pe + 4, 2)?.try_into().ok()?))
+}
+
+fn check_windows_app(path: &Path) -> Result<(), String> {
+    let mut head = Vec::new();
+    fs::File::open(path).and_then(|f| f.take(4096).read_to_end(&mut head)).map_err(|e| e.to_string())?;
+    match pe_machine(&head) {
+        Some(MACHINE) => Ok(()),
+        Some(_) => Err("the download is a Windows app for another kind of processor".into()),
+        None => Err("the download isn't a Windows app".into()),
+    }
+}
+
 pub fn install(downloaded: &Path, exe: &Path, version: &str) -> Result<PathBuf, String> {
     let check = |binary: &Path| check_runs(binary, version);
     if cfg!(windows) {
+        check_windows_app(downloaded)?;
         check(downloaded)?;
         replace_exe(downloaded, exe)
     } else if let Some(bundle) = bundle_of(exe).filter(|_| cfg!(target_os = "macos")) {
@@ -577,6 +602,33 @@ mod tests {
         assert_eq!(fs::read(bundle.join("Contents/Info.plist")).unwrap(), b"new plist");
         assert!(bundle.join("Contents/Resources/icon.icns").exists());
         assert!(!bundle.join("Contents.old").exists());
+    }
+
+    #[test]
+    fn knows_a_windows_app_for_this_processor_before_running_it() {
+        let mut head = vec![0u8; 512];
+        head[..2].copy_from_slice(b"MZ");
+        head[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        head[0x80..0x84].copy_from_slice(b"PE\0\0");
+        head[0x84..0x86].copy_from_slice(&MACHINE.to_le_bytes());
+        assert_eq!(pe_machine(&head), Some(MACHINE));
+        head[0x84..0x86].copy_from_slice(&0x1c0u16.to_le_bytes());
+        assert_eq!(pe_machine(&head), Some(0x1c0));
+        head[0x3c..0x40].copy_from_slice(&0x1000u32.to_le_bytes());
+        assert_eq!(pe_machine(&head), None);
+        assert_eq!(pe_machine(b"MZ"), None);
+        assert_eq!(pe_machine(b"<!DOCTYPE html><html>Not Found</html>"), None);
+        let dir = tempfile::tempdir().unwrap();
+        let html = dir.path().join("page.exe");
+        fs::write(&html, "<html>rate limited</html>").unwrap();
+        assert_eq!(check_windows_app(&html), Err("the download isn't a Windows app".into()));
+        if cfg!(windows) {
+            assert_eq!(check_windows_app(&std::env::current_exe().unwrap()), Ok(()));
+            let exe = dir.path().join("SkyblockConfigManager.exe");
+            fs::write(&exe, b"old").unwrap();
+            assert_eq!(install(&html, &exe, "9.9.9"), Err("the download isn't a Windows app".into()));
+            assert_eq!(fs::read(&exe).unwrap(), b"old");
+        }
     }
 
     #[cfg(unix)]

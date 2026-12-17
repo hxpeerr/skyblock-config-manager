@@ -36,6 +36,7 @@ pub struct ModSpec {
     pub files: Vec<String>,
     pub dir: Option<String>,
     pub id: Option<String>,
+    pub old_ids: Vec<String>,
     pub slug: Option<String>,
     pub curseforge: Option<u64>,
 }
@@ -125,6 +126,10 @@ impl FeatureSet {
                     files,
                     dir,
                     id: optional_string(spec.get("id"), &format!("{at}.id"))?,
+                    old_ids: match spec.get("old_ids") {
+                        None => Vec::new(),
+                        v => strings(v, &format!("{at}.old_ids"))?,
+                    },
                     slug: optional_string(spec.get("slug"), &format!("{at}.slug"))?,
                     curseforge,
                 },
@@ -327,6 +332,15 @@ mod tests {
             let text = BUILTIN.replacen("\"NoFrills/Configuration.json\"", &serde_json::to_string(bad).unwrap(), 1);
             assert!(FeatureSet::parse(&text, Source::BuiltIn).is_err(), "{bad} was accepted");
         }
+    }
+
+    #[test]
+    fn reads_the_ids_mods_had_before() {
+        let set = FeatureSet::builtin();
+        assert_eq!(set.mods["Odin"].old_ids, ["odin-fabric"]);
+        assert!(set.mods["Skyblocker"].old_ids.is_empty());
+        let text = BUILTIN.replacen("\"old_ids\": [\"odin-fabric\"]", "\"old_ids\": \"odin-fabric\"", 1);
+        assert_eq!(FeatureSet::parse(&text, Source::BuiltIn).unwrap_err(), "mods.Odin.old_ids must be a list");
     }
 
     #[test]

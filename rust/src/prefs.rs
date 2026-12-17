@@ -69,23 +69,25 @@ fn rename_areas(data: &mut Map<String, Value>) {
             .collect();
         data.insert("priority".into(), Value::Object(renamed));
     }
-    if let Some(Value::Object(ov)) = data.get("overrides") {
-        let renamed: Map<String, Value> =
-            ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
-        data.insert("overrides".into(), Value::Object(renamed));
+    for key in ["overrides", "fallbacks"] {
+        if let Some(Value::Object(ov)) = data.get(key) {
+            let renamed: Map<String, Value> =
+                ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
+            data.insert(key.into(), Value::Object(renamed));
+        }
     }
 }
 
-pub type Picks = (HashMap<String, String>, HashMap<String, String>);
+pub type Picks = (HashMap<String, String>, HashMap<String, String>, HashMap<String, String>);
 
-pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>) -> String {
+pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> String {
     let sorted = |m: &HashMap<String, String>| {
         let mut pairs: Vec<_> = m.iter().collect();
         pairs.sort();
         Value::Object(pairs.into_iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
     };
     let data = serde_json::json!({"format": PICKS_FORMAT, "app": crate::APP_TITLE, "version": crate::VERSION,
-                                  "priority": sorted(priority), "overrides": sorted(overrides)});
+                                  "priority": sorted(priority), "overrides": sorted(overrides), "fallbacks": sorted(fallbacks)});
     serde_json::to_string_pretty(&data).unwrap_or_default() + "\n"
 }
 
@@ -100,16 +102,49 @@ pub fn read_picks(text: &str) -> Result<Picks, String> {
         return Err("This file has no picks in it. Pick one saved with Export… on the Priorities page.".into());
     }
     rename_areas(&mut data);
-    Ok((string_map(&data, "priority"), string_map(&data, "overrides")))
+    Ok((string_map(&data, "priority"), string_map(&data, "overrides"), string_map(&data, "fallbacks")))
 }
 
 pub fn load_prefs() -> Map<String, Value> {
+    saved_prefs().unwrap_or_default()
+}
+
+pub fn saved_prefs() -> Option<Map<String, Value>> {
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = prefs_files()
         .into_iter()
         .filter_map(|p| std::fs::metadata(&p).and_then(|m| m.modified()).ok().map(|t| (t, p)))
         .collect();
     found.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
-    found.iter().find_map(|(_, path)| read_prefs(path)).unwrap_or_default()
+    found.iter().find_map(|(_, path)| read_prefs(path))
+}
+
+pub fn merge_prefs(base: &Map<String, Value>, mine: &Map<String, Value>, disk: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = disk.clone();
+    for key in base.keys().chain(mine.keys().filter(|k| !base.contains_key(*k))) {
+        let (b, m) = (base.get(key), mine.get(key));
+        if b == m {
+            continue;
+        }
+        if let (Some(Value::Object(b)), Some(Value::Object(m))) = (b, m) && let Some(Value::Object(d)) = out.get_mut(key) {
+            for sub in b.keys().chain(m.keys().filter(|k| !b.contains_key(*k))) {
+                match (b.get(sub) == m.get(sub), m.get(sub)) {
+                    (true, _) => {}
+                    (false, Some(v)) => {
+                        d.insert(sub.clone(), v.clone());
+                    }
+                    (false, None) => {
+                        d.remove(sub);
+                    }
+                }
+            }
+            continue;
+        }
+        match m {
+            Some(v) => out.insert(key.clone(), v.clone()),
+            None => out.remove(key),
+        };
+    }
+    out
 }
 
 pub fn save_prefs(prefs: &Map<String, Value>) {
@@ -158,7 +193,10 @@ pub fn add_recent(prefs: &mut Map<String, Value>, dir: &Path) {
 }
 
 pub fn detect_config_dir(hints: &[String], set: &FeatureSet) -> Option<PathBuf> {
-    let mut cands: Vec<PathBuf> = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).collect();
+    if let Some(chosen) = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).find(|h| h.is_dir()) {
+        return Some(chosen);
+    }
+    let mut cands: Vec<PathBuf> = Vec::new();
     let mut bases: Vec<PathBuf> = std::env::current_dir().ok().into_iter().collect();
     if let Some(exe) = exe_dir() {
         if let Some(parent) = exe.parent() {
@@ -201,15 +239,46 @@ mod tests {
     fn exports_and_imports_picks() {
         let priority = HashMap::from([("Dungeons".to_string(), "Odin".to_string()), ("Mining".into(), "SkyHanni".into())]);
         let overrides = HashMap::from([("Dungeons/Dungeon Map".to_string(), "Off".to_string())]);
-        let text = picks_text(&priority, &overrides);
+        let fallbacks = HashMap::from([("Misc".to_string(), "Odin".to_string()), ("Dungeons/Score Display".into(), "Skyblocker".into())]);
+        let text = picks_text(&priority, &overrides, &fallbacks);
         assert!(text.find("\"Dungeons\"").unwrap() < text.find("\"Mining\"").unwrap());
-        assert_eq!(read_picks(&text), Ok((priority, overrides)));
+        assert_eq!(read_picks(&text), Ok((priority, overrides, fallbacks)));
         let old = read_picks("\u{feff}{\"theme\": \"dark\", \"priority\": {\"Garden\": \"SkyHanni\", \"Bad\": 3}}").unwrap();
         assert_eq!(old.0, HashMap::from([("Farming".to_string(), "SkyHanni".to_string())]));
-        assert!(old.1.is_empty());
+        assert!(old.1.is_empty() && old.2.is_empty());
         assert!(read_picks("{\"format\": 2, \"priority\": {}}").unwrap_err().contains("newer version"));
         assert!(read_picks("{\"theme\": \"dark\"}").unwrap_err().contains("no picks"));
         assert!(read_picks("[]").is_err());
+    }
+
+    #[test]
+    fn keeps_what_another_window_saved_and_what_this_one_changed() {
+        let map = |v: Value| v.as_object().unwrap().clone();
+        let base = map(serde_json::json!({"theme": "dark", "game_version": "26.2", "priority": {"Dungeons": "Odin", "Mining": "SkyHanni", "Slayers": "Odin"},
+                                          "overrides": {}, "recent_dirs": ["a"]}));
+        let mut mine = base.clone();
+        mine.insert("theme".into(), "light".into());
+        mine.insert("priority".into(), serde_json::json!({"Dungeons": "Skyblocker", "Mining": "SkyHanni", "Fishing": "Feesh"}));
+        mine.remove("game_version");
+        let disk = map(serde_json::json!({"theme": "dark", "game_version": "26.2", "priority": {"Dungeons": "Odin", "Mining": "Firmament", "Slayers": "Odin", "Farming": "SkyHanni"},
+                                          "overrides": {"Dungeons/Dungeon Map": "Off"}, "recent_dirs": ["b", "a"], "log_read": "2026-12-17 10:00:00"}));
+        let merged = merge_prefs(&base, &mine, &disk);
+        assert_eq!(Value::Object(merged), serde_json::json!({"theme": "light", "priority": {"Dungeons": "Skyblocker", "Mining": "Firmament", "Farming": "SkyHanni", "Fishing": "Feesh"},
+                                                             "overrides": {"Dungeons/Dungeon Map": "Off"}, "recent_dirs": ["b", "a"], "log_read": "2026-12-17 10:00:00"}));
+        assert_eq!(merge_prefs(&base, &base, &disk), disk);
+        assert_eq!(merge_prefs(&Map::new(), &mine, &Map::new()), mine);
+    }
+
+    #[test]
+    fn opens_the_saved_folder_while_it_is_there() {
+        let set = FeatureSet::builtin();
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("fresh/config");
+        std::fs::create_dir_all(&fresh).unwrap();
+        let hint = fresh.to_string_lossy().into_owned();
+        assert_eq!(detect_config_dir(&[hint], &set), Some(fresh.clone()));
+        let gone = dir.path().join("gone/config").to_string_lossy().into_owned();
+        assert_ne!(detect_config_dir(&[gone], &set), Some(dir.path().join("gone/config")));
     }
 
     #[test]

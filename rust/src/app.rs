@@ -167,6 +167,8 @@ enum Action {
     FindFolders,
     SetHook(bool),
     SetAgent(bool),
+    HookThisCopy,
+    AgentThisCopy,
     ShowArgument,
     OpenRestore,
     Resolve(Option<String>),
@@ -195,6 +197,7 @@ enum Action {
 pub struct App {
     ws: Workspace,
     prefs: Map<String, Value>,
+    prefs_base: Map<String, Value>,
     path_text: String,
     tab: Tab,
     status: String,
@@ -213,7 +216,7 @@ pub struct App {
     folders: Option<Folders>,
     scanning: bool,
     hook: Option<Hook>,
-    agent_on: bool,
+    agent: agent::Status,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -232,11 +235,23 @@ pub struct App {
     install_error: Option<String>,
 }
 
-fn agent_on() -> bool {
+fn agent_status() -> agent::Status {
     match (agent::jar(), std::env::current_exe()) {
-        (Some(jar), Ok(exe)) => agent::is_on(&jar, &exe),
-        _ => false,
+        (Some(jar), Ok(exe)) => agent::status(&jar, &exe),
+        _ => agent::Status::default(),
     }
+}
+
+fn pinned_note(pinned: &[(String, String)]) -> String {
+    let named: Vec<String> = pinned.iter().take(3).map(|(area, m)| format!("{m} for {area}")).collect();
+    let more = plural(pinned.len().saturating_sub(3), "more area");
+    let mut list: Vec<&str> = named.iter().map(String::as_str).collect();
+    if pinned.len() > 3 {
+        list.push(&more);
+    }
+    let them = if pinned.len() == 1 { "it" } else { "them" };
+    format!("Saved {} as your {}, so a newer mod list won't change {them}. You can change {them} on the Priorities page.",
+            and_list(&list), if pinned.len() == 1 { "pick" } else { "picks" })
 }
 
 impl App {
@@ -253,15 +268,16 @@ impl App {
             .filter(|v| set.game_versions.iter().any(|g| g == v))
             .map(str::to_string)
             .unwrap_or_else(|| set.default_game_version.clone());
-        let ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
+        let mut ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
+        ws.set_fallbacks(prefs::string_map(&prefs, "fallbacks"));
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
         let mut app = App {
-            ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
+            ws, prefs_base: prefs.clone(), prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent_on: agent_on(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -270,7 +286,14 @@ impl App {
         }
         app.log(&format!("Using {}.", app.ws.set.describe()));
         let hint = app.prefs.get("config_dir").and_then(Value::as_str).unwrap_or("").to_string();
-        match prefs::detect_config_dir(&[hint], &app.ws.set) {
+        let found = prefs::detect_config_dir(std::slice::from_ref(&hint), &app.ws.set);
+        if !hint.is_empty() && found.as_deref() != Some(Path::new(&hint)) {
+            app.log(&match &found {
+                Some(f) => format!("Your config folder {hint} isn't there anymore, so the app opened {} instead. Pick the old one under Recent once it's back.", f.display()),
+                None => format!("Your config folder {hint} isn't there anymore. Choose your Minecraft config folder."),
+            });
+        }
+        match found {
             Some(folder) => app.load_now(&folder.to_string_lossy()),
             None => app.say("Choose your Minecraft config folder to begin."),
         }
@@ -284,7 +307,7 @@ impl App {
 
     fn set_dark(&mut self, dark: bool) {
         self.prefs.insert("theme".into(), Value::String(if dark { "dark" } else { "light" }.into()));
-        prefs::save_prefs(&self.prefs);
+        self.save_prefs();
         self.ctx.set_theme(if dark { egui::Theme::Dark } else { egui::Theme::Light });
         self.ctx.request_repaint();
     }
@@ -310,7 +333,26 @@ impl App {
     fn remember(&mut self) {
         self.prefs.insert("priority".into(), serde_json::to_value(&self.ws.priority).unwrap_or_default());
         self.prefs.insert("overrides".into(), serde_json::to_value(&self.ws.overrides).unwrap_or_default());
-        prefs::save_prefs(&self.prefs);
+        self.prefs.insert("fallbacks".into(), serde_json::to_value(&self.ws.fallbacks).unwrap_or_default());
+        self.save_prefs();
+    }
+
+    fn save_prefs(&mut self) {
+        let disk = prefs::saved_prefs().unwrap_or_else(|| self.prefs_base.clone());
+        let merged = prefs::merge_prefs(&self.prefs_base, &self.prefs, &disk);
+        prefs::save_prefs(&merged);
+        let (priority, overrides) = (prefs::string_map(&merged, "priority"), prefs::string_map(&merged, "overrides"));
+        let fallbacks = prefs::string_map(&merged, "fallbacks");
+        self.prefs_base = merged.clone();
+        self.prefs = merged;
+        if priority != self.ws.priority || overrides != self.ws.overrides || fallbacks != self.ws.fallbacks {
+            self.ws.priority = priority;
+            self.ws.overrides = overrides;
+            self.ws.fallbacks = fallbacks;
+            self.ws.recompute();
+            self.changed();
+            self.log("Picked up the picks you made in another window of the app.");
+        }
     }
 
     fn load(&mut self, folder: &str) {
@@ -345,11 +387,17 @@ impl App {
         let folder = self.ws.folder.clone().unwrap_or_default();
         self.follow_instance_version(&folder);
         self.hook = prism::find(&folder);
+        self.agent = agent_status();
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
+        let pinned = self.ws.pin_picks();
+        let launches = self.read_launch_log();
         self.remember();
-        let mut lines = Vec::new();
+        let mut lines = launches;
+        if !pinned.is_empty() {
+            lines.push(pinned_note(&pinned));
+        }
         for m in self.ws.mods.values() {
             for err in &m.errors {
                 lines.push(format!("{}: could not read {err}", m.name));
@@ -359,6 +407,12 @@ impl App {
         if !auto.is_empty() {
             lines.push(format!("Found {} on its own: {}. Their settings are on the Unique tab; they aren't compared with other mods. Click Request next to one to ask for it to be supported.",
                                plural(auto.len(), "more Hypixel SkyBlock mod"), auto.join(", ")));
+        }
+        let missing: Vec<&str> = self.ws.mods.values().filter(|m| m.loaded() && m.missing).map(|m| m.name.as_str()).collect();
+        if !missing.is_empty() {
+            let (it, its) = if missing.len() == 1 { ("it, or it's", "Its") } else { ("them, or they're", "Their") };
+            lines.push(format!("Not comparing {} with your other mods: the mods folder doesn't have {it} turned off there. {its} settings are on the Unique tab.",
+                               and_list(&missing)));
         }
         let locked = self.ws.settings.iter().filter(|s| s.locked).count();
         if locked > 0 {
@@ -399,6 +453,23 @@ impl App {
                            plural(found, "mod"), t0.elapsed().as_secs_f64()));
     }
 
+    fn read_launch_log(&mut self) -> Vec<String> {
+        let after = self.prefs.get("log_read").and_then(Value::as_str).unwrap_or_default().to_string();
+        let logged = scm::apply::log_file().map(|p| scm::apply::read_log(&p, &after)).unwrap_or_default();
+        let Some(last) = logged.last() else { return Vec::new() };
+        self.prefs.insert("log_read".into(), Value::String(last.when.clone()));
+        let shown: Vec<&scm::apply::Logged> = logged.iter().filter(|e| !e.text.ends_with("nothing to change.")).collect();
+        shown[shown.len().saturating_sub(10)..]
+            .iter()
+            .map(|e| {
+                let when = chrono::NaiveDateTime::parse_from_str(&e.when, "%Y-%m-%d %H:%M:%S").map_or(e.when.clone(), |t| t.format("%-d %b, %H:%M").to_string());
+                let text = e.text.split_once(": ").filter(|(head, _)| head.starts_with(APP_TITLE)).map_or(e.text.as_str(), |(_, rest)| rest);
+                let how = if e.at_start { "When the game started" } else { "When the app ran with --apply" };
+                format!("{how} ({when}): {text}")
+            })
+            .collect()
+    }
+
     fn relative(&self, path: &Path) -> String {
         let folder = self.ws.folder.as_deref().unwrap_or(Path::new(""));
         path.strip_prefix(folder).unwrap_or(path).to_string_lossy().replace('\\', "/")
@@ -409,10 +480,13 @@ impl App {
             self.dialog = Some(Dialog::Error { title: "Couldn't find your home folder".into(), text: "The helper file goes in your home folder, and the app couldn't tell where that is.".into() });
             return;
         };
+        let switching = on && self.agent.on;
         match std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| agent::write(&jar, &exe, on)) {
             Ok(()) => {
-                self.agent_on = on;
-                if on {
+                self.agent = agent_status();
+                if switching {
+                    self.note("The Java argument now runs this copy of the app, so the game starts with the picks you make here.");
+                } else if on {
                     self.note("Add the Java argument to your launcher, and the game applies your picks each time it starts.");
                     self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));
                 } else {
@@ -436,9 +510,12 @@ impl App {
         }
         let key = path_key(&hook.cfg.to_string_lossy());
         let mut hooks = self.prefs.get("prism_hooks").and_then(Value::as_object).cloned().unwrap_or_default();
+        let switching = on && hook.on;
         let result = if on {
             std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| prism::install(&hook, &exe)).map(|change| {
-                hooks.insert(key, change.to_json());
+                if !switching {
+                    hooks.insert(key, change.to_json());
+                }
             })
         } else {
             let change = hooks.get(&key).and_then(prism::Change::from_json);
@@ -449,9 +526,11 @@ impl App {
         match result {
             Ok(()) => {
                 self.prefs.insert("prism_hooks".into(), Value::Object(hooks));
-                prefs::save_prefs(&self.prefs);
+                self.save_prefs();
                 self.hook = self.ws.folder.as_deref().and_then(prism::find);
-                self.note(&if on {
+                self.note(&if switching {
+                    format!("{launcher} now runs this copy of the app when it starts this instance, so the game starts with the picks you make here.")
+                } else if on {
                     format!("{launcher} now applies your picks each time it starts this instance. Turn this off before you move or delete the app.")
                 } else {
                     format!("{launcher} no longer runs the app when it starts this instance.")
@@ -477,7 +556,7 @@ impl App {
         else {
             return;
         };
-        let text = prefs::picks_text(&self.ws.priority, &self.ws.overrides);
+        let text = prefs::picks_text(&self.ws.priority, &self.ws.overrides, &self.ws.fallbacks);
         match scm::fsutil::atomic_write(&path, &text) {
             Ok(()) => {
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -491,14 +570,16 @@ impl App {
         let Some(path) = rfd::FileDialog::new().set_title("Import picks").add_filter("Picks", &["json"]).pick_file() else { return };
         let read = scm::fsutil::read_text(&path).map_err(|e| e.to_string()).and_then(|text| prefs::read_picks(&text));
         match read {
-            Ok((priority, overrides)) => {
+            Ok((priority, overrides, fallbacks)) => {
                 self.ws.priority = priority;
                 self.ws.overrides = overrides;
-                self.ws.recompute();
+                self.ws.set_fallbacks(fallbacks);
+                let summary = self.picks_summary();
+                self.ws.pin_picks();
                 self.remember();
                 self.changed();
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                self.note(&format!("Imported {} from {name}. They replace the picks you had.", self.picks_summary()));
+                self.note(&format!("Imported {summary} from {name}. They replace the picks you had."));
             }
             Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't import picks".into(), text: e }),
         }
@@ -666,6 +747,11 @@ impl App {
             self.ws.files[f].warned = true;
         }
         let (saved, errors) = self.ws.save();
+        let pinned = self.ws.pin_picks();
+        self.remember();
+        if !pinned.is_empty() {
+            self.log(&pinned_note(&pinned));
+        }
         self.changed();
         if !saved.is_empty() {
             self.log(&format!("Saved {}: {}. Originals are kept as .bak_* files.", plural(saved.len(), "file"), saved.join(", ")));
@@ -696,6 +782,8 @@ impl App {
                 Action::FindFolders => self.find_folders(),
                 Action::SetHook(on) => self.set_hook(on),
                 Action::SetAgent(on) => self.set_agent(on),
+                Action::HookThisCopy => self.set_hook(true),
+                Action::AgentThisCopy => self.set_agent(true),
                 Action::ShowArgument => {
                     if let Some(jar) = agent::jar() {
                         self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));
@@ -708,7 +796,7 @@ impl App {
                 Action::CheckUpdates => self.check_updates(),
                 Action::AutoFeatures(on) => {
                     self.prefs.insert("auto_update_features".into(), Value::Bool(on));
-                    prefs::save_prefs(&self.prefs);
+                    self.save_prefs();
                     if on {
                         self.check_features(true);
                     }

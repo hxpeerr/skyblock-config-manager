@@ -94,7 +94,14 @@ pub fn parse_value(text: &str, old: &Value) -> Result<Value, String> {
             "false" | "0" | "no" | "off" => Ok(Value::Bool(false)),
             _ => Err("Enter true or false.".into()),
         },
-        Value::Number(n) if is_int(n) => parse_int(t).ok_or_else(|| "Enter a whole number.".to_string()),
+        Value::Number(n) if is_int(n) => {
+            let v = parse_int(t).ok_or("Enter a whole number.")?;
+            let small = |n: &Number| n.as_i64().is_some_and(|x| i32::try_from(x).is_ok());
+            if small(n) && !v.as_number().is_some_and(small) {
+                return Err(format!("Enter a whole number from {} to {}.", i32::MIN, i32::MAX));
+            }
+            Ok(v)
+        }
         Value::Number(_) => {
             let clean = without_digit_underscores(t).ok_or("Enter a number.")?;
             let x: f64 = clean.parse().map_err(|_| "Enter a number.")?;
@@ -196,6 +203,9 @@ mod tests {
         assert_eq!(parse_value("1_000", &json!(5)).unwrap().to_string(), "1000");
         assert_eq!(parse_value("-007", &json!(5)).unwrap().to_string(), "-7");
         assert!(parse_value("1.5", &json!(5)).is_err());
+        assert_eq!(parse_value("2147483647", &json!(5)).unwrap().to_string(), "2147483647");
+        assert_eq!(parse_value("-2147483649", &json!(5)).unwrap_err(), "Enter a whole number from -2147483648 to 2147483647.");
+        assert_eq!(parse_value("99999999999", &json!(1734567890123u64)).unwrap().to_string(), "99999999999");
         assert_eq!(parse_value("1e-5", &json!(0.5)).unwrap().to_string(), "1e-05");
         assert_eq!(parse_value("3", &json!(0.5)).unwrap().to_string(), "3.0");
         assert_eq!(parse_value("inf", &json!(0.5)).unwrap_err(), "Enter a finite number.");

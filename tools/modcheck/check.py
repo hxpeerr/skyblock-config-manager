@@ -2,6 +2,7 @@ import argparse
 import concurrent.futures
 import datetime as dt
 import difflib
+import io
 import json
 import os
 import re
@@ -11,6 +12,7 @@ import sys
 import urllib.error
 import urllib.parse
 import urllib.request
+import zipfile
 from pathlib import Path
 
 import extract
@@ -364,8 +366,64 @@ def modrinth_latest(slug):
     if not versions:
         return None
     v = versions[0]
+    jar = next((f["url"] for f in v.get("files", []) if f.get("primary")), None) or next((f["url"] for f in v.get("files", [])), None)
     return {"version": v["version_number"], "date": v["date_published"][:10], "game_versions": v.get("game_versions", []),
-            "url": f"https://modrinth.com/mod/{slug}/version/{v['id']}"}
+            "url": f"https://modrinth.com/mod/{slug}/version/{v['id']}", "jar": jar}
+
+
+class RemoteFile(io.RawIOBase):
+    BLOCK = 1 << 16
+
+    def __init__(self, url):
+        self.url, self.pos, self.blocks, self.whole = url, 0, {}, None
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": UA, "Range": "bytes=0-0"}), timeout=60) as r:
+            body = r.read()
+            if r.status == 206:
+                self.size = int(r.headers["Content-Range"].rsplit("/", 1)[1])
+            else:
+                self.whole, self.size = body, len(body)
+
+    def readable(self):
+        return True
+
+    def seekable(self):
+        return True
+
+    def tell(self):
+        return self.pos
+
+    def seek(self, offset, whence=0):
+        self.pos = offset if whence == 0 else self.pos + offset if whence == 1 else self.size + offset
+        return self.pos
+
+    def block(self, i):
+        if i not in self.blocks:
+            start = i * self.BLOCK
+            if self.whole is not None:
+                self.blocks[i] = self.whole[start:start + self.BLOCK]
+            else:
+                rng = f"bytes={start}-{min(self.size, start + self.BLOCK) - 1}"
+                with urllib.request.urlopen(urllib.request.Request(self.url, headers={"User-Agent": UA, "Range": rng}), timeout=60) as r:
+                    self.blocks[i] = r.read()
+        return self.blocks[i]
+
+    def read(self, n=-1):
+        n = self.size - self.pos if n is None or n < 0 else min(n, self.size - self.pos)
+        out = bytearray()
+        while len(out) < n:
+            at = self.pos + len(out)
+            chunk = self.block(at // self.BLOCK)[at % self.BLOCK:][:n - len(out)]
+            if not chunk:
+                break
+            out += chunk
+        self.pos += len(out)
+        return bytes(out)
+
+
+def jar_ids(url):
+    with zipfile.ZipFile(RemoteFile(url)) as z:
+        meta = json.loads(re.sub(r"[\x00-\x1f]", " ", z.read("fabric.mod.json").decode("utf-8-sig")))
+    return str(meta.get("id") or ""), [p for p in meta.get("provides") or [] if isinstance(p, str)]
 
 
 CF_NAME = re.compile(r"[-_ ]v?(\d+(?:\.\d+)+\S*)$")
@@ -481,6 +539,11 @@ def check_releases(report, features, mods, infos):
                 out["modrinth"] = modrinth_latest(mod["slug"])
             except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
                 errors.append(f"Modrinth: {describe(e)}")
+            if mod.get("id") and (out.get("modrinth") or {}).get("jar"):
+                try:
+                    out["ids"] = jar_ids(out["modrinth"]["jar"])
+                except (urllib.error.URLError, OSError, ValueError, KeyError, zipfile.BadZipFile) as e:
+                    errors.append(f"Modrinth jar: {describe(e)}")
         if mod.get("curseforge"):
             try:
                 out["curseforge"] = curseforge_latest(curseforge_project(mod["curseforge"]))
@@ -507,7 +570,7 @@ def check_releases(report, features, mods, infos):
             report.problems += [f"{name} {e}" for e in errors]
 
     newest_app = max(features["game_versions"], key=vt)
-    new_mc, moved, cf_found, behind = {}, [], [], []
+    new_mc, moved, cf_found, behind, ids = {}, [], [], [], []
     for name, out in found.items():
         mod = features["mods"][name]
         project = projects.get(mod.get("slug") or "")
@@ -522,6 +585,10 @@ def check_releases(report, features, mods, infos):
         known = {norm_repo(r) for r in [repo] + mods.get(name, {}).get("old_repos", []) if r}
         if project and project.get("source_url") and repo and norm_repo(project["source_url"]) not in known:
             moved.append(f"{name}: Modrinth links the source to {project['source_url']}, but tools/modcheck/mods.json has {repo}. If that link is outdated, add it to `old_repos` there")
+        if out.get("ids"):
+            jar_id, provides = out["ids"]
+            if mod["id"] != jar_id and mod["id"] not in provides and jar_id not in mod.get("old_ids", []):
+                ids.append(f"{name}: its newest jar ({out['modrinth']['version']}) has the id {code(jar_id)}, but features.jsonc has {code(mod['id'])}")
         if out.get("curseforge_found"):
             p = out["curseforge_found"]
             cf_found.append(f"{name}: {p['url']} (project {p['id']}). Add `\"curseforge\": {p['id']}` to its entry in features.jsonc so the app checks CurseForge for its updates too")
@@ -533,6 +600,8 @@ def check_releases(report, features, mods, infos):
             behind.append(f"{name}: its newest release is from {max(dates)}, but the newest commit on {code(info['branch'])} is from {info['date']}. Its releases may come from another branch or repo. Set `branch` (a branch name, or `release` for its newest release) or `repo` in tools/modcheck/mods.json")
     lines = [f"Minecraft {v}: {', '.join(sorted(n))}" for v, n in sorted(new_mc.items(), key=lambda x: vt(x[0]))]
     report.act("minecraft", "Minecraft versions that mods support but the app doesn't list yet. Add them to `game_versions` in features.jsonc", lines)
+    report.act("ids", "Mods whose newest jar has an id the app doesn't know, so the app treats them as not installed and leaves them out of shared features. "
+                      "Put the new id in `id` in features.jsonc and add the old one to `old_ids`", ids)
     report.act("moved", "Source repos that moved", moved)
     report.act("curseforge", "Mods that are also on CurseForge", cf_found)
     report.act("behind", "Sources that look older than the newest release", behind)
@@ -707,6 +776,8 @@ def title_of(report):
         parts.append("new Minecraft version")
     if c.get("new_mods"):
         parts.append(f"{c['new_mods']} unsupported mod{'s' * (c['new_mods'] != 1)}")
+    if c.get("ids"):
+        parts.append(f"{c['ids']} mod{'s' * (c['ids'] != 1)} with a new id")
     if c.get("broken"):
         parts.append(f"{c['broken']} mod{'s' * (c['broken'] != 1)} couldn't be read")
     rest = sum(v for k, v in c.items() if k in ("moved", "curseforge", "behind"))
@@ -735,7 +806,7 @@ def main():
     ap.add_argument("--report", type=Path, help="write the Markdown report here instead of printing it")
     ap.add_argument("--json", type=Path, help="write a short JSON summary here")
     ap.add_argument("--search", metavar="REGEX", help="search the settings read by the last run")
-    ap.add_argument("--strict", action="store_true", help="exit with an error when a mapped setting is missing or a mod couldn't be read")
+    ap.add_argument("--strict", action="store_true", help="exit with an error when a mapped setting is missing, a mod couldn't be read or a mod's jar has a new id")
     args = ap.parse_args()
     if args.search:
         search(args.search)
@@ -804,7 +875,7 @@ def main():
         print(f"Saved snapshots for {len(rows_by_mod)} mods.", file=sys.stderr)
         if write_descriptions(rows_by_mod, features["mods"]):
             print("Updated descriptions.json.", file=sys.stderr)
-    if args.strict and any(report.counts.get(k) for k in ("missing", "not_switch", "broken")):
+    if args.strict and any(report.counts.get(k) for k in ("missing", "not_switch", "broken", "ids")):
         sys.exit("The mod list doesn't match the mods' sources. See the report.")
 
 

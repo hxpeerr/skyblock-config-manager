@@ -63,6 +63,7 @@ pub struct ModInfo {
     pub jar: Option<PathBuf>,
     pub latest: Option<(String, State)>,
     pub auto: bool,
+    pub missing: bool,
     pub id: Option<String>,
     by_key: Vec<usize>,
 }
@@ -70,7 +71,7 @@ pub struct ModInfo {
 impl ModInfo {
     fn new(name: &str, auto: bool) -> ModInfo {
         ModInfo { name: name.into(), search: name.to_lowercase(), files: Vec::new(), errors: Vec::new(), settings: 0..0, shared: 0,
-                  installed: None, jar: None, latest: None, auto, id: None, by_key: Vec::new() }
+                  installed: None, jar: None, latest: None, auto, missing: false, id: None, by_key: Vec::new() }
     }
 
     pub fn loaded(&self) -> bool {
@@ -113,6 +114,7 @@ pub struct Workspace {
     pub changed: BTreeMap<usize, Value>,
     pub priority: HashMap<String, String>,
     pub overrides: HashMap<String, String>,
+    pub fallbacks: HashMap<String, String>,
     pub features: Vec<Feature>,
     pub choices: IndexMap<String, Vec<String>>,
     pub owner: HashMap<String, String>,
@@ -120,6 +122,22 @@ pub struct Workspace {
     pub unique: Vec<usize>,
     pub unreadable: Vec<PathBuf>,
     ruled: Vec<usize>,
+}
+
+fn move_keys(features: &[Feature], areas: &[String], map: &mut HashMap<String, String>) {
+    let keys: HashSet<&str> = features.iter().map(|f| f.key.as_str()).chain(areas.iter().map(String::as_str)).collect();
+    let mut stale: Vec<String> = map.keys().filter(|k| !keys.contains(k.as_str())).cloned().collect();
+    stale.sort();
+    for old in stale {
+        let moved = features
+            .iter()
+            .filter(|f| old.strip_suffix(f.name.as_str()).is_some_and(|area| area.len() > 1 && area.ends_with('/')))
+            .max_by_key(|f| f.name.len());
+        if let Some(f) = moved.filter(|f| !map.contains_key(&f.key)) {
+            let value = map.remove(&old).expect("listed above");
+            map.insert(f.key.clone(), value);
+        }
+    }
 }
 
 fn features_of(set: &FeatureSet) -> Vec<Feature> {
@@ -148,7 +166,7 @@ impl Workspace {
                game_version: &str) -> Workspace {
         let features = features_of(&set);
         let mut ws = Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
-                                 settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, features,
+                                 settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, fallbacks: HashMap::new(), features,
                                  choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(), unique: Vec::new(),
                                  unreadable: Vec::new(), ruled: Vec::new() };
         ws.move_overrides();
@@ -156,21 +174,14 @@ impl Workspace {
     }
 
     fn move_overrides(&mut self) {
-        let keys: HashSet<&str> = self.features.iter().map(|f| f.key.as_str()).collect();
-        let mut stale: Vec<String> = self.overrides.keys().filter(|k| !keys.contains(k.as_str())).cloned().collect();
-        stale.sort();
-        for old in stale {
-            let moved = self
-                .features
-                .iter()
-                .filter(|f| old.strip_suffix(f.name.as_str()).is_some_and(|area| area.len() > 1 && area.ends_with('/')))
-                .max_by_key(|f| f.name.len());
-            if let Some(f) = moved.filter(|f| !self.overrides.contains_key(&f.key)) {
-                let key = f.key.clone();
-                let mod_name = self.overrides.remove(&old).expect("listed above");
-                self.overrides.insert(key, mod_name);
-            }
-        }
+        move_keys(&self.features, &self.set.areas, &mut self.overrides);
+        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+    }
+
+    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+        self.fallbacks = fallbacks;
+        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+        self.recompute();
     }
 
     pub fn load(&mut self, folder: &Path) -> Result<(), String> {
@@ -188,6 +199,9 @@ impl Workspace {
                 m.installed = Some(version);
                 m.jar = Some(jar);
             }
+        }
+        for (name, m) in b.mods.iter_mut() {
+            m.missing = !jars.is_empty() && m.installed.is_none() && set.mods.get(name).is_some_and(|s| s.id.is_some());
         }
         let found = discover_mods(&folder, &b.claimed, &set, &jars);
         b.add(&set, found.into_iter().map(|(name, f)| Plan { name, prefixed: false, paths: f.paths, found: Some((f.id, f.version, f.jar)) }).collect());
@@ -245,7 +259,7 @@ impl Workspace {
         for spec in &self.set.features {
             let mut switches = IndexMap::new();
             for (mod_name, sw) in &spec.mods {
-                let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded()) else { continue };
+                let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded() && !m.missing) else { continue };
                 if matches!(sw, SwitchSpec::NoSwitch) {
                     switches.insert(mod_name.clone(), Vec::new());
                     continue;
@@ -320,11 +334,14 @@ impl Workspace {
         let mut owner: HashMap<String, String> = HashMap::new();
         for later in [false, true] {
             for (area, pool) in choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
+                let usable = |w: &&String| pool.contains(*w);
+                let follow = |old: &&str| self.priority.get(*old).filter(usable).or_else(|| owner.get(*old));
                 let want = self
                     .priority
                     .get(area)
-                    .or_else(|| split.get(area.as_str()).and_then(|old| owner.get(*old)))
-                    .filter(|w| pool.contains(w))
+                    .filter(usable)
+                    .or_else(|| self.fallbacks.get(area).filter(usable))
+                    .or_else(|| split.get(area.as_str()).and_then(follow).filter(usable))
                     .cloned();
                 owner.insert(area.clone(), want.unwrap_or_else(|| pool[0].clone()));
             }
@@ -332,7 +349,7 @@ impl Workspace {
         self.choices = choices;
         self.owner = owner;
 
-        let Workspace { features, settings, mods, overrides, owner, set, .. } = self;
+        let Workspace { features, settings, mods, overrides, fallbacks, owner, set, .. } = self;
         let (mut ruled, mut seen, mut order) = (Vec::new(), HashSet::new(), Vec::new());
         for f in features.iter_mut() {
             f.winner = None;
@@ -345,7 +362,7 @@ impl Workspace {
             let winner = match choice {
                 Some(OFF | LEAVE) => None,
                 Some(ov) if pick(ov).is_some() => pick(ov),
-                _ => Some(pick(owner).unwrap_or(0)),
+                _ => Some(pick(owner).or_else(|| fallbacks.get(&f.key).and_then(|m| pick(m))).unwrap_or(0)),
             };
             let leave = choice == Some(LEAVE);
             let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| Some(i) != winner));
@@ -387,6 +404,28 @@ impl Workspace {
     pub fn set_priority(&mut self, area: &str, mod_name: &str) {
         self.priority.insert(area.into(), mod_name.into());
         self.recompute();
+    }
+
+    pub fn pin_picks(&mut self) -> Vec<(String, String)> {
+        let mut pinned = Vec::new();
+        for (area, pool) in &self.choices {
+            let Some(owner) = self.owner.get(area) else { continue };
+            match self.priority.get(area) {
+                None => pinned.push((area.clone(), owner.clone())),
+                Some(pick) if !pool.contains(pick) => {
+                    self.fallbacks.insert(area.clone(), owner.clone());
+                }
+                Some(_) => {}
+            }
+        }
+        self.priority.extend(pinned.iter().cloned());
+        for f in self.features.iter().filter(|f| f.live() && !self.overrides.contains_key(&f.key)) {
+            let lacks = self.owner.get(&f.area).is_some_and(|m| !f.switches.contains_key(m));
+            if let Some(w) = f.winner.as_ref().filter(|_| lacks) {
+                self.fallbacks.insert(f.key.clone(), w.clone());
+            }
+        }
+        pinned
     }
 
     pub fn set_override(&mut self, feature_key: &str, mod_name: Option<&str>) {
@@ -777,6 +816,26 @@ mod tests {
     }
 
     #[test]
+    fn split_areas_follow_the_old_pick_even_when_it_left_the_old_area() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"),
+                       r#"[{"name": "Render Optimizer", "enabled": true, "settings": {"Hide Explosion Particles": true}}]"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("NoFrills")).unwrap();
+        std::fs::write(dir.path().join("NoFrills/Configuration.json"), r#"{"noRender": {"explosions": true}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::from([("Misc".to_string(), "Odin".to_string())]), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert!(!ws.choices.contains_key("Misc"));
+        assert_eq!(ws.choices["Visuals"][0], "NoFrills");
+        assert_eq!(ws.owner["Visuals"], "Odin");
+        let f = ws.features.iter().find(|f| f.key == "Visuals/Hide explosion particles").unwrap();
+        assert_eq!(f.winner.as_deref(), Some("Odin"));
+        ws.set_priority("Visuals", "NoFrills");
+        assert_eq!(ws.owner["Visuals"], "NoFrills");
+    }
+
+    #[test]
     fn saving_keeps_only_the_newest_backups() {
         let dir = tempfile::tempdir().unwrap();
         let d = dir.path();
@@ -951,6 +1010,206 @@ mod tests {
         let err = point.restore().unwrap_err();
         assert!(err.ends_with("Nothing was changed."), "{err}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
+    }
+
+    #[test]
+    fn saved_areas_keep_their_mod_when_the_mod_list_changes_its_order() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}, "general": {"x": true}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut reordered = (*set).clone();
+        for f in reordered.features.iter_mut().filter(|f| f.area == "Dungeons") {
+            f.mods.reverse();
+        }
+        let reordered = Arc::new(reordered);
+        let open = |set: &Arc<FeatureSet>, priority: HashMap<String, String>| {
+            let mut ws = Workspace::new(Arc::clone(set), priority, HashMap::new(), &set.default_game_version);
+            ws.load(dir.path()).unwrap();
+            ws
+        };
+        let mut ws = open(&set, HashMap::new());
+        let shown = ws.owner["Dungeons"].clone();
+        assert_ne!(open(&reordered, HashMap::new()).owner["Dungeons"], shown, "the reordered list should recommend the other mod");
+        assert!(ws.pin_picks().contains(&("Dungeons".to_string(), shown.clone())));
+        assert!(ws.pin_picks().is_empty());
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 1);
+        assert_eq!(ws.save().1, Vec::<String>::new());
+        let mut later = open(&reordered, ws.priority.clone());
+        assert_eq!(later.owner["Dungeons"], shown);
+        assert_eq!(later.conflicts().shared, 0);
+        assert!(later.resolve(None, None).is_empty());
+    }
+
+    const TINY: &str = r#"{"format": 1, "revision": 1, "game_versions": ["26.2"], "default_game_version": "26.2", "areas": ["Misc", "Chat"], "preferred": [],
+        "split_areas": {"Chat": "Misc"},
+        "mods": {"Alpha": {"files": ["alpha.json"], "id": "alpha"}, "Beta": {"files": ["beta.json"], "id": "beta"}, "Gamma": {"files": ["gamma.json"], "id": "gamma"}},
+        "features": [{"area": "Misc", "name": "One", "mods": {"Alpha": "one", "Beta": "one"}},
+                     {"area": "Misc", "name": "Two", "mods": {"Beta": "two", "Gamma": "two"}},
+                     {"area": "Chat", "name": "Three", "mods": {"Gamma": "three", "Beta": "three"}}]}"#;
+
+    fn tiny(reversed: bool) -> Arc<FeatureSet> {
+        let mut set = FeatureSet::parse(TINY, crate::features::Source::BuiltIn).unwrap();
+        if reversed {
+            set.features.iter_mut().for_each(|f| f.mods.reverse());
+        }
+        Arc::new(set)
+    }
+
+    fn tiny_folder() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for m in ["alpha", "beta", "gamma"] {
+            std::fs::write(dir.path().join(format!("{m}.json")), r#"{"one": true, "two": true, "three": true}"#).unwrap();
+        }
+        dir
+    }
+
+    fn open_tiny(dir: &Path, set: Arc<FeatureSet>, priority: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> Workspace {
+        let mut ws = Workspace::new(set, priority.clone(), HashMap::new(), "26.2");
+        ws.set_fallbacks(fallbacks.clone());
+        ws.load(dir).unwrap();
+        ws
+    }
+
+    #[test]
+    fn features_the_areas_mod_lacks_keep_their_mod_too() {
+        let dir = tiny_folder();
+        let open = |set: Arc<FeatureSet>, priority: &HashMap<String, String>, fallbacks: &HashMap<String, String>| open_tiny(dir.path(), set, priority, fallbacks);
+        let none = HashMap::new();
+        let mut ws = open(tiny(false), &none, &none);
+        let two = |ws: &Workspace| ws.features.iter().find(|f| f.name == "Two").unwrap().winner.clone();
+        assert_eq!((ws.owner["Misc"].as_str(), two(&ws).as_deref()), ("Alpha", Some("Beta")));
+        assert_eq!(ws.pin_picks(), [("Misc".to_string(), "Alpha".to_string()), ("Chat".to_string(), "Gamma".to_string())]);
+        assert_eq!(ws.fallbacks, HashMap::from([("Misc/Two".to_string(), "Beta".to_string())]));
+        assert_eq!(ws.resolve(None, None).len(), 3);
+        assert!(ws.save().1.is_empty());
+        let unpinned = open(tiny(true), &none, &none);
+        assert_eq!((unpinned.owner["Misc"].as_str(), unpinned.conflicts().shared), ("Beta", 4));
+        let area_only = open(tiny(true), &ws.priority, &none);
+        assert_eq!((area_only.owner["Misc"].as_str(), two(&area_only).as_deref(), area_only.conflicts().shared), ("Alpha", Some("Gamma"), 2));
+        assert_eq!(area_only.owner["Chat"], "Gamma");
+        let later = open(tiny(true), &ws.priority, &ws.fallbacks);
+        assert_eq!((later.owner["Misc"].as_str(), two(&later).as_deref(), later.conflicts().shared), ("Alpha", Some("Beta"), 0));
+        let mut overridden = open(tiny(true), &ws.priority, &ws.fallbacks);
+        overridden.set_override("Misc/Two", Some("Gamma"));
+        assert_eq!(two(&overridden).as_deref(), Some("Gamma"));
+        let mut moved = HashMap::from([("Old area/Two".to_string(), "Beta".to_string())]);
+        moved.insert("Misc/Gone".into(), "Gamma".into());
+        let renamed = open(tiny(true), &ws.priority, &moved);
+        assert_eq!(renamed.fallbacks.get("Misc/Two").map(String::as_str), Some("Beta"));
+        assert_eq!(two(&renamed).as_deref(), Some("Beta"));
+    }
+
+    #[test]
+    fn an_area_whose_saved_mod_left_keeps_the_mod_shown() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let gone = HashMap::from([("Misc".to_string(), "Odin".to_string())]);
+        let mut ws = open_tiny(dir.path(), tiny(false), &gone, &none);
+        assert_eq!(ws.owner["Misc"], "Alpha");
+        assert_eq!(ws.pin_picks(), [("Chat".to_string(), "Gamma".to_string())]);
+        assert_eq!((ws.priority["Misc"].as_str(), ws.fallbacks.get("Misc").map(String::as_str)), ("Odin", Some("Alpha")));
+        let later = open_tiny(dir.path(), tiny(true), &ws.priority, &ws.fallbacks);
+        assert_eq!(later.owner["Misc"], "Alpha");
+        let mut back = ws.priority.clone();
+        back.insert("Misc".into(), "Beta".into());
+        assert_eq!(open_tiny(dir.path(), tiny(true), &back, &ws.fallbacks).owner["Misc"], "Beta");
+        let split = HashMap::from([("Misc".to_string(), "Beta".to_string()), ("Chat".to_string(), "Odin".to_string())]);
+        assert_eq!(open_tiny(dir.path(), tiny(false), &split, &none).owner["Chat"], "Beta");
+    }
+
+    #[test]
+    fn resolving_follows_feature_picks_and_preferred_values_but_not_debug_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"),
+                       r#"{"dungeons": {"dungeonMap": {"enableMap": false}}, "quickNav": {"enableQuickNav": false}, "debug": {"debugMode": true}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::from([("Dungeons".into(), "Odin".into())]), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let map = ws.features.iter().find(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap().key.clone();
+        let (sky, odin, nav, debug) = (ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap(), ws.find("Odin", "Dungeon Map.enabled").unwrap(),
+                                       ws.find("Skyblocker", "quickNav.enableQuickNav").unwrap(), ws.find("Skyblocker", "debug.debugMode").unwrap());
+        assert!(ws.settings[debug].locked);
+        assert_eq!(ws.settings[nav].rec, Some(Value::Bool(true)));
+        assert_eq!((ws.conflicts().shared, ws.conflicts().unique), (0, 1));
+        ws.set_override(&map, Some("Skyblocker"));
+        assert_eq!(ws.conflicts().shared, 2);
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 2);
+        assert_eq!((ws.settings[sky].value.clone(), ws.settings[odin].value.clone()), (Value::Bool(true), Value::Bool(false)));
+        assert_eq!(ws.settings[nav].value, Value::Bool(false));
+        ws.set_override(&map, Some(OFF));
+        assert_eq!(ws.resolve(None, None).len(), 2);
+        assert_eq!((ws.settings[sky].value.clone(), ws.settings[odin].value.clone(), ws.settings[nav].value.clone()),
+                   (Value::Bool(false), Value::Bool(false), Value::Bool(true)));
+        assert_eq!(ws.settings[debug].value, Value::Bool(true));
+        assert!(ws.set_value(debug, Value::Bool(false)).unwrap_err().contains("debug setting"));
+        ws.set_override(&map, None);
+        assert_eq!(ws.features.iter().find(|f| f.key == map).unwrap().winner.as_deref(), Some("Odin"));
+    }
+
+    #[test]
+    fn saving_stops_when_the_file_changed_after_loading() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        std::fs::write(&path, r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        let by_the_game = r#"{"dungeons": {"dungeonMap": {"enableMap": true, "scale": 2}}}"#;
+        std::fs::write(&path, by_the_game).unwrap();
+        let (saved, errors) = ws.save();
+        assert!(saved.is_empty());
+        assert!(errors[0].contains("changed on disk after loading"), "{errors:?}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), by_the_game);
+        assert_eq!(ws.changed.len(), 1);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        assert_eq!(ws.save(), (vec!["skyblocker.json".to_string()], Vec::new()));
+        let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(again, Value::Bool(true)).unwrap();
+        assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn mods_missing_from_the_mods_folder_are_left_out() {
+        let jar = |path: &Path, id: &str| {
+            let mut z = zip::ZipWriter::new(std::fs::File::create(path).unwrap());
+            z.start_file("fabric.mod.json", zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(&mut z, format!(r#"{{"id": "{id}", "version": "1.0"}}"#).as_bytes()).unwrap();
+            z.finish().unwrap();
+        };
+        let dir = tempfile::tempdir().unwrap();
+        let (config, mods) = (dir.path().join("config"), dir.path().join("mods"));
+        std::fs::create_dir_all(config.join("odin")).unwrap();
+        std::fs::create_dir_all(&mods).unwrap();
+        std::fs::write(config.join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::write(config.join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let open = || {
+            let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+            ws.load(&config).unwrap();
+            ws
+        };
+        let ws = open();
+        assert!(!ws.mods["Skyblocker"].missing);
+        assert_eq!(ws.conflicts().shared, 1);
+        jar(&mods.join("odin.jar"), "odin");
+        jar(&mods.join("skyblocker.jar.disabled"), "skyblocker");
+        let ws = open();
+        assert!(ws.mods["Skyblocker"].missing && !ws.mods["Odin"].missing);
+        assert_eq!(ws.conflicts().shared, 0);
+        assert!(ws.shared.is_empty());
+        assert!(ws.unique.contains(&ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap()));
+        jar(&mods.join("skyblocker.jar"), "skyblocker");
+        let ws = open();
+        assert!(!ws.mods["Skyblocker"].missing);
+        assert_eq!(ws.conflicts().shared, 1);
     }
 
     #[test]

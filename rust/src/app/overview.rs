@@ -54,35 +54,42 @@ impl App {
         });
         ui.add_space(6.0);
         const LABEL: &str = "Apply my picks whenever the game starts";
-        if let Some(hook) = &self.hook {
+        if let Some(hook) = self.hook.clone() {
             let mut on = hook.on;
             let hint = format!("Adds a pre-launch command to this instance in {}. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks. Turn this off before you move or delete the app.", hook.launcher);
             if w::toggle(ui, &mut on, LABEL).on_hover_text(hint).changed() {
                 self.actions.push(Action::SetHook(on));
             }
+            if let Some(at) = &hook.other_copy {
+                self.other_copy(ui, at, &format!("{} can't start the game", hook.launcher), Action::HookThisCopy);
+            }
         }
-        if self.hook.is_none() || self.agent_on {
+        if self.hook.is_none() || self.agent.on {
             ui.horizontal(|ui| {
-                let mut on = self.agent_on;
+                let mut on = self.agent.on;
                 let label = if self.hook.is_some() { "Apply my picks in other launchers too" } else { LABEL };
                 let hint = "Works with any launcher: you paste one Java argument into it once. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks.";
                 if w::toggle(ui, &mut on, label).on_hover_text(hint).changed() {
                     self.actions.push(Action::SetAgent(on));
                 }
-                if self.agent_on {
+                if self.agent.on {
                     ui.add_space(8.0);
                     if w::secondary(ui, true, "Java argument…").on_hover_text("Show the argument to paste into your launcher.").clicked() {
                         self.actions.push(Action::ShowArgument);
                     }
                 }
             });
+            if let Some(at) = self.agent.other_copy.clone() {
+                self.other_copy(ui, &at, "the game starts without your picks", Action::AgentThisCopy);
+            }
         }
         ui.add_space(18.0);
 
+        let room = (ui.available_height() - 160.0).clamp(84.0, 480.0);
         egui::Panel::bottom("activity")
             .resizable(true)
             .default_size(140.0)
-            .size_range(84.0..=480.0)
+            .size_range(84.0..=room)
             .frame(egui::Frame::new().inner_margin(Margin { top: 14, ..Default::default() }))
             .show(ui, |ui| {
                 ui.label(caption("Activity"));
@@ -127,6 +134,23 @@ impl App {
         if let Some(name) = self.mods_table(ui, &names) {
             self.actions.push(Action::RequestSupport(name));
         }
+    }
+
+    fn other_copy(&mut self, ui: &mut egui::Ui, exe: &Path, missing: &str, action: Action) {
+        let folder = short_path(exe.parent().unwrap_or(exe), prefs::home().as_deref());
+        let text = if exe.is_file() {
+            format!("This runs the copy of the app in {folder}, which applies its own picks instead of these.")
+        } else {
+            format!("This runs a copy of the app that's no longer in {folder}, so {missing}.")
+        };
+        ui.horizontal(|ui| {
+            ui.add_space(39.0);
+            ui.label(RichText::new(text).size(13.0).color(pal().warn)).on_hover_text(exe.display().to_string());
+            ui.add_space(8.0);
+            if w::secondary(ui, true, "Use this copy").on_hover_text("Run this copy of the app instead, so the game starts with the picks you make here.").clicked() {
+                self.actions.push(action);
+            }
+        });
     }
 
     fn folder_menu(&mut self, ui: &mut egui::Ui) {
@@ -208,6 +232,7 @@ impl App {
                     let m = self.ws.mods.get(name);
                     let loaded = m.is_some_and(|m| m.loaded());
                     let auto = m.is_some_and(|m| m.auto);
+                    let missing = m.is_some_and(|m| m.missing);
                     let (detail, detail_color) = match m {
                         Some(m) if m.loaded() => {
                             let first = &self.ws.files[m.files[0]].path;
@@ -216,7 +241,7 @@ impl App {
                                 rel = format!("{rel} +{} more", m.files.len() - 1);
                             }
                             let mut parts = vec![rel, plural(m.settings.len(), "setting")];
-                            if m.auto {
+                            if m.auto || m.missing {
                                 parts.push("not compared".into());
                             }
                             (parts.join("  ·  "), pal().dim)
@@ -236,6 +261,8 @@ impl App {
                         ui.painter().galley(pos2(rect.left(), y + top_h + 2.0), bottom, detail_color);
                         if auto {
                             resp.on_hover_text("Found on its own. Its settings are on the Unique tab and aren't compared with other mods.");
+                        } else if missing && loaded {
+                            resp.on_hover_text("The mods folder doesn't have this mod, or it's turned off there, so the game doesn't use these settings. They're on the Unique tab and aren't compared with other mods.");
                         }
                     });
                     row.col(|ui| {
