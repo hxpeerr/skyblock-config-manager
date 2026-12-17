@@ -17,7 +17,7 @@ impl App {
             return;
         }
         self.prefs.insert("game_version".into(), Value::String(version.clone()));
-        prefs::save_prefs(&self.prefs);
+        self.save_prefs();
         for m in self.ws.mods.values_mut() {
             m.latest = None;
         }
@@ -134,7 +134,7 @@ impl App {
     pub(super) fn got_features(&mut self, manual: bool, result: Result<(String, FeatureSet), String>) {
         self.fetching_features = false;
         self.prefs.insert("features_checked".into(), Value::from(now_secs()));
-        prefs::save_prefs(&self.prefs);
+        self.save_prefs();
         let (text, set) = match result {
             Ok(x) => x,
             Err(e) => return self.log(&format!("Couldn't check for a newer mod list: {e}")),

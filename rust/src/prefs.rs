@@ -104,12 +104,45 @@ pub fn read_picks(text: &str) -> Result<Picks, String> {
 }
 
 pub fn load_prefs() -> Map<String, Value> {
+    saved_prefs().unwrap_or_default()
+}
+
+pub fn saved_prefs() -> Option<Map<String, Value>> {
     let mut found: Vec<(std::time::SystemTime, PathBuf)> = prefs_files()
         .into_iter()
         .filter_map(|p| std::fs::metadata(&p).and_then(|m| m.modified()).ok().map(|t| (t, p)))
         .collect();
     found.sort_by_key(|(modified, _)| std::cmp::Reverse(*modified));
-    found.iter().find_map(|(_, path)| read_prefs(path)).unwrap_or_default()
+    found.iter().find_map(|(_, path)| read_prefs(path))
+}
+
+pub fn merge_prefs(base: &Map<String, Value>, mine: &Map<String, Value>, disk: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = disk.clone();
+    for key in base.keys().chain(mine.keys().filter(|k| !base.contains_key(*k))) {
+        let (b, m) = (base.get(key), mine.get(key));
+        if b == m {
+            continue;
+        }
+        if let (Some(Value::Object(b)), Some(Value::Object(m))) = (b, m) && let Some(Value::Object(d)) = out.get_mut(key) {
+            for sub in b.keys().chain(m.keys().filter(|k| !b.contains_key(*k))) {
+                match (b.get(sub) == m.get(sub), m.get(sub)) {
+                    (true, _) => {}
+                    (false, Some(v)) => {
+                        d.insert(sub.clone(), v.clone());
+                    }
+                    (false, None) => {
+                        d.remove(sub);
+                    }
+                }
+            }
+            continue;
+        }
+        match m {
+            Some(v) => out.insert(key.clone(), v.clone()),
+            None => out.remove(key),
+        };
+    }
+    out
 }
 
 pub fn save_prefs(prefs: &Map<String, Value>) {
@@ -158,7 +191,10 @@ pub fn add_recent(prefs: &mut Map<String, Value>, dir: &Path) {
 }
 
 pub fn detect_config_dir(hints: &[String], set: &FeatureSet) -> Option<PathBuf> {
-    let mut cands: Vec<PathBuf> = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).collect();
+    if let Some(chosen) = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).find(|h| h.is_dir()) {
+        return Some(chosen);
+    }
+    let mut cands: Vec<PathBuf> = Vec::new();
     let mut bases: Vec<PathBuf> = std::env::current_dir().ok().into_iter().collect();
     if let Some(exe) = exe_dir() {
         if let Some(parent) = exe.parent() {
@@ -210,6 +246,36 @@ mod tests {
         assert!(read_picks("{\"format\": 2, \"priority\": {}}").unwrap_err().contains("newer version"));
         assert!(read_picks("{\"theme\": \"dark\"}").unwrap_err().contains("no picks"));
         assert!(read_picks("[]").is_err());
+    }
+
+    #[test]
+    fn keeps_what_another_window_saved_and_what_this_one_changed() {
+        let map = |v: Value| v.as_object().unwrap().clone();
+        let base = map(serde_json::json!({"theme": "dark", "game_version": "26.2", "priority": {"Dungeons": "Odin", "Mining": "SkyHanni", "Slayers": "Odin"},
+                                          "overrides": {}, "recent_dirs": ["a"]}));
+        let mut mine = base.clone();
+        mine.insert("theme".into(), "light".into());
+        mine.insert("priority".into(), serde_json::json!({"Dungeons": "Skyblocker", "Mining": "SkyHanni", "Fishing": "Feesh"}));
+        mine.remove("game_version");
+        let disk = map(serde_json::json!({"theme": "dark", "game_version": "26.2", "priority": {"Dungeons": "Odin", "Mining": "Firmament", "Slayers": "Odin", "Farming": "SkyHanni"},
+                                          "overrides": {"Dungeons/Dungeon Map": "Off"}, "recent_dirs": ["b", "a"], "log_read": "2026-12-17 10:00:00"}));
+        let merged = merge_prefs(&base, &mine, &disk);
+        assert_eq!(Value::Object(merged), serde_json::json!({"theme": "light", "priority": {"Dungeons": "Skyblocker", "Mining": "Firmament", "Farming": "SkyHanni", "Fishing": "Feesh"},
+                                                             "overrides": {"Dungeons/Dungeon Map": "Off"}, "recent_dirs": ["b", "a"], "log_read": "2026-12-17 10:00:00"}));
+        assert_eq!(merge_prefs(&base, &base, &disk), disk);
+        assert_eq!(merge_prefs(&Map::new(), &mine, &Map::new()), mine);
+    }
+
+    #[test]
+    fn opens_the_saved_folder_while_it_is_there() {
+        let set = FeatureSet::builtin();
+        let dir = tempfile::tempdir().unwrap();
+        let fresh = dir.path().join("fresh/config");
+        std::fs::create_dir_all(&fresh).unwrap();
+        let hint = fresh.to_string_lossy().into_owned();
+        assert_eq!(detect_config_dir(&[hint], &set), Some(fresh.clone()));
+        let gone = dir.path().join("gone/config").to_string_lossy().into_owned();
+        assert_ne!(detect_config_dir(&[gone], &set), Some(dir.path().join("gone/config")));
     }
 
     #[test]

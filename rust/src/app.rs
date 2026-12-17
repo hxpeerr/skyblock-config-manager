@@ -197,6 +197,7 @@ enum Action {
 pub struct App {
     ws: Workspace,
     prefs: Map<String, Value>,
+    prefs_base: Map<String, Value>,
     path_text: String,
     tab: Tab,
     status: String,
@@ -260,7 +261,7 @@ impl App {
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
         let mut app = App {
-            ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
+            ws, prefs_base: prefs.clone(), prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
             actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
@@ -272,7 +273,14 @@ impl App {
         }
         app.log(&format!("Using {}.", app.ws.set.describe()));
         let hint = app.prefs.get("config_dir").and_then(Value::as_str).unwrap_or("").to_string();
-        match prefs::detect_config_dir(&[hint], &app.ws.set) {
+        let found = prefs::detect_config_dir(std::slice::from_ref(&hint), &app.ws.set);
+        if !hint.is_empty() && found.as_deref() != Some(Path::new(&hint)) {
+            app.log(&match &found {
+                Some(f) => format!("Your config folder {hint} isn't there anymore, so the app opened {} instead. Pick the old one under Recent once it's back.", f.display()),
+                None => format!("Your config folder {hint} isn't there anymore. Choose your Minecraft config folder."),
+            });
+        }
+        match found {
             Some(folder) => app.load_now(&folder.to_string_lossy()),
             None => app.say("Choose your Minecraft config folder to begin."),
         }
@@ -286,7 +294,7 @@ impl App {
 
     fn set_dark(&mut self, dark: bool) {
         self.prefs.insert("theme".into(), Value::String(if dark { "dark" } else { "light" }.into()));
-        prefs::save_prefs(&self.prefs);
+        self.save_prefs();
         self.ctx.set_theme(if dark { egui::Theme::Dark } else { egui::Theme::Light });
         self.ctx.request_repaint();
     }
@@ -312,7 +320,23 @@ impl App {
     fn remember(&mut self) {
         self.prefs.insert("priority".into(), serde_json::to_value(&self.ws.priority).unwrap_or_default());
         self.prefs.insert("overrides".into(), serde_json::to_value(&self.ws.overrides).unwrap_or_default());
-        prefs::save_prefs(&self.prefs);
+        self.save_prefs();
+    }
+
+    fn save_prefs(&mut self) {
+        let disk = prefs::saved_prefs().unwrap_or_else(|| self.prefs_base.clone());
+        let merged = prefs::merge_prefs(&self.prefs_base, &self.prefs, &disk);
+        prefs::save_prefs(&merged);
+        let (priority, overrides) = (prefs::string_map(&merged, "priority"), prefs::string_map(&merged, "overrides"));
+        self.prefs_base = merged.clone();
+        self.prefs = merged;
+        if priority != self.ws.priority || overrides != self.ws.overrides {
+            self.ws.priority = priority;
+            self.ws.overrides = overrides;
+            self.ws.recompute();
+            self.changed();
+            self.log("Picked up the picks you made in another window of the app.");
+        }
     }
 
     fn load(&mut self, folder: &str) {
@@ -482,7 +506,7 @@ impl App {
         match result {
             Ok(()) => {
                 self.prefs.insert("prism_hooks".into(), Value::Object(hooks));
-                prefs::save_prefs(&self.prefs);
+                self.save_prefs();
                 self.hook = self.ws.folder.as_deref().and_then(prism::find);
                 self.note(&if switching {
                     format!("{launcher} now runs this copy of the app when it starts this instance, so the game starts with the picks you make here.")
@@ -755,7 +779,7 @@ impl App {
                 Action::CheckUpdates => self.check_updates(),
                 Action::AutoFeatures(on) => {
                     self.prefs.insert("auto_update_features".into(), Value::Bool(on));
-                    prefs::save_prefs(&self.prefs);
+                    self.save_prefs();
                     if on {
                         self.check_features(true);
                     }
