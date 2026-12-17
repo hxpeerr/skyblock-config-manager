@@ -556,7 +556,7 @@ impl App {
         else {
             return;
         };
-        let text = prefs::picks_text(&self.ws.priority, &self.ws.overrides);
+        let text = prefs::picks_text(&self.ws.priority, &self.ws.overrides, &self.ws.fallbacks);
         match scm::fsutil::atomic_write(&path, &text) {
             Ok(()) => {
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -570,14 +570,16 @@ impl App {
         let Some(path) = rfd::FileDialog::new().set_title("Import picks").add_filter("Picks", &["json"]).pick_file() else { return };
         let read = scm::fsutil::read_text(&path).map_err(|e| e.to_string()).and_then(|text| prefs::read_picks(&text));
         match read {
-            Ok((priority, overrides)) => {
+            Ok((priority, overrides, fallbacks)) => {
                 self.ws.priority = priority;
                 self.ws.overrides = overrides;
-                self.ws.recompute();
+                self.ws.set_fallbacks(fallbacks);
+                let summary = self.picks_summary();
+                self.ws.pin_picks();
                 self.remember();
                 self.changed();
                 let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                self.note(&format!("Imported {} from {name}. They replace the picks you had.", self.picks_summary()));
+                self.note(&format!("Imported {summary} from {name}. They replace the picks you had."));
             }
             Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't import picks".into(), text: e }),
         }

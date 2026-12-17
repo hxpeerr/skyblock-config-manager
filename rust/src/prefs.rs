@@ -78,16 +78,16 @@ fn rename_areas(data: &mut Map<String, Value>) {
     }
 }
 
-pub type Picks = (HashMap<String, String>, HashMap<String, String>);
+pub type Picks = (HashMap<String, String>, HashMap<String, String>, HashMap<String, String>);
 
-pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>) -> String {
+pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> String {
     let sorted = |m: &HashMap<String, String>| {
         let mut pairs: Vec<_> = m.iter().collect();
         pairs.sort();
         Value::Object(pairs.into_iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
     };
     let data = serde_json::json!({"format": PICKS_FORMAT, "app": crate::APP_TITLE, "version": crate::VERSION,
-                                  "priority": sorted(priority), "overrides": sorted(overrides)});
+                                  "priority": sorted(priority), "overrides": sorted(overrides), "fallbacks": sorted(fallbacks)});
     serde_json::to_string_pretty(&data).unwrap_or_default() + "\n"
 }
 
@@ -102,7 +102,7 @@ pub fn read_picks(text: &str) -> Result<Picks, String> {
         return Err("This file has no picks in it. Pick one saved with Export… on the Priorities page.".into());
     }
     rename_areas(&mut data);
-    Ok((string_map(&data, "priority"), string_map(&data, "overrides")))
+    Ok((string_map(&data, "priority"), string_map(&data, "overrides"), string_map(&data, "fallbacks")))
 }
 
 pub fn load_prefs() -> Map<String, Value> {
@@ -239,12 +239,13 @@ mod tests {
     fn exports_and_imports_picks() {
         let priority = HashMap::from([("Dungeons".to_string(), "Odin".to_string()), ("Mining".into(), "SkyHanni".into())]);
         let overrides = HashMap::from([("Dungeons/Dungeon Map".to_string(), "Off".to_string())]);
-        let text = picks_text(&priority, &overrides);
+        let fallbacks = HashMap::from([("Misc".to_string(), "Odin".to_string()), ("Dungeons/Score Display".into(), "Skyblocker".into())]);
+        let text = picks_text(&priority, &overrides, &fallbacks);
         assert!(text.find("\"Dungeons\"").unwrap() < text.find("\"Mining\"").unwrap());
-        assert_eq!(read_picks(&text), Ok((priority, overrides)));
+        assert_eq!(read_picks(&text), Ok((priority, overrides, fallbacks)));
         let old = read_picks("\u{feff}{\"theme\": \"dark\", \"priority\": {\"Garden\": \"SkyHanni\", \"Bad\": 3}}").unwrap();
         assert_eq!(old.0, HashMap::from([("Farming".to_string(), "SkyHanni".to_string())]));
-        assert!(old.1.is_empty());
+        assert!(old.1.is_empty() && old.2.is_empty());
         assert!(read_picks("{\"format\": 2, \"priority\": {}}").unwrap_err().contains("newer version"));
         assert!(read_picks("{\"theme\": \"dark\"}").unwrap_err().contains("no picks"));
         assert!(read_picks("[]").is_err());
