@@ -1,5 +1,8 @@
+use std::io::Read;
 use std::path::Path;
+use std::sync::LazyLock;
 
+use regex_lite::Regex;
 use serde_json::Value;
 use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
@@ -8,6 +11,14 @@ use crate::fsutil::path_key;
 fn read_json(path: &Path) -> Option<Value> {
     let text = std::fs::read_to_string(path).ok()?;
     serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
+}
+
+static LOADING: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"Loading Minecraft (\S+) with (?:Fabric|Quilt) Loader").unwrap());
+
+fn logged_version(game: &Path) -> Option<String> {
+    let mut head = Vec::new();
+    std::fs::File::open(game.join("logs").join("latest.log")).ok()?.take(1 << 16).read_to_end(&mut head).ok()?;
+    LOADING.captures(&String::from_utf8_lossy(&head)).map(|c| c[1].to_string())
 }
 
 fn version_text(v: Option<&Value>) -> Option<String> {
@@ -32,7 +43,7 @@ pub fn game_version(config_dir: &Path) -> Option<(String, &'static str)> {
             return Some((v, "minecraftinstance.json"));
         }
     }
-    None
+    logged_version(game).map(|v| (v, "logs/latest.log"))
 }
 
 fn runs_in(cwd: Option<&Path>, args: &[String], game: &str) -> bool {
@@ -87,6 +98,17 @@ mod tests {
         let plain = dir.path().join(".minecraft");
         std::fs::create_dir_all(plain.join("config")).unwrap();
         assert_eq!(game_version(&plain.join("config")), None);
+
+        std::fs::create_dir_all(plain.join("logs")).unwrap();
+        std::fs::write(plain.join("logs/latest.log"), "[09:12:30] [main/INFO]: Starting\n[09:12:31] [main/INFO]: Loading Minecraft 1.21.5 with Fabric Loader 0.16.14\n").unwrap();
+        assert_eq!(game_version(&plain.join("config")), Some(("1.21.5".into(), "logs/latest.log")));
+        std::fs::write(plain.join("logs/latest.log"), "[main/INFO]: Loading Minecraft 26.2 with Quilt Loader 0.29.0").unwrap();
+        assert_eq!(game_version(&plain.join("config")).unwrap().0, "26.2");
+        std::fs::write(plain.join("logs/latest.log"), "[main/INFO]: Setting user: Steve\n[Render thread/INFO]: Backend library: LWJGL version 3.3.3").unwrap();
+        assert_eq!(game_version(&plain.join("config")), None);
+        std::fs::create_dir_all(curse.join("logs")).unwrap();
+        std::fs::write(curse.join("logs/latest.log"), "Loading Minecraft 1.21.5 with Fabric Loader 0.16.14").unwrap();
+        assert_eq!(game_version(&curse.join("config")), Some(("26.3".into(), "minecraftinstance.json")));
     }
 
     #[test]

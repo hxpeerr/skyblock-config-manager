@@ -266,4 +266,40 @@ mod tests {
         assert_eq!(f.found.len(), 2);
         assert!(f.found.iter().all(|i| i.name != "My Pack"));
     }
+
+    #[test]
+    fn finds_instances_in_other_layouts_newest_played_first() {
+        let set = FeatureSet::builtin();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        let elsewhere = root.join("D/Games/MMC instances");
+        let multimc = root.join("MultiMC");
+        write(&multimc.join("multimc.cfg"), &format!("InstanceDir={}\n", qini::escape(&elsewhere.to_string_lossy())));
+        write(&elsewhere.join("Dungeons/instance.cfg"), "InstanceType=OneSix\nname=Dungeons \n");
+        write(&elsewhere.join("Dungeons/.minecraft/config/odin/odin-config.json"), "[]");
+        write(&elsewhere.join("no cfg/.minecraft/config/odin/odin-config.json"), "[]");
+        write(&elsewhere.join("Dungeons/.minecraft/logs/latest.log"), "");
+        let gd = root.join("gdlauncher_carbon/data/instances");
+        write(&gd.join("abc123/instance.json"), r#"{"name": "Carbon Pack"}"#);
+        write(&gd.join("abc123/instance/config/skyhanni/config.json"), "{}");
+        let at = root.join("ATLauncher/instances");
+        write(&at.join("SkyblockPack/instance.json"), r#"{"id": "26.2", "launcher": {"name": "Skyblock Pack"}}"#);
+        write(&at.join("SkyblockPack/config/skyblocker.json"), "{}");
+        let official = root.join(".minecraft");
+        write(&official.join("config/skyblocker.json"), "{}");
+        let old = std::time::SystemTime::now() - std::time::Duration::from_secs(3600);
+        write(&official.join("logs/latest.log"), "");
+        std::fs::File::options().write(true).open(official.join("logs/latest.log")).unwrap().set_modified(old).unwrap();
+        let roots = vec![
+            (PRISM, Layout::Prism, multimc.clone()),
+            ("GDLauncher", Layout::Folders("instance/config"), gd.clone()),
+            ("ATLauncher", Layout::Folders("config"), at.clone()),
+            (OFFICIAL, Layout::Game, official.clone()),
+            (PRISM, Layout::Prism, root.join("nothing here")),
+        ];
+        let found: Vec<(&str, String)> = scan(roots, &set).iter().map(|i| (i.launcher, i.name.clone())).collect();
+        assert_eq!(found, [("MultiMC", "Dungeons".to_string()), (OFFICIAL, ".minecraft".into()), ("GDLauncher", "Carbon Pack".into()), ("ATLauncher", "SkyblockPack".into())]);
+        assert_eq!(folder_name(&gd.join("abc123/instance/config")), "Carbon Pack");
+        assert_eq!(folder_name(&elsewhere.join("Dungeons/.minecraft/config")), "Dungeons");
+    }
 }
