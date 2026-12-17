@@ -19,6 +19,10 @@ fn folder_key(folder: &Path) -> String {
     path_key(&folder.to_string_lossy())
 }
 
+fn seen_at(v: &Value) -> u64 {
+    v.get("at").and_then(Value::as_u64).unwrap_or(0)
+}
+
 fn parse(hashes: &str) -> HashSet<u64> {
     hashes.as_bytes().chunks(16).filter_map(|c| std::str::from_utf8(c).ok().and_then(|c| u64::from_str_radix(c, 16).ok())).collect()
 }
@@ -76,9 +80,12 @@ impl Seen {
             mods.insert(m.name.clone(), Value::String(hashes.iter().map(|h| format!("{h:016x}")).collect()));
         }
         self.folders.insert(folder_key(folder), json!({"at": now, "mods": mods}));
+        self.trim();
+    }
+
+    fn trim(&mut self) {
         if self.folders.len() > KEEP_FOLDERS {
-            let mut by_age: Vec<(u64, String)> =
-                self.folders.iter().map(|(k, v)| (v.get("at").and_then(Value::as_u64).unwrap_or(0), k.clone())).collect();
+            let mut by_age: Vec<(u64, String)> = self.folders.iter().map(|(k, v)| (seen_at(v), k.clone())).collect();
             by_age.sort();
             for (_, k) in by_age.into_iter().take(self.folders.len() - KEEP_FOLDERS) {
                 self.folders.remove(&k);
@@ -86,8 +93,18 @@ impl Seen {
         }
     }
 
+    fn merged_into(&self, mut disk: Seen) -> Seen {
+        for (k, v) in &self.folders {
+            if disk.folders.get(k).is_none_or(|old| seen_at(old) <= seen_at(v)) {
+                disk.folders.insert(k.clone(), v.clone());
+            }
+        }
+        disk.trim();
+        disk
+    }
+
     pub fn save(&self) {
-        let text = self.to_text();
+        let text = self.merged_into(Seen::load()).to_text();
         for path in places(PORTABLE, IN_HOME) {
             if atomic_write(&path, &text).is_ok() {
                 return;
@@ -124,5 +141,20 @@ mod tests {
         assert_eq!(Seen::from_text(&seen.to_text()).unwrap().new_settings(&ws).len(), 2);
         seen.remember(&ws, 2);
         assert!(seen.new_settings(&ws).is_empty());
+
+        let mut other = Seen::default();
+        other.folders.insert("elsewhere".into(), json!({"at": 1, "mods": {}}));
+        other.folders.insert(folder_key(dir.path()), json!({"at": 1, "mods": {}}));
+        let merged = seen.merged_into(other.clone());
+        assert_eq!(merged.folders.len(), 2);
+        assert!(merged.new_settings(&ws).is_empty());
+        assert_eq!(other.merged_into(seen.clone()).folders[&folder_key(dir.path())], seen.folders[&folder_key(dir.path())]);
+        let mut many = Seen::default();
+        for i in 0..20 {
+            many.folders.insert(format!("f{i}"), json!({"at": 100 + i, "mods": {}}));
+        }
+        let trimmed = many.merged_into(seen.clone());
+        assert_eq!(trimmed.folders.len(), KEEP_FOLDERS);
+        assert!(trimmed.folders.contains_key("f19") && !trimmed.folders.contains_key(&folder_key(dir.path())));
     }
 }
