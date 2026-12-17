@@ -1,3 +1,19 @@
+## 4.5.2
+
+- Conflicts you resolved no longer come back after a mod list update. In areas you never picked a mod for, the mod that keeps each feature on came from the mod list, so an update could move it to another mod. Now the mod shown for each area is saved as your pick when a folder loads, and a newer mod list doesn't change it. You can still change it on the Priorities page.
+- If **Apply my picks whenever the game starts** was turned on from another copy of the app, like an older download in another folder, that copy applied its own picks each time the game started, so conflicts you resolved here came back. The Overview page now says when this happens, and **Use this copy** makes the switch run the copy you're using.
+- When your picks are applied as the game starts, Activity now shows what was changed, for example "When the game started (17 Dec, 09:58): set 3 settings to the recommended value in 2 files".
+- With two windows of the app open, picks and New markers saved in one window are no longer overwritten by the other.
+- Export… on the Priorities page now also saves the mod kept on for features the area's mod doesn't have, so Import… on another computer shows the same picks.
+- Mods whose jar is missing from the mods folder, or turned off there, are no longer compared with your other mods, and Resolve conflicts leaves their settings alone. The Overview page marks them "not compared", and their settings are on the Unique tab.
+- Odin and SBO jars from before those mods changed their mod ids are recognized as Odin and SBO.
+- The Minecraft version is now also read from the game's log, so instances from any launcher get the right setting names and mod update checks.
+- Saving a config file that is a link to a file somewhere else now saves into that file instead of replacing the link. A read-only config file is left alone, and the app says it's read-only.
+- Whole-number settings that hold small numbers now only take values from -2147483648 to 2147483647, the range Java mods can read.
+- If the config folder you used last isn't there anymore, the app now says so instead of quietly opening another folder.
+- An app update that isn't a Windows app for your computer is refused before it runs, instead of leaving a Windows error message on screen.
+- Dragging the Activity panel up no longer covers the Mods table.
+
 ## 4.5.1
 
 - Setting descriptions are back for SkyOcean, and CustomScoreboard settings now have descriptions too.
