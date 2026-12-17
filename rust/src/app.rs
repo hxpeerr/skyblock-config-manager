@@ -676,7 +676,17 @@ impl App {
         for f in self.ws.dirty_files() {
             self.ws.files[f].warned = true;
         }
+        let before: Vec<usize> = self.ws.changed.keys().copied().collect();
         let (saved, errors) = self.ws.save();
+        let written: Vec<usize> = before.into_iter().filter(|u| !self.ws.changed.contains_key(u)).collect();
+        let pinned = self.ws.pin_areas(written);
+        if !pinned.is_empty() {
+            self.remember();
+            let list: Vec<String> = pinned.iter().map(|(area, m)| format!("{m} for {area}")).collect();
+            let list: Vec<&str> = list.iter().map(String::as_str).collect();
+            let (what, them) = if pinned.len() == 1 { ("pick", "it") } else { ("picks", "them") };
+            self.log(&format!("Saved {} as your {what}, so a newer mod list won't change {them}.", and_list(&list)));
+        }
         self.changed();
         if !saved.is_empty() {
             self.log(&format!("Saved {}: {}. Originals are kept as .bak_* files.", plural(saved.len(), "file"), saved.join(", ")));

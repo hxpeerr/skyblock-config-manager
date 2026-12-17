@@ -385,6 +385,22 @@ impl Workspace {
         self.recompute();
     }
 
+    pub fn pin_areas(&mut self, uids: impl IntoIterator<Item = usize>) -> Vec<(String, String)> {
+        let mut pinned = Vec::new();
+        for u in uids {
+            let Some(fi) = self.settings[u].feature else { continue };
+            let area = &self.features[fi].area;
+            if self.priority.contains_key(area) {
+                continue;
+            }
+            if let Some(owner) = self.owner.get(area) {
+                self.priority.insert(area.clone(), owner.clone());
+                pinned.push((area.clone(), owner.clone()));
+            }
+        }
+        pinned
+    }
+
     pub fn set_override(&mut self, feature_key: &str, mod_name: Option<&str>) {
         match mod_name {
             None => self.overrides.remove(feature_key),
@@ -967,6 +983,38 @@ mod tests {
         let err = point.restore().unwrap_err();
         assert!(err.ends_with("Nothing was changed."), "{err}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
+    }
+
+    #[test]
+    fn saved_areas_keep_their_mod_when_the_mod_list_changes_its_order() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}, "general": {"x": true}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut reordered = (*set).clone();
+        for f in reordered.features.iter_mut().filter(|f| f.area == "Dungeons") {
+            f.mods.reverse();
+        }
+        let reordered = Arc::new(reordered);
+        let open = |set: &Arc<FeatureSet>, priority: HashMap<String, String>| {
+            let mut ws = Workspace::new(Arc::clone(set), priority, HashMap::new(), &set.default_game_version);
+            ws.load(dir.path()).unwrap();
+            ws
+        };
+        let mut ws = open(&set, HashMap::new());
+        let shown = ws.owner["Dungeons"].clone();
+        assert_ne!(open(&reordered, HashMap::new()).owner["Dungeons"], shown, "the reordered list should recommend the other mod");
+        let done: Vec<usize> = ws.resolve(Some("Dungeons"), None).into_iter().map(|(u, _, _)| u).collect();
+        assert_eq!(done.len(), 1);
+        let plain = ws.find("Skyblocker", "general.x").unwrap();
+        assert_eq!(ws.pin_areas(done.iter().copied().chain([plain])), vec![("Dungeons".to_string(), shown.clone())]);
+        assert!(ws.pin_areas(done.iter().copied()).is_empty());
+        assert_eq!(ws.save().1, Vec::<String>::new());
+        let mut later = open(&reordered, ws.priority.clone());
+        assert_eq!(later.owner["Dungeons"], shown);
+        assert_eq!(later.conflicts().shared, 0);
+        assert!(later.resolve(None, None).is_empty());
     }
 
     #[test]
