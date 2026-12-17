@@ -234,6 +234,10 @@ def tidy(s):
 def joined(expr):
     if expr is None:
         return None
+    raw = re.fullmatch(r'\s*"""(.*?)"""\s*(?:\.\s*trim(?:Indent|Margin)\s*\(\s*\)\s*)?', expr, re.S)
+    if raw:
+        # Lines that name a command through a template (like "To reset: /${X.RESET_COMMAND}") would lose the command, so drop them.
+        return "\n".join(line for line in raw.group(1).splitlines() if not re.search(r"/\$\{", line))
     parts = re.findall(r"\"((?:[^\"\\]|\\.)*)\"", expr)
     rest = re.sub(r"\"(?:[^\"\\]|\\.)*\"", "", expr)
     if not parts or not re.fullmatch(r"[\s+]*", rest):
