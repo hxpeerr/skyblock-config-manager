@@ -1018,6 +1018,63 @@ mod tests {
     }
 
     #[test]
+    fn resolving_follows_feature_picks_and_preferred_values_but_not_debug_settings() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"),
+                       r#"{"dungeons": {"dungeonMap": {"enableMap": false}}, "quickNav": {"enableQuickNav": false}, "debug": {"debugMode": true}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::from([("Dungeons".into(), "Odin".into())]), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let map = ws.features.iter().find(|f| f.switches.len() == 2 && f.area == "Dungeons").unwrap().key.clone();
+        let (sky, odin, nav, debug) = (ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap(), ws.find("Odin", "Dungeon Map.enabled").unwrap(),
+                                       ws.find("Skyblocker", "quickNav.enableQuickNav").unwrap(), ws.find("Skyblocker", "debug.debugMode").unwrap());
+        assert!(ws.settings[debug].locked);
+        assert_eq!(ws.settings[nav].rec, Some(Value::Bool(true)));
+        assert_eq!((ws.conflicts().shared, ws.conflicts().unique), (0, 1));
+        ws.set_override(&map, Some("Skyblocker"));
+        assert_eq!(ws.conflicts().shared, 2);
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 2);
+        assert_eq!((ws.settings[sky].value.clone(), ws.settings[odin].value.clone()), (Value::Bool(true), Value::Bool(false)));
+        assert_eq!(ws.settings[nav].value, Value::Bool(false));
+        ws.set_override(&map, Some(OFF));
+        assert_eq!(ws.resolve(None, None).len(), 2);
+        assert_eq!((ws.settings[sky].value.clone(), ws.settings[odin].value.clone(), ws.settings[nav].value.clone()),
+                   (Value::Bool(false), Value::Bool(false), Value::Bool(true)));
+        assert_eq!(ws.settings[debug].value, Value::Bool(true));
+        assert!(ws.set_value(debug, Value::Bool(false)).unwrap_err().contains("debug setting"));
+        ws.set_override(&map, None);
+        assert_eq!(ws.features.iter().find(|f| f.key == map).unwrap().winner.as_deref(), Some("Odin"));
+    }
+
+    #[test]
+    fn saving_stops_when_the_file_changed_after_loading() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        std::fs::write(&path, r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        let by_the_game = r#"{"dungeons": {"dungeonMap": {"enableMap": true, "scale": 2}}}"#;
+        std::fs::write(&path, by_the_game).unwrap();
+        let (saved, errors) = ws.save();
+        assert!(saved.is_empty());
+        assert!(errors[0].contains("changed on disk after loading"), "{errors:?}");
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), by_the_game);
+        assert_eq!(ws.changed.len(), 1);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        assert_eq!(ws.save(), (vec!["skyblocker.json".to_string()], Vec::new()));
+        let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(again, Value::Bool(true)).unwrap();
+        assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
     fn a_feature_left_as_is_stays_shared_without_a_recommendation() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
