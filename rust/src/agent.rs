@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use zip::write::SimpleFileOptions;
 
-use crate::fsutil::{atomic_write_bytes, path_key};
+use crate::fsutil::{atomic_write_bytes, same_path};
 use crate::prefs;
 
 const CLASS: &[u8] = include_bytes!("../assets/agent/Agent.class");
@@ -47,8 +47,17 @@ pub fn read(jar: &Path) -> Option<(bool, PathBuf)> {
     Some((on, PathBuf::from(lines.next()?)))
 }
 
-pub fn is_on(jar: &Path, exe: &Path) -> bool {
-    read(jar).is_some_and(|(on, at)| on && path_key(&at.to_string_lossy()) == path_key(&exe.to_string_lossy()))
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Status {
+    pub on: bool,
+    pub other_copy: Option<PathBuf>,
+}
+
+pub fn status(jar: &Path, exe: &Path) -> Status {
+    match read(jar) {
+        Some((true, at)) => Status { on: true, other_copy: (!same_path(&at, exe)).then_some(at) },
+        _ => Status::default(),
+    }
 }
 
 #[cfg(test)]
@@ -60,11 +69,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let jar = dir.path().join("agent.jar");
         let exe = dir.path().join("My Apps").join("SkyblockConfigManager.exe");
-        assert!(!is_on(&jar, &exe));
+        assert_eq!(status(&jar, &exe), Status::default());
         write(&jar, &exe, true).unwrap();
         assert_eq!(read(&jar), Some((true, exe.clone())));
-        assert!(is_on(&jar, &exe));
-        assert!(!is_on(&jar, &dir.path().join("other.exe")));
+        assert_eq!(status(&jar, &exe), Status { on: true, other_copy: None });
+        let other = dir.path().join("Old").join("SkyblockConfigManager.exe");
+        assert_eq!(status(&jar, &other), Status { on: true, other_copy: Some(exe.clone()) });
         let mut z = zip::ZipArchive::new(std::fs::File::open(&jar).unwrap()).unwrap();
         let mut manifest = String::new();
         z.by_name("META-INF/MANIFEST.MF").unwrap().read_to_string(&mut manifest).unwrap();
@@ -72,7 +82,11 @@ mod tests {
         assert_eq!(z.by_name("scm/Agent.class").unwrap().size() as usize, CLASS.len());
         drop(z);
         write(&jar, &exe, false).unwrap();
-        assert_eq!(read(&jar), Some((false, exe)));
+        assert_eq!(read(&jar), Some((false, exe.clone())));
+        assert_eq!(status(&jar, &other), Status::default());
+        write(&jar, &other, true).unwrap();
+        assert_eq!(status(&jar, &other), Status { on: true, other_copy: None });
+        assert_eq!(status(&jar, &exe).other_copy, Some(other));
     }
 
     #[test]

@@ -69,6 +69,13 @@ pub fn path_key(path: &str) -> String {
     if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s.to_string() }
 }
 
+pub fn same_path(a: &Path, b: &Path) -> bool {
+    if path_key(&a.to_string_lossy()) == path_key(&b.to_string_lossy()) {
+        return true;
+    }
+    matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
+}
+
 pub fn has_json_suffix(p: &Path) -> bool {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).is_some_and(|e| e == "json" || e == "jsonc")
 }

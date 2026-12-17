@@ -167,6 +167,8 @@ enum Action {
     FindFolders,
     SetHook(bool),
     SetAgent(bool),
+    HookThisCopy,
+    AgentThisCopy,
     ShowArgument,
     OpenRestore,
     Resolve(Option<String>),
@@ -213,7 +215,7 @@ pub struct App {
     folders: Option<Folders>,
     scanning: bool,
     hook: Option<Hook>,
-    agent_on: bool,
+    agent: agent::Status,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     checking: bool,
@@ -232,10 +234,10 @@ pub struct App {
     install_error: Option<String>,
 }
 
-fn agent_on() -> bool {
+fn agent_status() -> agent::Status {
     match (agent::jar(), std::env::current_exe()) {
-        (Some(jar), Ok(exe)) => agent::is_on(&jar, &exe),
-        _ => false,
+        (Some(jar), Ok(exe)) => agent::status(&jar, &exe),
+        _ => agent::Status::default(),
     }
 }
 
@@ -261,7 +263,7 @@ impl App {
             ws, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
-            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent_on: agent_on(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
+            actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
         };
@@ -345,6 +347,7 @@ impl App {
         let folder = self.ws.folder.clone().unwrap_or_default();
         self.follow_instance_version(&folder);
         self.hook = prism::find(&folder);
+        self.agent = agent_status();
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
@@ -409,10 +412,13 @@ impl App {
             self.dialog = Some(Dialog::Error { title: "Couldn't find your home folder".into(), text: "The helper file goes in your home folder, and the app couldn't tell where that is.".into() });
             return;
         };
+        let switching = on && self.agent.on;
         match std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| agent::write(&jar, &exe, on)) {
             Ok(()) => {
-                self.agent_on = on;
-                if on {
+                self.agent = agent_status();
+                if switching {
+                    self.note("The Java argument now runs this copy of the app, so the game starts with the picks you make here.");
+                } else if on {
                     self.note("Add the Java argument to your launcher, and the game applies your picks each time it starts.");
                     self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));
                 } else {
@@ -436,9 +442,12 @@ impl App {
         }
         let key = path_key(&hook.cfg.to_string_lossy());
         let mut hooks = self.prefs.get("prism_hooks").and_then(Value::as_object).cloned().unwrap_or_default();
+        let switching = on && hook.on;
         let result = if on {
             std::env::current_exe().map_err(|e| e.to_string()).and_then(|exe| prism::install(&hook, &exe)).map(|change| {
-                hooks.insert(key, change.to_json());
+                if !switching {
+                    hooks.insert(key, change.to_json());
+                }
             })
         } else {
             let change = hooks.get(&key).and_then(prism::Change::from_json);
@@ -451,7 +460,9 @@ impl App {
                 self.prefs.insert("prism_hooks".into(), Value::Object(hooks));
                 prefs::save_prefs(&self.prefs);
                 self.hook = self.ws.folder.as_deref().and_then(prism::find);
-                self.note(&if on {
+                self.note(&if switching {
+                    format!("{launcher} now runs this copy of the app when it starts this instance, so the game starts with the picks you make here.")
+                } else if on {
                     format!("{launcher} now applies your picks each time it starts this instance. Turn this off before you move or delete the app.")
                 } else {
                     format!("{launcher} no longer runs the app when it starts this instance.")
@@ -696,6 +707,8 @@ impl App {
                 Action::FindFolders => self.find_folders(),
                 Action::SetHook(on) => self.set_hook(on),
                 Action::SetAgent(on) => self.set_agent(on),
+                Action::HookThisCopy => self.set_hook(true),
+                Action::AgentThisCopy => self.set_agent(true),
                 Action::ShowArgument => {
                     if let Some(jar) = agent::jar() {
                         self.dialog = Some(Dialog::JavaArgument(agent::argument(&jar)));

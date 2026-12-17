@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::{json, Value};
 
-use crate::fsutil::{atomic_write, path_key};
+use crate::fsutil::{atomic_write, path_key, same_path};
 use crate::launchers::{prism_data_dirs, PRISM, PRISM_CFGS};
 use crate::qini;
 
@@ -13,6 +13,7 @@ pub struct Hook {
     pub config: PathBuf,
     pub launcher: &'static str,
     pub on: bool,
+    pub other_copy: Option<PathBuf>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -48,12 +49,17 @@ pub fn is_ours(cmd: &str) -> bool {
     cmd.contains(" --apply") && (cmd.contains("skyblockconfigmanager") || exe.is_some_and(|e| cmd.contains(&e)))
 }
 
-fn get(text: &str, key: &str) -> Option<String> {
-    qini::value(text, key).filter(|v| !v.trim().is_empty())
+pub fn command_exe(cmd: &str) -> Option<PathBuf> {
+    let cmd = cmd.trim();
+    let exe = match cmd.strip_prefix('"') {
+        Some(rest) => rest.split_once('"')?.0,
+        None => cmd.split_once(" --apply")?.0,
+    };
+    Some(PathBuf::from(exe.trim())).filter(|p| !p.as_os_str().is_empty())
 }
 
-fn is_on(text: &str) -> bool {
-    qini::value(text, "OverrideCommands").as_deref() == Some("true") && get(text, "PreLaunchCommand").is_some_and(|c| is_ours(&c))
+fn get(text: &str, key: &str) -> Option<String> {
+    qini::value(text, key).filter(|v| !v.trim().is_empty())
 }
 
 fn global(inst: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Global> {
@@ -68,10 +74,10 @@ fn global(inst: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Global> {
 }
 
 pub fn find(config: &Path) -> Option<Hook> {
-    find_with(config, &prism_data_dirs())
+    find_with(config, &prism_data_dirs(), std::env::current_exe().ok().as_deref())
 }
 
-fn find_with(config: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Hook> {
+fn find_with(config: &Path, extra: &[(&'static str, PathBuf)], exe: Option<&Path>) -> Option<Hook> {
     let inst = config.parent()?.parent()?;
     if path_key(&inst.to_string_lossy()).contains("/.var/app/") {
         return None;
@@ -79,7 +85,10 @@ fn find_with(config: &Path, extra: &[(&'static str, PathBuf)]) -> Option<Hook> {
     let cfg = inst.join("instance.cfg");
     let text = std::fs::read_to_string(&cfg).ok()?;
     let launcher = global(inst, extra).map_or(PRISM, |g| g.launcher);
-    Some(Hook { on: is_on(&text), cfg, config: config.to_path_buf(), launcher })
+    let ours = get(&text, "PreLaunchCommand").filter(|c| is_ours(c));
+    let on = qini::value(&text, "OverrideCommands").as_deref() == Some("true") && ours.is_some();
+    let other_copy = ours.filter(|_| on).and_then(|c| command_exe(&c)).filter(|at| exe.is_some_and(|e| !same_path(at, e)));
+    Some(Hook { on, other_copy, cfg, config: config.to_path_buf(), launcher })
 }
 
 fn read(cfg: &Path) -> Result<String, String> {
@@ -177,7 +186,7 @@ mod tests {
         let original = "[General]\r\nConfigVersion=1.3\r\nOverrideCommands=false\r\nname=26.2 (fabric)\r\n\r\n[UI]\r\nx=1\r\n";
         let (_dir, config, extra) = setup("[General]\r\nWrapperCommand=\"gamemoderun, now\"\r\n", original);
         let exe = Path::new("C:\\Games\\Skyblock tools\\SkyblockConfigManager.exe");
-        let hook = find_with(&config, &extra).unwrap();
+        let hook = find_with(&config, &extra, None).unwrap();
         assert!(!hook.on);
         let change = install_with(&hook, exe, &extra).unwrap();
         let text = std::fs::read_to_string(&hook.cfg).unwrap();
@@ -187,27 +196,27 @@ mod tests {
         assert_eq!(qini::value(&text, "WrapperCommand").as_deref(), Some("gamemoderun, now"));
         assert_eq!(qini::value(&text, "PostExitCommand").as_deref(), Some(""));
         assert!(text.ends_with("[UI]\r\nx=1\r\n"));
-        assert!(find_with(&config, &extra).unwrap().on);
+        assert!(find_with(&config, &extra, None).unwrap().on);
         let saved = Change::from_json(&change.to_json()).unwrap();
         assert_eq!(saved, change);
         remove_with(&hook, Some(&saved), &extra).unwrap();
         assert_eq!(std::fs::read_to_string(&hook.cfg).unwrap(), original);
-        assert!(!find_with(&config, &extra).unwrap().on);
+        assert!(!find_with(&config, &extra, None).unwrap().on);
     }
 
     #[test]
     fn keeps_commands_that_are_not_its_own() {
         let (_dir, config, extra) = setup("[General]\nPreLaunchCommand=sync.sh\n", "[General]\nOverrideCommands=false\n");
-        let hook = find_with(&config, &extra).unwrap();
+        let hook = find_with(&config, &extra, None).unwrap();
         assert!(install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap_err().contains("sync.sh"));
         let (_dir, config, extra) = setup("[General]\n", "[General]\nOverrideCommands=true\nPreLaunchCommand=backup.cmd\n");
-        let hook = find_with(&config, &extra).unwrap();
+        let hook = find_with(&config, &extra, None).unwrap();
         assert!(install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap_err().contains("backup.cmd"));
         remove_with(&hook, None, &extra).unwrap();
         assert!(std::fs::read_to_string(&hook.cfg).unwrap().contains("PreLaunchCommand=backup.cmd"));
 
         let (_dir, config, extra) = setup("[General]\n", "[General]\nOverrideCommands=true\nPreLaunchCommand=\n");
-        let hook = find_with(&config, &extra).unwrap();
+        let hook = find_with(&config, &extra, None).unwrap();
         let change = install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap();
         assert!(!change.after.contains_key("WrapperCommand"));
         remove_with(&hook, None, &extra).unwrap();
@@ -219,14 +228,14 @@ mod tests {
     fn switching_off_without_a_record_stops_overriding_the_launcher() {
         let original = "[General]\nOverrideCommands=false\n";
         let (_dir, config, extra) = setup("[General]\nWrapperCommand=gamemoderun\n", original);
-        let hook = find_with(&config, &extra).unwrap();
+        let hook = find_with(&config, &extra, None).unwrap();
         install_with(&hook, Path::new("/opt/SkyblockConfigManager"), &extra).unwrap();
-        assert!(find_with(&config, &extra).unwrap().on);
+        assert!(find_with(&config, &extra, None).unwrap().on);
         remove_with(&hook, None, &extra).unwrap();
         let text = std::fs::read_to_string(&hook.cfg).unwrap();
         assert_eq!(qini::value(&text, "OverrideCommands").as_deref(), Some("false"));
         assert_eq!(qini::value(&text, "PreLaunchCommand"), None);
-        assert!(!find_with(&config, &extra).unwrap().on);
+        assert!(!find_with(&config, &extra, None).unwrap().on);
     }
 
     #[test]
@@ -234,5 +243,44 @@ mod tests {
         assert!(is_ours("\"C:\\Tools\\SkyblockConfigManager.exe\" --apply"));
         assert!(is_ours(&command(Path::new("/opt/SkyblockConfigManager"), Path::new("/home/me/.local/share/PrismLauncher/instances/a b/minecraft/config"))));
         assert!(!is_ours("backup.cmd --apply"));
+    }
+
+    #[test]
+    fn reads_which_copy_of_the_app_a_command_runs() {
+        let at = |cmd: &str| command_exe(cmd).map(|p| p.to_string_lossy().into_owned());
+        let exe = Path::new("C:\\My Tools\\SkyblockConfigManager.exe");
+        assert_eq!(at(&command(exe, Path::new("D:\\mc\\config"))).as_deref(), Some("C:\\My Tools\\SkyblockConfigManager.exe"));
+        assert_eq!(at("\"C:\\Tools\\SkyblockConfigManager.exe\" --apply").as_deref(), Some("C:\\Tools\\SkyblockConfigManager.exe"));
+        assert_eq!(at("/opt/scm/SkyblockConfigManager --apply").as_deref(), Some("/opt/scm/SkyblockConfigManager"));
+        assert_eq!(at("\"C:\\Tools\\SkyblockConfigManager.exe --apply"), None);
+        assert_eq!(at("--apply"), None);
+    }
+
+    #[test]
+    fn notices_a_command_from_another_copy_and_replaces_it() {
+        let (_dir, config, extra) = setup("[General]\n", "[General]\nOverrideCommands=false\n");
+        let old = Path::new("C:\\Downloads\\Old copy\\SkyblockConfigManager.exe");
+        let this = Path::new("C:\\Tools\\SkyblockConfigManager.exe");
+        let hook = find_with(&config, &extra, Some(this)).unwrap();
+        assert_eq!((hook.on, &hook.other_copy), (false, &None));
+        install_with(&hook, old, &extra).unwrap();
+        let hook = find_with(&config, &extra, Some(this)).unwrap();
+        assert!(hook.on);
+        assert_eq!(hook.other_copy.as_deref(), Some(old));
+        assert_eq!(find_with(&config, &extra, Some(Path::new("C:/Downloads/Old copy/SkyblockConfigManager.exe"))).unwrap().other_copy, None);
+        install_with(&hook, this, &extra).unwrap();
+        let hook = find_with(&config, &extra, Some(this)).unwrap();
+        assert_eq!((hook.on, hook.other_copy), (true, None));
+        let text = std::fs::read_to_string(&hook.cfg).unwrap();
+        assert_eq!(qini::value(&text, "PreLaunchCommand"), Some(command(this, &config)));
+
+        for cmd in ["\"C:\\Old\\SkyblockConfigManager.exe\" --apply", "C:\\Old\\SkyblockConfigManager.exe --apply"] {
+            std::fs::write(&hook.cfg, format!("[General]\nOverrideCommands=true\nPreLaunchCommand={}\n", qini::escape(cmd))).unwrap();
+            let found = find_with(&config, &extra, Some(this)).unwrap();
+            assert!(found.on, "{cmd}");
+            assert_eq!(found.other_copy.as_deref(), Some(Path::new("C:\\Old\\SkyblockConfigManager.exe")), "{cmd}");
+        }
+        std::fs::write(&hook.cfg, format!("[General]\nOverrideCommands=false\nPreLaunchCommand={}\n", qini::escape("\"C:\\Old\\SkyblockConfigManager.exe\" --apply"))).unwrap();
+        assert_eq!(find_with(&config, &extra, Some(this)).unwrap().other_copy, None);
     }
 }
