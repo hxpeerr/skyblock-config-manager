@@ -1,7 +1,7 @@
 {
   "format": 1,
-  "revision": 14,
-  "game_versions": ["26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
+  "revision": 15,
+  "game_versions": ["26.4.1", "26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
     "NoFrills": {"files": ["NoFrills/Configuration.json", "Configuration.json"], "id": "nofrills", "slug": "nofrills"},
@@ -350,6 +350,10 @@
     {"area": "Floor 7", "name": "Terminal sounds", "mods": {
       "Odin": "Terminal Sounds.enabled",
       "NoammAddons": "config.Terminal Solver.configSettings.Terminal Sounds"
+    }},
+    {"area": "Floor 7", "name": "Terminal times", "mods": {
+      "Odin": "Terminal Times.enabled",
+      "NoammAddons": "config.Terminal Solver.configSettings.Terminal Times"
     }},
     {"area": "Floor 7", "name": "Simon Says progress", "mods": {
       "Devonian": "config.simonSaysProgressDisplay",

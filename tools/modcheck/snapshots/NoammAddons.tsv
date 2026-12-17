@@ -445,6 +445,7 @@ config.Mage Beam.enabled	bool
 config.Mask Timers.configSettings.Always Show	bool
 config.Mask Timers.configSettings.Dungeons Only	bool
 config.Mask Timers.configSettings.Invulnerability Timers	bool
+config.Mask Timers.configSettings.P3 Only	bool
 config.Mask Timers.configSettings.Proc Message	bool
 config.Mask Timers.configSettings.Proc Notification	bool
 config.Mask Timers.configSettings.Ready Notification	bool
@@ -757,6 +758,7 @@ config.Terminal Solver.configSettings.Solution Color	color
 config.Terminal Solver.configSettings.Start-With	bool
 config.Terminal Solver.configSettings.Terminal Simulator	button
 config.Terminal Solver.configSettings.Terminal Sounds	bool
+config.Terminal Solver.configSettings.Terminal Times	bool
 config.Terminal Solver.configSettings.Title Text Color	color
 config.Terminal Solver.enabled	bool
 config.Terracotta Timer.enabled	bool

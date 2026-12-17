@@ -18,6 +18,7 @@ enableRiftOverlay	bool
 extraBottomMarginForRecipeSearchBar	int
 extraTopAndBottomMarginForQuickNav	int
 fastCachedItemDecorations	bool
+followBackpackColor	bool
 hideEnchantGlintOnCachedItems	bool
 hideItemTooltipsInEditMode	bool
 hidePagesWithoutCopies	bool
@@ -44,6 +45,8 @@ overlayGuiScale	int
 overlayScrollSpeed	int
 overviewBottomMargin	int
 overviewTopMargin	int
+pageColorStyle	pagecolorstyle
+pageColorTone	pagecolortone
 pageTitleStyle	pagetitlestyle
 pageWidth	int
 panelGap	int
@@ -73,4 +76,5 @@ showToolkitButton	bool
 skyHanniChestValuePosition	skyhannichestvalueposition
 slotSize	slotsize
 smoothScrolling	bool
+tintNavigationIcons	bool
 wasdPageNavigation	bool
