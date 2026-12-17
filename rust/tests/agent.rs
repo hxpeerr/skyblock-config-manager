@@ -54,4 +54,18 @@ fn the_agent_runs_the_app_before_the_game() {
     scm::agent::write(&jar, &base.join("moved"), true).unwrap();
     assert_eq!(game(base, &jar, &instance, base), "game started\n");
     assert_eq!(std::fs::read_to_string(&log).unwrap().lines().count(), 2);
+
+    let other = base.join("other copy").join("SkyblockConfigManager");
+    std::fs::create_dir_all(other.parent().unwrap()).unwrap();
+    std::fs::write(&other, format!("#!/bin/sh\necho \"other $@\" >> '{}'\necho applied by the other copy\n", log.display())).unwrap();
+    std::fs::set_permissions(&other, std::fs::Permissions::from_mode(0o755)).unwrap();
+    scm::agent::write(&jar, &other, true).unwrap();
+    assert_eq!(scm::agent::status(&jar, &exe).other_copy.as_deref(), Some(other.as_path()));
+    assert_eq!(game(base, &jar, &instance, base), "applied by the other copy\ngame started\n");
+    scm::agent::write(&jar, &exe, true).unwrap();
+    assert_eq!(scm::agent::status(&jar, &exe), scm::agent::Status { on: true, other_copy: None });
+    assert_eq!(game(base, &jar, &instance, base), "applied\ngame started\n");
+    let calls = std::fs::read_to_string(&log).unwrap();
+    assert_eq!(calls.lines().filter(|l| l.starts_with("other --apply-at-launch ")).count(), 1);
+    assert_eq!(calls.lines().count(), 4);
 }
