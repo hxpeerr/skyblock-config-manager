@@ -23,6 +23,7 @@ Alerts.alertOnPlayerDeath	bool
 Alerts.alertOnPuddleJumperTimer	bool
 Alerts.alertOnRareDropTypes	select
 Alerts.alertOnRareDrops	bool
+Alerts.alertOnRareDropsDeleted	bool
 Alerts.alertOnRareDropsPriceMode	enum
 Alerts.alertOnRareDropsSource	enum
 Alerts.alertOnRareSeaCreatures	bool
@@ -79,6 +80,7 @@ Chat.messageOnHotspotFound	bool
 Chat.messageOnPlayerDeath	bool
 Chat.messageOnRareDropTypes	select
 Chat.messageOnRareDrops	bool
+Chat.messageOnRareDropsDeleted	bool
 Chat.shareRareSeaCreatures	bool
 Chat.shareRareSeaCreaturesAllChat	bool
 Chat.shareRareSeaCreaturesTypesAllChat	select

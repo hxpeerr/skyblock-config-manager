@@ -234,6 +234,9 @@ def tidy(s):
 def joined(expr):
     if expr is None:
         return None
+    raw = re.fullmatch(r'\s*"""(.*?)"""\s*(?:\.\s*trim(?:Indent|Margin)\s*\(\s*\)\s*)?', expr, re.S)
+    if raw:
+        return raw.group(1)
     parts = re.findall(r"\"((?:[^\"\\]|\\.)*)\"", expr)
     rest = re.sub(r"\"(?:[^\"\\]|\\.)*\"", "", expr)
     if not parts or not re.fullmatch(r"[\s+]*", rest):
@@ -561,6 +564,13 @@ def dsl(root):
             lang.update({k.removesuffix(".@value"): v for k, v in flat.items() if not k.endswith(".desc")})
             descs.update({k.removesuffix(".desc"): v for k, v in flat.items() if k.endswith(".desc")})
     lang["@desc"] = descs
+    lang["@consts"] = {}
+    for path in files:
+        text = read(path)
+        owner = re.search(r"\bobject\s+(\w+)", text)
+        if owner:
+            for name, value in re.findall(r"\bconst\s+val\s+(\w+)\s*(?::\s*String\s*)?=\s*\"([^\"$\\]*)\"", text):
+                lang["@consts"][f"{owner.group(1)}.{name}"] = value
     cats, edges = {}, []
     for path in files:
         src = Source(path)
@@ -694,6 +704,8 @@ def dsl_fields(src, span, lang, ctx=None):
             desc = lang["@desc"].get(dsl_key(tkey, lang, ctx))
         elif auto:
             desc = lang["@desc"].get(auto)
+        if desc:
+            desc = re.sub(r"\$\{(\w+\.\w+)\}", lambda c: lang["@consts"].get(c.group(1), c.group(0)), desc)
         out.append((ident or d.group(1), BOOL if builder == "boolean" else builder, tidy(label) if label else humanize(d.group(1)), desc))
     return out
 
