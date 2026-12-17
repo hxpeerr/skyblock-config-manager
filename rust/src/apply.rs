@@ -87,6 +87,7 @@ pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_laun
         .or_else(|| saved.get("game_version").and_then(Value::as_str).filter(|v| known(v)).map(str::to_string))
         .unwrap_or_else(|| set.default_game_version.clone());
     let mut ws = Workspace::new(Arc::new(set), prefs::string_map(saved, "priority"), prefs::string_map(saved, "overrides"), &version);
+    ws.set_fallbacks(prefs::string_map(saved, "fallbacks"));
     if let Err(e) = ws.load(folder) {
         return vec![format!("{head}: {e}")];
     }

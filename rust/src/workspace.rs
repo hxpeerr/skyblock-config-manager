@@ -114,6 +114,7 @@ pub struct Workspace {
     pub changed: BTreeMap<usize, Value>,
     pub priority: HashMap<String, String>,
     pub overrides: HashMap<String, String>,
+    pub fallbacks: HashMap<String, String>,
     pub features: Vec<Feature>,
     pub choices: IndexMap<String, Vec<String>>,
     pub owner: HashMap<String, String>,
@@ -121,6 +122,22 @@ pub struct Workspace {
     pub unique: Vec<usize>,
     pub unreadable: Vec<PathBuf>,
     ruled: Vec<usize>,
+}
+
+fn move_keys(features: &[Feature], areas: &[String], map: &mut HashMap<String, String>) {
+    let keys: HashSet<&str> = features.iter().map(|f| f.key.as_str()).chain(areas.iter().map(String::as_str)).collect();
+    let mut stale: Vec<String> = map.keys().filter(|k| !keys.contains(k.as_str())).cloned().collect();
+    stale.sort();
+    for old in stale {
+        let moved = features
+            .iter()
+            .filter(|f| old.strip_suffix(f.name.as_str()).is_some_and(|area| area.len() > 1 && area.ends_with('/')))
+            .max_by_key(|f| f.name.len());
+        if let Some(f) = moved.filter(|f| !map.contains_key(&f.key)) {
+            let value = map.remove(&old).expect("listed above");
+            map.insert(f.key.clone(), value);
+        }
+    }
 }
 
 fn features_of(set: &FeatureSet) -> Vec<Feature> {
@@ -149,7 +166,7 @@ impl Workspace {
                game_version: &str) -> Workspace {
         let features = features_of(&set);
         let mut ws = Workspace { set, folder: None, game_version: game_version.into(), mods: IndexMap::new(), files: Vec::new(),
-                                 settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, features,
+                                 settings: Vec::new(), changed: BTreeMap::new(), priority, overrides, fallbacks: HashMap::new(), features,
                                  choices: IndexMap::new(), owner: HashMap::new(), shared: Vec::new(), unique: Vec::new(),
                                  unreadable: Vec::new(), ruled: Vec::new() };
         ws.move_overrides();
@@ -157,21 +174,14 @@ impl Workspace {
     }
 
     fn move_overrides(&mut self) {
-        let keys: HashSet<&str> = self.features.iter().map(|f| f.key.as_str()).collect();
-        let mut stale: Vec<String> = self.overrides.keys().filter(|k| !keys.contains(k.as_str())).cloned().collect();
-        stale.sort();
-        for old in stale {
-            let moved = self
-                .features
-                .iter()
-                .filter(|f| old.strip_suffix(f.name.as_str()).is_some_and(|area| area.len() > 1 && area.ends_with('/')))
-                .max_by_key(|f| f.name.len());
-            if let Some(f) = moved.filter(|f| !self.overrides.contains_key(&f.key)) {
-                let key = f.key.clone();
-                let mod_name = self.overrides.remove(&old).expect("listed above");
-                self.overrides.insert(key, mod_name);
-            }
-        }
+        move_keys(&self.features, &self.set.areas, &mut self.overrides);
+        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+    }
+
+    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+        self.fallbacks = fallbacks;
+        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+        self.recompute();
     }
 
     pub fn load(&mut self, folder: &Path) -> Result<(), String> {
@@ -324,15 +334,22 @@ impl Workspace {
         let mut owner: HashMap<String, String> = HashMap::new();
         for later in [false, true] {
             for (area, pool) in choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
-                let follow = |old: &&str| self.priority.get(*old).filter(|w| pool.contains(w)).or_else(|| owner.get(*old));
-                let want = self.priority.get(area).or_else(|| split.get(area.as_str()).and_then(follow)).filter(|w| pool.contains(w)).cloned();
+                let usable = |w: &&String| pool.contains(*w);
+                let follow = |old: &&str| self.priority.get(*old).filter(usable).or_else(|| owner.get(*old));
+                let want = self
+                    .priority
+                    .get(area)
+                    .filter(usable)
+                    .or_else(|| self.fallbacks.get(area).filter(usable))
+                    .or_else(|| split.get(area.as_str()).and_then(follow).filter(usable))
+                    .cloned();
                 owner.insert(area.clone(), want.unwrap_or_else(|| pool[0].clone()));
             }
         }
         self.choices = choices;
         self.owner = owner;
 
-        let Workspace { features, settings, mods, overrides, owner, set, .. } = self;
+        let Workspace { features, settings, mods, overrides, fallbacks, owner, set, .. } = self;
         let (mut ruled, mut seen, mut order) = (Vec::new(), HashSet::new(), Vec::new());
         for f in features.iter_mut() {
             f.winner = None;
@@ -345,7 +362,7 @@ impl Workspace {
             let winner = match choice {
                 Some(OFF | LEAVE) => None,
                 Some(ov) if pick(ov).is_some() => pick(ov),
-                _ => Some(pick(owner).unwrap_or(0)),
+                _ => Some(pick(owner).or_else(|| fallbacks.get(&f.key).and_then(|m| pick(m))).unwrap_or(0)),
             };
             let leave = choice == Some(LEAVE);
             let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| Some(i) != winner));
@@ -389,17 +406,23 @@ impl Workspace {
         self.recompute();
     }
 
-    pub fn pin_areas(&mut self, uids: impl IntoIterator<Item = usize>) -> Vec<(String, String)> {
+    pub fn pin_picks(&mut self) -> Vec<(String, String)> {
         let mut pinned = Vec::new();
-        for u in uids {
-            let Some(fi) = self.settings[u].feature else { continue };
-            let area = &self.features[fi].area;
-            if self.priority.contains_key(area) {
-                continue;
+        for (area, pool) in &self.choices {
+            let Some(owner) = self.owner.get(area) else { continue };
+            match self.priority.get(area) {
+                None => pinned.push((area.clone(), owner.clone())),
+                Some(pick) if !pool.contains(pick) => {
+                    self.fallbacks.insert(area.clone(), owner.clone());
+                }
+                Some(_) => {}
             }
-            if let Some(owner) = self.owner.get(area) {
-                self.priority.insert(area.clone(), owner.clone());
-                pinned.push((area.clone(), owner.clone()));
+        }
+        self.priority.extend(pinned.iter().cloned());
+        for f in self.features.iter().filter(|f| f.live() && !self.overrides.contains_key(&f.key)) {
+            let lacks = self.owner.get(&f.area).is_some_and(|m| !f.switches.contains_key(m));
+            if let Some(w) = f.winner.as_ref().filter(|_| lacks) {
+                self.fallbacks.insert(f.key.clone(), w.clone());
             }
         }
         pinned
@@ -1009,16 +1032,91 @@ mod tests {
         let mut ws = open(&set, HashMap::new());
         let shown = ws.owner["Dungeons"].clone();
         assert_ne!(open(&reordered, HashMap::new()).owner["Dungeons"], shown, "the reordered list should recommend the other mod");
-        let done: Vec<usize> = ws.resolve(Some("Dungeons"), None).into_iter().map(|(u, _, _)| u).collect();
-        assert_eq!(done.len(), 1);
-        let plain = ws.find("Skyblocker", "general.x").unwrap();
-        assert_eq!(ws.pin_areas(done.iter().copied().chain([plain])), vec![("Dungeons".to_string(), shown.clone())]);
-        assert!(ws.pin_areas(done.iter().copied()).is_empty());
+        assert!(ws.pin_picks().contains(&("Dungeons".to_string(), shown.clone())));
+        assert!(ws.pin_picks().is_empty());
+        assert_eq!(ws.resolve(Some("Dungeons"), None).len(), 1);
         assert_eq!(ws.save().1, Vec::<String>::new());
         let mut later = open(&reordered, ws.priority.clone());
         assert_eq!(later.owner["Dungeons"], shown);
         assert_eq!(later.conflicts().shared, 0);
         assert!(later.resolve(None, None).is_empty());
+    }
+
+    const TINY: &str = r#"{"format": 1, "revision": 1, "game_versions": ["26.2"], "default_game_version": "26.2", "areas": ["Misc", "Chat"], "preferred": [],
+        "split_areas": {"Chat": "Misc"},
+        "mods": {"Alpha": {"files": ["alpha.json"], "id": "alpha"}, "Beta": {"files": ["beta.json"], "id": "beta"}, "Gamma": {"files": ["gamma.json"], "id": "gamma"}},
+        "features": [{"area": "Misc", "name": "One", "mods": {"Alpha": "one", "Beta": "one"}},
+                     {"area": "Misc", "name": "Two", "mods": {"Beta": "two", "Gamma": "two"}},
+                     {"area": "Chat", "name": "Three", "mods": {"Gamma": "three", "Beta": "three"}}]}"#;
+
+    fn tiny(reversed: bool) -> Arc<FeatureSet> {
+        let mut set = FeatureSet::parse(TINY, crate::features::Source::BuiltIn).unwrap();
+        if reversed {
+            set.features.iter_mut().for_each(|f| f.mods.reverse());
+        }
+        Arc::new(set)
+    }
+
+    fn tiny_folder() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().unwrap();
+        for m in ["alpha", "beta", "gamma"] {
+            std::fs::write(dir.path().join(format!("{m}.json")), r#"{"one": true, "two": true, "three": true}"#).unwrap();
+        }
+        dir
+    }
+
+    fn open_tiny(dir: &Path, set: Arc<FeatureSet>, priority: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> Workspace {
+        let mut ws = Workspace::new(set, priority.clone(), HashMap::new(), "26.2");
+        ws.set_fallbacks(fallbacks.clone());
+        ws.load(dir).unwrap();
+        ws
+    }
+
+    #[test]
+    fn features_the_areas_mod_lacks_keep_their_mod_too() {
+        let dir = tiny_folder();
+        let open = |set: Arc<FeatureSet>, priority: &HashMap<String, String>, fallbacks: &HashMap<String, String>| open_tiny(dir.path(), set, priority, fallbacks);
+        let none = HashMap::new();
+        let mut ws = open(tiny(false), &none, &none);
+        let two = |ws: &Workspace| ws.features.iter().find(|f| f.name == "Two").unwrap().winner.clone();
+        assert_eq!((ws.owner["Misc"].as_str(), two(&ws).as_deref()), ("Alpha", Some("Beta")));
+        assert_eq!(ws.pin_picks(), [("Misc".to_string(), "Alpha".to_string()), ("Chat".to_string(), "Gamma".to_string())]);
+        assert_eq!(ws.fallbacks, HashMap::from([("Misc/Two".to_string(), "Beta".to_string())]));
+        assert_eq!(ws.resolve(None, None).len(), 3);
+        assert!(ws.save().1.is_empty());
+        let unpinned = open(tiny(true), &none, &none);
+        assert_eq!((unpinned.owner["Misc"].as_str(), unpinned.conflicts().shared), ("Beta", 4));
+        let area_only = open(tiny(true), &ws.priority, &none);
+        assert_eq!((area_only.owner["Misc"].as_str(), two(&area_only).as_deref(), area_only.conflicts().shared), ("Alpha", Some("Gamma"), 2));
+        assert_eq!(area_only.owner["Chat"], "Gamma");
+        let later = open(tiny(true), &ws.priority, &ws.fallbacks);
+        assert_eq!((later.owner["Misc"].as_str(), two(&later).as_deref(), later.conflicts().shared), ("Alpha", Some("Beta"), 0));
+        let mut overridden = open(tiny(true), &ws.priority, &ws.fallbacks);
+        overridden.set_override("Misc/Two", Some("Gamma"));
+        assert_eq!(two(&overridden).as_deref(), Some("Gamma"));
+        let mut moved = HashMap::from([("Old area/Two".to_string(), "Beta".to_string())]);
+        moved.insert("Misc/Gone".into(), "Gamma".into());
+        let renamed = open(tiny(true), &ws.priority, &moved);
+        assert_eq!(renamed.fallbacks.get("Misc/Two").map(String::as_str), Some("Beta"));
+        assert_eq!(two(&renamed).as_deref(), Some("Beta"));
+    }
+
+    #[test]
+    fn an_area_whose_saved_mod_left_keeps_the_mod_shown() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let gone = HashMap::from([("Misc".to_string(), "Odin".to_string())]);
+        let mut ws = open_tiny(dir.path(), tiny(false), &gone, &none);
+        assert_eq!(ws.owner["Misc"], "Alpha");
+        assert_eq!(ws.pin_picks(), [("Chat".to_string(), "Gamma".to_string())]);
+        assert_eq!((ws.priority["Misc"].as_str(), ws.fallbacks.get("Misc").map(String::as_str)), ("Odin", Some("Alpha")));
+        let later = open_tiny(dir.path(), tiny(true), &ws.priority, &ws.fallbacks);
+        assert_eq!(later.owner["Misc"], "Alpha");
+        let mut back = ws.priority.clone();
+        back.insert("Misc".into(), "Beta".into());
+        assert_eq!(open_tiny(dir.path(), tiny(true), &back, &ws.fallbacks).owner["Misc"], "Beta");
+        let split = HashMap::from([("Misc".to_string(), "Beta".to_string()), ("Chat".to_string(), "Odin".to_string())]);
+        assert_eq!(open_tiny(dir.path(), tiny(false), &split, &none).owner["Chat"], "Beta");
     }
 
     #[test]

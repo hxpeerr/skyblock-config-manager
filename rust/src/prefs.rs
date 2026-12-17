@@ -69,10 +69,12 @@ fn rename_areas(data: &mut Map<String, Value>) {
             .collect();
         data.insert("priority".into(), Value::Object(renamed));
     }
-    if let Some(Value::Object(ov)) = data.get("overrides") {
-        let renamed: Map<String, Value> =
-            ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
-        data.insert("overrides".into(), Value::Object(renamed));
+    for key in ["overrides", "fallbacks"] {
+        if let Some(Value::Object(ov)) = data.get(key) {
+            let renamed: Map<String, Value> =
+                ov.iter().filter(|(_, v)| v.is_string()).map(|(k, v)| (renamed_area_key(k), v.clone())).collect();
+            data.insert(key.into(), Value::Object(renamed));
+        }
     }
 }
 

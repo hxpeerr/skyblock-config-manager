@@ -242,6 +242,18 @@ fn agent_status() -> agent::Status {
     }
 }
 
+fn pinned_note(pinned: &[(String, String)]) -> String {
+    let named: Vec<String> = pinned.iter().take(3).map(|(area, m)| format!("{m} for {area}")).collect();
+    let more = plural(pinned.len().saturating_sub(3), "more area");
+    let mut list: Vec<&str> = named.iter().map(String::as_str).collect();
+    if pinned.len() > 3 {
+        list.push(&more);
+    }
+    let them = if pinned.len() == 1 { "it" } else { "them" };
+    format!("Saved {} as your {}, so a newer mod list won't change {them}. You can change {them} on the Priorities page.",
+            and_list(&list), if pinned.len() == 1 { "pick" } else { "picks" })
+}
+
 impl App {
     fn new(ctx: &egui::Context) -> App {
         let prefs = prefs::load_prefs();
@@ -256,7 +268,8 @@ impl App {
             .filter(|v| set.game_versions.iter().any(|g| g == v))
             .map(str::to_string)
             .unwrap_or_else(|| set.default_game_version.clone());
-        let ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
+        let mut ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
+        ws.set_fallbacks(prefs::string_map(&prefs, "fallbacks"));
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
@@ -320,6 +333,7 @@ impl App {
     fn remember(&mut self) {
         self.prefs.insert("priority".into(), serde_json::to_value(&self.ws.priority).unwrap_or_default());
         self.prefs.insert("overrides".into(), serde_json::to_value(&self.ws.overrides).unwrap_or_default());
+        self.prefs.insert("fallbacks".into(), serde_json::to_value(&self.ws.fallbacks).unwrap_or_default());
         self.save_prefs();
     }
 
@@ -328,11 +342,13 @@ impl App {
         let merged = prefs::merge_prefs(&self.prefs_base, &self.prefs, &disk);
         prefs::save_prefs(&merged);
         let (priority, overrides) = (prefs::string_map(&merged, "priority"), prefs::string_map(&merged, "overrides"));
+        let fallbacks = prefs::string_map(&merged, "fallbacks");
         self.prefs_base = merged.clone();
         self.prefs = merged;
-        if priority != self.ws.priority || overrides != self.ws.overrides {
+        if priority != self.ws.priority || overrides != self.ws.overrides || fallbacks != self.ws.fallbacks {
             self.ws.priority = priority;
             self.ws.overrides = overrides;
+            self.ws.fallbacks = fallbacks;
             self.ws.recompute();
             self.changed();
             self.log("Picked up the picks you made in another window of the app.");
@@ -375,9 +391,13 @@ impl App {
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
+        let pinned = self.ws.pin_picks();
         let launches = self.read_launch_log();
         self.remember();
         let mut lines = launches;
+        if !pinned.is_empty() {
+            lines.push(pinned_note(&pinned));
+        }
         for m in self.ws.mods.values() {
             for err in &m.errors {
                 lines.push(format!("{}: could not read {err}", m.name));
@@ -724,16 +744,11 @@ impl App {
         for f in self.ws.dirty_files() {
             self.ws.files[f].warned = true;
         }
-        let before: Vec<usize> = self.ws.changed.keys().copied().collect();
         let (saved, errors) = self.ws.save();
-        let written: Vec<usize> = before.into_iter().filter(|u| !self.ws.changed.contains_key(u)).collect();
-        let pinned = self.ws.pin_areas(written);
+        let pinned = self.ws.pin_picks();
+        self.remember();
         if !pinned.is_empty() {
-            self.remember();
-            let list: Vec<String> = pinned.iter().map(|(area, m)| format!("{m} for {area}")).collect();
-            let list: Vec<&str> = list.iter().map(String::as_str).collect();
-            let (what, them) = if pinned.len() == 1 { ("pick", "it") } else { ("picks", "them") };
-            self.log(&format!("Saved {} as your {what}, so a newer mod list won't change {them}.", and_list(&list)));
+            self.log(&pinned_note(&pinned));
         }
         self.changed();
         if !saved.is_empty() {
