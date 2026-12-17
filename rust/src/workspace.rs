@@ -320,12 +320,8 @@ impl Workspace {
         let mut owner: HashMap<String, String> = HashMap::new();
         for later in [false, true] {
             for (area, pool) in choices.iter().filter(|(a, _)| split.contains_key(a.as_str()) == later) {
-                let want = self
-                    .priority
-                    .get(area)
-                    .or_else(|| split.get(area.as_str()).and_then(|old| owner.get(*old)))
-                    .filter(|w| pool.contains(w))
-                    .cloned();
+                let follow = |old: &&str| self.priority.get(*old).filter(|w| pool.contains(w)).or_else(|| owner.get(*old));
+                let want = self.priority.get(area).or_else(|| split.get(area.as_str()).and_then(follow)).filter(|w| pool.contains(w)).cloned();
                 owner.insert(area.clone(), want.unwrap_or_else(|| pool[0].clone()));
             }
         }
@@ -774,6 +770,26 @@ mod tests {
         assert_eq!(ws.owner["Secrets"], "Odin");
         ws.set_priority("Dungeons", "SkyHanni");
         assert_eq!(ws.owner["Secrets"], "Odin");
+    }
+
+    #[test]
+    fn split_areas_follow_the_old_pick_even_when_it_left_the_old_area() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"),
+                       r#"[{"name": "Render Optimizer", "enabled": true, "settings": {"Hide Explosion Particles": true}}]"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("NoFrills")).unwrap();
+        std::fs::write(dir.path().join("NoFrills/Configuration.json"), r#"{"noRender": {"explosions": true}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::from([("Misc".to_string(), "Odin".to_string())]), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert!(!ws.choices.contains_key("Misc"));
+        assert_eq!(ws.choices["Visuals"][0], "NoFrills");
+        assert_eq!(ws.owner["Visuals"], "Odin");
+        let f = ws.features.iter().find(|f| f.key == "Visuals/Hide explosion particles").unwrap();
+        assert_eq!(f.winner.as_deref(), Some("Odin"));
+        ws.set_priority("Visuals", "NoFrills");
+        assert_eq!(ws.owner["Visuals"], "NoFrills");
     }
 
     #[test]
