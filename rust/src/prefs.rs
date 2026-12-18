@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{Map, Value};
 
 use crate::features::FeatureSet;
-use crate::fsutil::{atomic_write, path_key};
+use crate::fsutil::{atomic_write, path_key, same_path};
 use crate::launchers::supported;
 
 const PORTABLE_PREFS: &str = "skyblock_config_manager.settings.json";
@@ -15,6 +15,9 @@ const PORTABLE_DESCRIPTIONS: &str = "skyblock_config_manager.descriptions.json";
 const HOME_DESCRIPTIONS: &str = ".skyblock_config_manager.descriptions.json";
 pub const USER_FEATURES: &str = "features.jsonc";
 const KEEP_RECENT: usize = 6;
+const FOLDERS: &str = "folders";
+const KEEP_FOLDERS: usize = 24;
+const PICK_KINDS: [&str; 3] = ["priority", "overrides", "fallbacks"];
 const PICKS_FORMAT: u64 = 1;
 const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Visuals")];
 
@@ -55,6 +58,11 @@ fn read_prefs(path: &Path) -> Option<Map<String, Value>> {
     let text = std::fs::read_to_string(path).ok()?;
     let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return None };
     rename_areas(&mut data);
+    if let Some(Value::Object(folders)) = data.get_mut(FOLDERS) {
+        for entry in folders.values_mut().filter_map(Value::as_object_mut) {
+            rename_areas(entry);
+        }
+    }
     Some(data)
 }
 
@@ -81,12 +89,75 @@ fn rename_areas(data: &mut Map<String, Value>) {
 
 pub type Picks = (HashMap<String, String>, HashMap<String, String>, HashMap<String, String>);
 
+fn sorted(m: &HashMap<String, String>) -> Value {
+    let mut pairs: Vec<_> = m.iter().collect();
+    pairs.sort();
+    Value::Object(pairs.into_iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
+}
+
+pub fn last_picks(prefs: &Map<String, Value>) -> Picks {
+    (string_map(prefs, "priority"), string_map(prefs, "overrides"), string_map(prefs, "fallbacks"))
+}
+
+pub fn set_last_picks(prefs: &mut Map<String, Value>, picks: &Picks) {
+    for (kind, map) in PICK_KINDS.iter().zip([&picks.0, &picks.1, &picks.2]) {
+        prefs.insert((*kind).into(), sorted(map));
+    }
+}
+
+fn folder_key(prefs: &Map<String, Value>, folder: &Path) -> Option<String> {
+    let entries = prefs.get(FOLDERS)?.as_object()?;
+    let key = path_key(&folder.to_string_lossy());
+    if entries.get(&key).is_some_and(Value::is_object) {
+        return Some(key);
+    }
+    let same = |entry: &Value| entry.get("path").and_then(Value::as_str).is_some_and(|p| same_path(Path::new(p), folder));
+    entries.iter().find(|(_, entry)| same(entry)).map(|(k, _)| k.clone())
+}
+
+pub fn has_folders(prefs: &Map<String, Value>) -> bool {
+    prefs.get(FOLDERS).and_then(Value::as_object).is_some_and(|f| !f.is_empty())
+}
+
+pub fn folder_picks(prefs: &Map<String, Value>, folder: &Path) -> Option<Picks> {
+    let key = folder_key(prefs, folder)?;
+    prefs.get(FOLDERS)?.get(&key)?.as_object().map(last_picks)
+}
+
+pub fn set_folder_picks(prefs: &mut Map<String, Value>, folder: &Path, picks: &Picks, now: u64) {
+    let key = folder_key(prefs, folder).unwrap_or_else(|| path_key(&folder.to_string_lossy()));
+    let mut entries = prefs.get(FOLDERS).and_then(Value::as_object).cloned().unwrap_or_default();
+    let path = entries.get(&key).and_then(|e| e.get("path")).and_then(Value::as_str).map_or_else(|| folder.to_string_lossy().into_owned(), str::to_string);
+    let mut entry = Map::new();
+    entry.insert("path".into(), Value::String(path));
+    entry.insert("at".into(), Value::from(now));
+    set_last_picks(&mut entry, picks);
+    entries.insert(key, Value::Object(entry));
+    if entries.len() > KEEP_FOLDERS {
+        let mut used: Vec<(u64, String)> = entries.iter().map(|(k, e)| (e.get("at").and_then(Value::as_u64).unwrap_or(0), k.clone())).collect();
+        used.sort();
+        for (_, oldest) in used.iter().take(entries.len() - KEEP_FOLDERS) {
+            entries.shift_remove(oldest);
+        }
+    }
+    prefs.insert(FOLDERS.into(), Value::Object(entries));
+}
+
+pub fn start_folders(prefs: &mut Map<String, Value>, now: u64) {
+    if prefs.get(FOLDERS).is_some_and(Value::is_object) {
+        return;
+    }
+    prefs.insert(FOLDERS.into(), Value::Object(Map::new()));
+    let picks = last_picks(prefs);
+    let current = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from);
+    for (i, dir) in current.into_iter().chain(recent_dirs(prefs)).enumerate() {
+        if folder_key(prefs, &dir).is_none() {
+            set_folder_picks(prefs, &dir, &picks, now.saturating_sub(i as u64));
+        }
+    }
+}
+
 pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> String {
-    let sorted = |m: &HashMap<String, String>| {
-        let mut pairs: Vec<_> = m.iter().collect();
-        pairs.sort();
-        Value::Object(pairs.into_iter().map(|(k, v)| (k.clone(), Value::String(v.clone()))).collect())
-    };
     let data = serde_json::json!({"format": PICKS_FORMAT, "app": crate::APP_TITLE, "version": crate::VERSION,
                                   "priority": sorted(priority), "overrides": sorted(overrides), "fallbacks": sorted(fallbacks)});
     serde_json::to_string_pretty(&data).unwrap_or_default() + "\n"
@@ -120,29 +191,26 @@ pub fn saved_prefs() -> Option<Map<String, Value>> {
 }
 
 pub fn merge_prefs(base: &Map<String, Value>, mine: &Map<String, Value>, disk: &Map<String, Value>) -> Map<String, Value> {
+    merge_maps(base, mine, disk, &|key| if key == FOLDERS { 3 } else { 1 })
+}
+
+fn merge_maps(base: &Map<String, Value>, mine: &Map<String, Value>, disk: &Map<String, Value>, deeper: &dyn Fn(&str) -> usize) -> Map<String, Value> {
     let mut out = disk.clone();
     for key in base.keys().chain(mine.keys().filter(|k| !base.contains_key(*k))) {
         let (b, m) = (base.get(key), mine.get(key));
         if b == m {
             continue;
         }
-        if let (Some(Value::Object(b)), Some(Value::Object(m))) = (b, m) && let Some(Value::Object(d)) = out.get_mut(key) {
-            for sub in b.keys().chain(m.keys().filter(|k| !b.contains_key(*k))) {
-                match (b.get(sub) == m.get(sub), m.get(sub)) {
-                    (true, _) => {}
-                    (false, Some(v)) => {
-                        d.insert(sub.clone(), v.clone());
-                    }
-                    (false, None) => {
-                        d.remove(sub);
-                    }
-                }
-            }
+        let levels = deeper(key);
+        if levels > 0 && let (Some(Value::Object(m)), Some(Value::Object(d))) = (m, out.get(key)) {
+            let b = b.and_then(Value::as_object).cloned().unwrap_or_default();
+            let merged = merge_maps(&b, m, d, &|_| levels - 1);
+            out.insert(key.clone(), Value::Object(merged));
             continue;
         }
         match m {
             Some(v) => out.insert(key.clone(), v.clone()),
-            None => out.remove(key),
+            None => out.shift_remove(key),
         };
     }
     out
@@ -239,6 +307,12 @@ mod tests {
         assert_eq!(data["overrides"].as_object().unwrap().len(), 1);
         std::fs::write(&path, "[1, 2]").unwrap();
         assert!(read_prefs(&path).is_none());
+        std::fs::write(&path, r#"{"priority": {"Garden": "SkyHanni"}, "folders": {"c:/a": {"path": "C:/a", "priority": {"Diana": "Odin"}, "overrides": {"Garden/Visitor Helper": "Off"}}, "bad": 3}}"#).unwrap();
+        let data = read_prefs(&path).unwrap();
+        assert_eq!(last_picks(&data).0, HashMap::from([("Farming".to_string(), "SkyHanni".to_string())]));
+        let (priority, overrides, _) = folder_picks(&data, Path::new("C:/a")).unwrap();
+        assert_eq!(priority, HashMap::from([("Events".to_string(), "Odin".to_string())]));
+        assert_eq!(overrides, HashMap::from([("Farming/Visitor Helper".to_string(), "Off".to_string())]));
     }
 
     #[test]
@@ -273,6 +347,110 @@ mod tests {
                                                              "overrides": {"Dungeons/Dungeon Map": "Off"}, "recent_dirs": ["b", "a"], "log_read": "2026-12-17 10:00:00"}));
         assert_eq!(merge_prefs(&base, &base, &disk), disk);
         assert_eq!(merge_prefs(&Map::new(), &mine, &Map::new()), mine);
+    }
+
+    #[test]
+    fn two_windows_can_save_picks_for_the_same_or_different_folders() {
+        let map = |v: Value| v.as_object().unwrap().clone();
+        let entry = |dungeons: &str, mining: &str| serde_json::json!({"path": "C:/a", "at": 1, "priority": {"Dungeons": dungeons, "Mining": mining}, "overrides": {}, "fallbacks": {}});
+        let base = map(serde_json::json!({"folders": {"c:/a": entry("Odin", "SkyHanni")}}));
+        let mine = map(serde_json::json!({"folders": {"c:/a": entry("Skyblocker", "SkyHanni")}}));
+        let other = serde_json::json!({"path": "C:/b", "at": 2, "priority": {"Dungeons": "Odin"}, "overrides": {"Dungeons/Dungeon Map": "Off"}, "fallbacks": {}});
+        let disk = map(serde_json::json!({"folders": {"c:/a": entry("Odin", "Firmament"), "c:/b": other.clone()}}));
+        let merged = merge_prefs(&base, &mine, &disk);
+        assert_eq!(Value::Object(merged), serde_json::json!({"folders": {"c:/a": entry("Skyblocker", "Firmament"), "c:/b": other.clone()}}));
+
+        let fresh = map(serde_json::json!({"theme": "dark"}));
+        let mine = map(serde_json::json!({"theme": "dark", "folders": {"c:/a": entry("Odin", "SkyHanni")}}));
+        let disk = map(serde_json::json!({"theme": "dark", "folders": {"c:/b": other.clone()}}));
+        assert_eq!(Value::Object(merge_prefs(&fresh, &mine, &disk)), serde_json::json!({"theme": "dark", "folders": {"c:/b": other.clone(), "c:/a": entry("Odin", "SkyHanni")}}));
+
+        let base = map(serde_json::json!({"folders": {"c:/a": entry("Odin", "SkyHanni"), "c:/b": other.clone()}}));
+        let mine = map(serde_json::json!({"folders": {"c:/b": other.clone()}}));
+        let disk = map(serde_json::json!({"folders": {"c:/a": entry("Odin", "SkyHanni"), "c:/b": other.clone(), "c:/c": other.clone()}}));
+        assert_eq!(Value::Object(merge_prefs(&base, &mine, &disk)), serde_json::json!({"folders": {"c:/b": other.clone(), "c:/c": other}}));
+    }
+
+    #[test]
+    fn each_folder_keeps_its_own_picks() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a/config"), dir.path().join("b/config"));
+        std::fs::create_dir_all(&a).unwrap();
+        std::fs::create_dir_all(&b).unwrap();
+        let picks = |m: &str| -> Picks {
+            (HashMap::from([("Dungeons".to_string(), m.to_string())]), HashMap::from([("Dungeons/Dungeon Map".to_string(), "Off".to_string())]), HashMap::from([("Misc".to_string(), m.to_string())]))
+        };
+        let mut prefs = Map::new();
+        assert!(!has_folders(&prefs));
+        assert_eq!(folder_picks(&prefs, &a), None);
+        set_last_picks(&mut prefs, &picks("SkyHanni"));
+        set_folder_picks(&mut prefs, &a, &picks("Odin"), 100);
+        set_folder_picks(&mut prefs, &b, &picks("Skyblocker"), 200);
+        assert!(has_folders(&prefs));
+        assert_eq!(folder_picks(&prefs, &a), Some(picks("Odin")));
+        assert_eq!(folder_picks(&prefs, &b), Some(picks("Skyblocker")));
+        assert_eq!(folder_picks(&prefs, &dir.path().join("c/config")), None);
+        assert_eq!(last_picks(&prefs), picks("SkyHanni"));
+        let entry = &prefs["folders"][path_key(&a.to_string_lossy())];
+        assert_eq!((entry["path"].as_str(), entry["at"].as_u64()), (Some(&*a.to_string_lossy()), Some(100)));
+
+        let round = dir.path().join("b/../a/./config");
+        assert_eq!(folder_picks(&prefs, &round), Some(picks("Odin")));
+        set_folder_picks(&mut prefs, &round, &picks("Firmament"), 300);
+        assert_eq!(prefs["folders"].as_object().unwrap().len(), 2);
+        assert_eq!(folder_picks(&prefs, &a), Some(picks("Firmament")));
+
+        let link = dir.path().join("link");
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(dir.path().join("b"), &link);
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_dir(dir.path().join("b"), &link);
+        if made.is_ok() {
+            assert_eq!(folder_picks(&prefs, &link.join("config")), Some(picks("Skyblocker")));
+        }
+
+        let text = serde_json::to_string(&Value::Object(prefs.clone())).unwrap();
+        let again: Map<String, Value> = serde_json::from_str(&text).unwrap();
+        assert_eq!(folder_picks(&again, &b), Some(picks("Skyblocker")));
+    }
+
+    #[test]
+    fn keeps_picks_for_the_folders_used_most_recently() {
+        let mut prefs = Map::new();
+        let picks: Picks = Default::default();
+        for i in 0..KEEP_FOLDERS + 6 {
+            set_folder_picks(&mut prefs, Path::new(&format!("/games/{i}/config")), &picks, 1000 + i as u64);
+        }
+        let has = |prefs: &Map<String, Value>, i: usize| prefs["folders"].as_object().unwrap().contains_key(&format!("/games/{i}/config"));
+        assert_eq!(prefs["folders"].as_object().unwrap().len(), KEEP_FOLDERS);
+        assert!(!has(&prefs, 5) && has(&prefs, 6));
+        set_folder_picks(&mut prefs, Path::new("/games/7/config"), &picks, 5000);
+        for i in [40, 41] {
+            set_folder_picks(&mut prefs, Path::new(&format!("/games/{i}/config")), &picks, 5000 + i as u64);
+        }
+        assert_eq!(prefs["folders"].as_object().unwrap().len(), KEEP_FOLDERS);
+        assert!(!has(&prefs, 6) && has(&prefs, 7) && !has(&prefs, 8) && has(&prefs, 9) && has(&prefs, 41));
+        assert_eq!(folder_picks(&prefs, Path::new("/games/29/config/")), Some(picks));
+    }
+
+    #[test]
+    fn folders_used_before_start_with_the_picks_they_had() {
+        let map = |v: Value| v.as_object().unwrap().clone();
+        let mut prefs = map(serde_json::json!({"config_dir": "/games/a/config", "recent_dirs": ["/games/a/config", "/games/b/config"],
+                                               "priority": {"Dungeons": "Odin"}, "overrides": {"Dungeons/Dungeon Map": "Off"}}));
+        start_folders(&mut prefs, 1000);
+        let had = last_picks(&prefs);
+        assert_eq!(had.0, HashMap::from([("Dungeons".to_string(), "Odin".to_string())]));
+        assert_eq!(folder_picks(&prefs, Path::new("/games/a/config")), Some(had.clone()));
+        assert_eq!(folder_picks(&prefs, Path::new("/games/b/config")), Some(had.clone()));
+        assert_eq!(folder_picks(&prefs, Path::new("/games/c/config")), None);
+        assert_eq!(prefs["folders"].as_object().unwrap().len(), 2);
+        prefs.insert("recent_dirs".into(), serde_json::json!(["/games/c/config"]));
+        start_folders(&mut prefs, 2000);
+        assert_eq!(folder_picks(&prefs, Path::new("/games/c/config")), None);
+        let mut fresh = Map::new();
+        start_folders(&mut fresh, 1000);
+        assert_eq!(Value::Object(fresh), serde_json::json!({"folders": {}}));
     }
 
     #[test]

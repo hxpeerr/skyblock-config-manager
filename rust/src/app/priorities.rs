@@ -14,12 +14,13 @@ impl App {
                     .frame(egui::Frame::new().inner_margin(Margin { top: 12, ..Default::default() }))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            let import = w::secondary(ui, true, "Import…");
-                            if import.on_hover_text("Replace your picks with ones exported from this app, for example on another computer.").clicked() {
+                            let loaded = self.ws.folder.is_some();
+                            let import = w::secondary(ui, loaded, "Import…").on_disabled_hover_text("Load your config folder first. Picks are kept for each folder.");
+                            if import.on_hover_text("Replace this folder's picks with ones exported from this app, for example from another folder or another computer.").clicked() {
                                 self.actions.push(Action::ImportPicks);
                             }
-                            let export = w::secondary(ui, true, "Export…");
-                            if export.on_hover_text("Save your area and feature picks to a file you can import later or share.").clicked() {
+                            let export = w::secondary(ui, loaded, "Export…").on_disabled_hover_text("Load your config folder first. Picks are kept for each folder.");
+                            if export.on_hover_text("Save this folder's area and feature picks to a file you can import later or share.").clicked() {
                                 self.actions.push(Action::ExportPicks);
                             }
                         });

@@ -89,8 +89,9 @@ pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_laun
         return vec![format!("{head}: Minecraft is running from this folder, so nothing was changed.")];
     }
     let version = version_for(folder, saved, &set);
-    let mut ws = Workspace::new(Arc::new(set), prefs::string_map(saved, "priority"), prefs::string_map(saved, "overrides"), &version);
-    ws.set_fallbacks(prefs::string_map(saved, "fallbacks"));
+    let (priority, overrides, fallbacks) = prefs::folder_picks(saved, folder).unwrap_or_else(|| prefs::last_picks(saved));
+    let mut ws = Workspace::new(Arc::new(set), priority, overrides, &version);
+    ws.set_fallbacks(fallbacks);
     if let Err(e) = ws.load(folder) {
         return vec![format!("{head}: {e}")];
     }
@@ -134,6 +135,36 @@ mod tests {
         let again = apply(&config, &saved, set.clone(), false);
         assert!(again[0].contains("nothing to change"), "{again:?}");
         assert_eq!(folder(Some(" \"D:/mc/config\" "), &saved), Some(PathBuf::from("D:/mc/config")));
+    }
+
+    #[test]
+    fn each_folder_gets_its_own_picks() {
+        let dir = tempfile::tempdir().unwrap();
+        let make = |name: &str| {
+            let config = dir.path().join(name).join("config");
+            std::fs::create_dir_all(config.join("odin")).unwrap();
+            std::fs::write(config.join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+            std::fs::write(config.join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+            config
+        };
+        let (a, b, c) = (make("a"), make("b"), make("c"));
+        let picks = |m: &str| -> prefs::Picks { (std::collections::HashMap::from([("Dungeons".to_string(), m.to_string())]), Default::default(), Default::default()) };
+        let mut saved = Map::new();
+        prefs::set_last_picks(&mut saved, &picks("Odin"));
+        prefs::set_folder_picks(&mut saved, &a, &picks("Skyblocker"), 1);
+        prefs::set_folder_picks(&mut saved, &b, &picks("Odin"), 2);
+        let set = FeatureSet::builtin();
+        for config in [&a, &b, &c] {
+            let out = apply(config, &saved, set.clone(), false);
+            assert!(out[0].contains("set 1 setting"), "{out:?}");
+        }
+        let on = |config: &Path| {
+            let read = |file: &str| serde_json::from_str::<Value>(&std::fs::read_to_string(config.join(file)).unwrap()).unwrap();
+            (read("skyblocker.json")["dungeons"]["dungeonMap"]["enableMap"] == true, read("odin/odin-config.json")[0]["enabled"] == true)
+        };
+        assert_eq!(on(&a), (true, false), "the folder's own pick, Skyblocker");
+        assert_eq!(on(&b), (false, true), "the folder's own pick, Odin");
+        assert_eq!(on(&c), (false, true), "a folder without picks of its own uses the ones used last");
     }
 
     #[test]

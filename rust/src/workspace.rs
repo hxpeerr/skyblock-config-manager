@@ -178,10 +178,21 @@ impl Workspace {
         move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
     }
 
-    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+    pub fn picks(&self) -> (HashMap<String, String>, HashMap<String, String>, HashMap<String, String>) {
+        (self.priority.clone(), self.overrides.clone(), self.fallbacks.clone())
+    }
+
+    pub fn set_picks(&mut self, priority: HashMap<String, String>, overrides: HashMap<String, String>, fallbacks: HashMap<String, String>) {
+        self.priority = priority;
+        self.overrides = overrides;
         self.fallbacks = fallbacks;
-        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+        self.move_overrides();
         self.recompute();
+    }
+
+    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+        let (priority, overrides) = (std::mem::take(&mut self.priority), std::mem::take(&mut self.overrides));
+        self.set_picks(priority, overrides, fallbacks);
     }
 
     pub fn load(&mut self, folder: &Path) -> Result<(), String> {
@@ -1176,6 +1187,25 @@ mod tests {
         let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
         ws.set_value(again, Value::Bool(true)).unwrap();
         assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn switching_picks_moves_the_ones_saved_under_an_old_area() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let mut ws = open_tiny(dir.path(), tiny(false), &none, &none);
+        let winner = |ws: &Workspace, name: &str| ws.features.iter().find(|f| f.name == name).unwrap().winner.clone();
+        assert_eq!((ws.owner["Misc"].as_str(), winner(&ws, "One").as_deref(), winner(&ws, "Three").as_deref()), ("Alpha", Some("Alpha"), Some("Gamma")));
+        let priority = HashMap::from([("Misc".to_string(), "Beta".to_string())]);
+        let overrides = HashMap::from([("Old Area/One".to_string(), "Alpha".to_string()), ("Gone/Nothing".to_string(), "Beta".to_string())]);
+        let fallbacks = HashMap::from([("Misc/Three".to_string(), "Beta".to_string())]);
+        ws.set_picks(priority.clone(), overrides, fallbacks);
+        assert_eq!(ws.overrides, HashMap::from([("Misc/One".to_string(), "Alpha".to_string()), ("Gone/Nothing".to_string(), "Beta".to_string())]));
+        assert_eq!(ws.fallbacks, HashMap::from([("Chat/Three".to_string(), "Beta".to_string())]));
+        assert_eq!((ws.owner["Misc"].as_str(), winner(&ws, "One").as_deref(), winner(&ws, "Two").as_deref()), ("Beta", Some("Alpha"), Some("Beta")));
+        assert_eq!(ws.picks(), (priority.clone(), ws.overrides.clone(), ws.fallbacks.clone()));
+        ws.set_fallbacks(HashMap::from([("Old/Two".to_string(), "Gamma".to_string())]));
+        assert_eq!((ws.priority.clone(), ws.overrides.len(), ws.fallbacks.clone()), (priority, 2, HashMap::from([("Misc/Two".to_string(), "Gamma".to_string())])));
     }
 
     #[test]
