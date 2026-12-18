@@ -75,17 +75,20 @@ pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
     lines
 }
 
+fn version_for(folder: &Path, saved: &Map<String, Value>, set: &FeatureSet) -> String {
+    let known = |v: &str| set.game_versions.iter().any(|g| g == v);
+    instance::game_version(folder)
+        .map(|(v, _)| set.closest_version(&v).to_string())
+        .or_else(|| saved.get("game_version").and_then(Value::as_str).filter(|v| known(v)).map(str::to_string))
+        .unwrap_or_else(|| set.default_game_version.clone())
+}
+
 pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_launch: bool) -> Vec<String> {
     let head = format!("{APP_TITLE} {VERSION}");
     if !at_launch && instance::game_running(folder) {
         return vec![format!("{head}: Minecraft is running from this folder, so nothing was changed.")];
     }
-    let known = |v: &str| set.game_versions.iter().any(|g| g == v);
-    let version = instance::game_version(folder)
-        .map(|(v, _)| v)
-        .filter(|v| known(v))
-        .or_else(|| saved.get("game_version").and_then(Value::as_str).filter(|v| known(v)).map(str::to_string))
-        .unwrap_or_else(|| set.default_game_version.clone());
+    let version = version_for(folder, saved, &set);
     let mut ws = Workspace::new(Arc::new(set), prefs::string_map(saved, "priority"), prefs::string_map(saved, "overrides"), &version);
     ws.set_fallbacks(prefs::string_map(saved, "fallbacks"));
     if let Err(e) = ws.load(folder) {
@@ -131,6 +134,28 @@ mod tests {
         let again = apply(&config, &saved, set.clone(), false);
         assert!(again[0].contains("nothing to change"), "{again:?}");
         assert_eq!(folder(Some(" \"D:/mc/config\" "), &saved), Some(PathBuf::from("D:/mc/config")));
+    }
+
+    #[test]
+    fn an_instance_on_a_version_the_list_lacks_uses_the_closest_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("inst/minecraft/config");
+        std::fs::create_dir_all(&config).unwrap();
+        let set = FeatureSet { game_versions: ["26.2", "1.21.10", "1.21.8"].map(String::from).to_vec(), default_game_version: "26.2".into(), ..FeatureSet::builtin() };
+        let mut saved = Map::new();
+        assert_eq!(version_for(&config, &saved, &set), "26.2");
+        saved.insert("game_version".into(), "1.21.10".into());
+        assert_eq!(version_for(&config, &saved, &set), "1.21.10");
+        let pack = |version: &str| std::fs::write(dir.path().join("inst/mmc-pack.json"), format!(r#"{{"components": [{{"uid": "net.minecraft", "version": "{version}"}}]}}"#)).unwrap();
+        pack("1.21.8");
+        assert_eq!(version_for(&config, &saved, &set), "1.21.8");
+        pack("1.21.9");
+        assert_eq!(version_for(&config, &saved, &set), "1.21.8");
+        pack("27.1");
+        assert_eq!(version_for(&config, &saved, &set), "26.2");
+        saved.insert("game_version".into(), "1.19".into());
+        std::fs::remove_file(dir.path().join("inst/mmc-pack.json")).unwrap();
+        assert_eq!(version_for(&config, &saved, &set), "26.2");
     }
 
     #[test]
