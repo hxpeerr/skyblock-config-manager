@@ -4,7 +4,8 @@ use std::sync::Arc;
 use serde_json::{Map, Value};
 
 use crate::features::{self, FeatureSet};
-use crate::fsutil::atomic_write;
+use crate::fsutil::{atomic_write, same_path};
+use crate::launchers::folder_name;
 use crate::text::plural;
 use crate::workspace::Workspace;
 use crate::{instance, prefs, APP_TITLE, VERSION};
@@ -27,6 +28,7 @@ const KEEP_LOG: usize = 200;
 pub struct Logged {
     pub when: String,
     pub at_start: bool,
+    pub folder: String,
     pub text: String,
 }
 
@@ -34,15 +36,17 @@ pub fn log_file() -> Option<PathBuf> {
     prefs::places(LOG, HOME_LOG).into_iter().find(|p| p.is_file())
 }
 
-pub fn append_log(path: &Path, when: &str, at_start: bool, lines: &[String]) -> std::io::Result<()> {
+pub fn append_log(path: &Path, when: &str, at_start: bool, folder: &Path, lines: &[String]) -> std::io::Result<()> {
     let old = match std::fs::read_to_string(path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
         Err(e) => return Err(e),
     };
     let source = if at_start { "start" } else { "command" };
+    let plain = |s: &str| s.replace(['\r', '\n', '\t'], " ");
+    let folder = plain(&folder.to_string_lossy());
     let mut all: Vec<String> = old.lines().map(str::to_string).collect();
-    all.extend(lines.iter().map(|l| format!("{when}\t{source}\t{}", l.replace(['\r', '\n', '\t'], " "))));
+    all.extend(lines.iter().map(|l| format!("{when}\t{source}\t{folder}\t{}", plain(l))));
     let keep = all.len().saturating_sub(KEEP_LOG);
     atomic_write(path, &(all[keep..].join("\n") + "\n"))
 }
@@ -51,24 +55,40 @@ pub fn read_log(path: &Path, after: &str) -> Vec<Logged> {
     let Ok(text) = std::fs::read_to_string(path) else { return Vec::new() };
     text.lines()
         .filter_map(|l| {
-            let mut parts = l.splitn(3, '\t');
-            let (when, source, text) = (parts.next()?, parts.next()?, parts.next()?);
-            (when > after).then(|| Logged { when: when.into(), at_start: source == "start", text: text.into() })
+            let parts: Vec<&str> = l.splitn(4, '\t').collect();
+            let (when, source, folder, text) = match parts.as_slice() {
+                [when, source, folder, text] => (*when, *source, *folder, *text),
+                [when, source, text] => (*when, *source, "", *text),
+                _ => return None,
+            };
+            (when > after).then(|| Logged { when: when.into(), at_start: source == "start", folder: folder.into(), text: text.into() })
         })
         .collect()
+}
+
+pub fn shown(entry: &Logged, loaded: Option<&Path>) -> String {
+    let when = chrono::NaiveDateTime::parse_from_str(&entry.when, "%Y-%m-%d %H:%M:%S").map_or(entry.when.clone(), |t| t.format("%-d %b, %H:%M").to_string());
+    let text = entry.text.split_once(": ").filter(|(head, _)| head.starts_with(APP_TITLE)).map_or(entry.text.as_str(), |(_, rest)| rest);
+    let how = if entry.at_start { "When the game started" } else { "When the app ran with --apply" };
+    let folder = Path::new(&entry.folder);
+    let elsewhere = !entry.folder.is_empty() && !loaded.is_some_and(|l| same_path(folder, l));
+    let place = if elsewhere { format!(" in {}", folder_name(folder)) } else { String::new() };
+    format!("{how}{place} ({when}): {text}")
 }
 
 pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
     let saved = prefs::load_prefs();
     let (set, _) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
-    let lines = match folder(arg, &saved) {
-        Some(f) => apply(&f, &saved, set, at_launch),
+    let target = folder(arg, &saved);
+    let lines = match &target {
+        Some(f) => apply(f, &saved, set, at_launch),
         None => vec![format!("{APP_TITLE} {VERSION}: no config folder. Run it as SkyblockConfigManager --apply <config folder>.")],
     };
     let when = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     let at_start = at_launch || std::env::var_os("INST_MC_DIR").is_some_and(|v| !v.is_empty());
+    let target = target.map(|f| std::path::absolute(&f).unwrap_or(f)).unwrap_or_default();
     for path in prefs::places(LOG, HOME_LOG) {
-        if append_log(&path, &when, at_start, &lines).is_ok() {
+        if append_log(&path, &when, at_start, &target, &lines).is_ok() {
             break;
         }
     }
@@ -194,15 +214,29 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let log = dir.path().join("skyblock_config_manager.log");
         assert!(read_log(&log, "").is_empty());
-        append_log(&log, "2026-12-16 18:02:11", true, &["App 1.0: set 3 settings".into(), "Odin: couldn't read\nodin-config.json".into()]).unwrap();
-        append_log(&log, "2026-12-17 09:30:00", false, &["App 1.0: no conflicts".into()]).unwrap();
+        let dungeons = dir.path().join("Dungeons/minecraft/config");
+        std::fs::create_dir_all(&dungeons).unwrap();
+        std::fs::write(&log, "2026-12-15 08:00:00\tstart\tApp 0.9: set 1 setting\n").unwrap();
+        append_log(&log, "2026-12-16 18:02:11", true, &dungeons, &["App 1.0: set 3 settings".into(), "Odin: couldn't read\nodin-config.json".into()]).unwrap();
+        append_log(&log, "2026-12-17 09:30:00", false, Path::new("odd\tname/config"), &["App 1.0: no conflicts".into()]).unwrap();
         let all = read_log(&log, "");
-        assert_eq!(all.len(), 3);
-        assert_eq!(all[0], Logged { when: "2026-12-16 18:02:11".into(), at_start: true, text: "App 1.0: set 3 settings".into() });
-        assert_eq!(all[1].text, "Odin: couldn't read odin-config.json");
-        assert_eq!(read_log(&log, "2026-12-16 18:02:11"), vec![Logged { when: "2026-12-17 09:30:00".into(), at_start: false, text: "App 1.0: no conflicts".into() }]);
+        assert_eq!(all.len(), 4);
+        assert_eq!(all[0], Logged { when: "2026-12-15 08:00:00".into(), at_start: true, folder: String::new(), text: "App 0.9: set 1 setting".into() });
+        assert_eq!(all[1], Logged { when: "2026-12-16 18:02:11".into(), at_start: true, folder: dungeons.to_string_lossy().into_owned(), text: "App 1.0: set 3 settings".into() });
+        assert_eq!(all[2].text, "Odin: couldn't read odin-config.json");
+        let last = Logged { when: "2026-12-17 09:30:00".into(), at_start: false, folder: "odd name/config".into(), text: "App 1.0: no conflicts".into() };
+        assert_eq!(read_log(&log, "2026-12-16 18:02:11"), vec![last]);
+
+        let title = format!("{APP_TITLE} 1.0: set 3 settings");
+        let entry = Logged { text: title, ..all[1].clone() };
+        assert_eq!(shown(&entry, Some(&dungeons)), "When the game started (16 Dec, 18:02): set 3 settings");
+        assert_eq!(shown(&entry, Some(&dir.path().join("Dungeons/minecraft/./config"))), "When the game started (16 Dec, 18:02): set 3 settings");
+        assert_eq!(shown(&entry, Some(&dir.path().join("Fishing/minecraft/config"))), "When the game started in Dungeons (16 Dec, 18:02): set 3 settings");
+        assert_eq!(shown(&entry, None), "When the game started in Dungeons (16 Dec, 18:02): set 3 settings");
+        assert_eq!(shown(&all[0], Some(&dungeons)), "When the game started (15 Dec, 08:00): App 0.9: set 1 setting");
+        assert_eq!(shown(&Logged { at_start: false, ..entry }, Some(&dungeons)), "When the app ran with --apply (16 Dec, 18:02): set 3 settings");
         let many: Vec<String> = (0..KEEP_LOG + 5).map(|i| format!("line {i}")).collect();
-        append_log(&log, "2026-12-18 10:00:00", true, &many).unwrap();
+        append_log(&log, "2026-12-18 10:00:00", true, &dungeons, &many).unwrap();
         let kept = read_log(&log, "");
         assert_eq!(kept.len(), KEEP_LOG);
         assert_eq!(kept.last().unwrap().text, format!("line {}", KEEP_LOG + 4));

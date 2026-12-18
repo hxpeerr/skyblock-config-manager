@@ -484,15 +484,7 @@ impl App {
         let Some(last) = logged.last() else { return Vec::new() };
         self.prefs.insert("log_read".into(), Value::String(last.when.clone()));
         let shown: Vec<&scm::apply::Logged> = logged.iter().filter(|e| !e.text.ends_with("nothing to change.")).collect();
-        shown[shown.len().saturating_sub(10)..]
-            .iter()
-            .map(|e| {
-                let when = chrono::NaiveDateTime::parse_from_str(&e.when, "%Y-%m-%d %H:%M:%S").map_or(e.when.clone(), |t| t.format("%-d %b, %H:%M").to_string());
-                let text = e.text.split_once(": ").filter(|(head, _)| head.starts_with(APP_TITLE)).map_or(e.text.as_str(), |(_, rest)| rest);
-                let how = if e.at_start { "When the game started" } else { "When the app ran with --apply" };
-                format!("{how} ({when}): {text}")
-            })
-            .collect()
+        shown[shown.len().saturating_sub(10)..].iter().map(|e| scm::apply::shown(e, self.ws.folder.as_deref())).collect()
     }
 
     fn relative(&self, path: &Path) -> String {
