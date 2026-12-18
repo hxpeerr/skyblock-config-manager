@@ -5,6 +5,7 @@ use indexmap::IndexMap;
 use serde_json::{Map, Value};
 
 use crate::jsonc::parse_jsonc;
+use crate::versions::vtuple;
 
 pub const FORMAT: u64 = 1;
 pub const BUILTIN: &str = include_str!("../../features.jsonc");
@@ -201,6 +202,17 @@ impl FeatureSet {
         })
     }
 
+    pub fn closest_version(&self, version: &str) -> &str {
+        let lead: String = version.trim().chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+        let wanted = vtuple(&lead);
+        if wanted.is_empty() {
+            return &self.default_game_version;
+        }
+        let covered = || self.game_versions.iter().map(|g| (vtuple(g), g));
+        let below = covered().filter(|(key, _)| *key <= wanted).max_by(|a, b| a.0.cmp(&b.0));
+        below.or_else(|| covered().min_by(|a, b| a.0.cmp(&b.0))).map_or(self.default_game_version.as_str(), |(_, g)| g.as_str())
+    }
+
     pub fn area_index(&self, area: &str) -> usize {
         self.areas.iter().position(|a| a == area).unwrap_or(self.areas.len())
     }
@@ -322,8 +334,23 @@ mod tests {
         assert!(set.areas.len() >= 16);
         assert!(set.mods.len() >= 12);
         assert!(set.game_versions.contains(&set.default_game_version));
-        let order: Vec<_> = set.game_versions.iter().map(|v| crate::versions::vtuple(v)).collect();
+        let order: Vec<_> = set.game_versions.iter().map(|v| vtuple(v)).collect();
         assert!(order.windows(2).all(|w| w[0] > w[1]), "game_versions must go from newest to oldest");
+    }
+
+    #[test]
+    fn picks_the_closest_minecraft_version_it_covers() {
+        let versions = ["26.4.1", "26.4", "26.1.2", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.5"];
+        let set = FeatureSet { game_versions: versions.map(String::from).to_vec(), default_game_version: "26.1.2".into(), ..FeatureSet::builtin() };
+        let cases = [("26.4", "26.4"), ("1.21.11", "1.21.11"), ("1.21.9", "1.21.8"), ("27.1", "26.4.1"), ("1.20.4", "1.21.5"), ("26.1.1", "26.1"), ("26.2", "26.1.2"),
+                     ("1.21", "1.21.5"), ("1.21.9-rc1", "1.21.8"), ("26.1-snapshot-3", "26.1"), (" 26.4.1 ", "26.4.1"), ("unknown", "26.1.2"), ("", "26.1.2")];
+        for (runs, uses) in cases {
+            assert_eq!(set.closest_version(runs), uses, "{runs}");
+        }
+        let builtin = FeatureSet::builtin();
+        for v in &builtin.game_versions {
+            assert_eq!(builtin.closest_version(v), v);
+        }
     }
 
     #[test]

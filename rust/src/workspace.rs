@@ -9,7 +9,7 @@ use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
-use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, stamp, Stamp};
+use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, refuse_read_only, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
 use crate::par::par_map;
@@ -178,10 +178,21 @@ impl Workspace {
         move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
     }
 
-    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+    pub fn picks(&self) -> (HashMap<String, String>, HashMap<String, String>, HashMap<String, String>) {
+        (self.priority.clone(), self.overrides.clone(), self.fallbacks.clone())
+    }
+
+    pub fn set_picks(&mut self, priority: HashMap<String, String>, overrides: HashMap<String, String>, fallbacks: HashMap<String, String>) {
+        self.priority = priority;
+        self.overrides = overrides;
         self.fallbacks = fallbacks;
-        move_keys(&self.features, &self.set.areas, &mut self.fallbacks);
+        self.move_overrides();
         self.recompute();
+    }
+
+    pub fn set_fallbacks(&mut self, fallbacks: HashMap<String, String>) {
+        let (priority, overrides) = (std::mem::take(&mut self.priority), std::mem::take(&mut self.overrides));
+        self.set_picks(priority, overrides, fallbacks);
     }
 
     pub fn load(&mut self, folder: &Path) -> Result<(), String> {
@@ -401,6 +412,12 @@ impl Workspace {
         self.ruled = ruled;
     }
 
+    pub fn follows<'a>(&'a self, feature: &'a Feature) -> Option<&'a str> {
+        let owner = self.owner.get(&feature.area)?;
+        let has = |m: &&String| feature.switches.contains_key(m.as_str());
+        Some(owner).filter(has).or_else(|| self.fallbacks.get(&feature.key).filter(has)).or_else(|| feature.switches.keys().next()).map(String::as_str)
+    }
+
     pub fn set_priority(&mut self, area: &str, mod_name: &str) {
         self.priority.insert(area.into(), mod_name.into());
         self.recompute();
@@ -592,6 +609,7 @@ fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
     if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
         return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
     }
+    refuse_read_only(&file.path).map_err(|e| e.to_string())?;
     if file.backup.is_none() {
         file.backup = Some(backup(&file.path, when)?);
     }
@@ -618,6 +636,7 @@ impl RestorePoint {
         let shown = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let mut data = Vec::with_capacity(self.files.len());
         for (path, from) in &self.files {
+            refuse_read_only(path).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?;
             data.push(std::fs::read(from).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?);
         }
         for (done, ((path, _), bytes)) in self.files.iter().zip(data).enumerate() {
@@ -1174,6 +1193,83 @@ mod tests {
         let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
         ws.set_value(again, Value::Bool(true)).unwrap();
         assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn tells_which_mod_a_feature_uses_when_it_follows_the_area() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let mut ws = open_tiny(dir.path(), tiny(false), &none, &none);
+        let follows = |ws: &Workspace, name: &str| ws.follows(ws.features.iter().find(|f| f.name == name).unwrap()).map(str::to_string);
+        assert_eq!(ws.owner["Misc"], "Alpha");
+        assert_eq!((follows(&ws, "One").as_deref(), follows(&ws, "Two").as_deref()), (Some("Alpha"), Some("Beta")));
+        ws.set_override("Misc/Two", Some(OFF));
+        assert_eq!(ws.features.iter().find(|f| f.name == "Two").unwrap().winner, None);
+        assert_eq!(follows(&ws, "Two").as_deref(), Some("Beta"));
+        ws.set_override("Misc/Two", None);
+        ws.set_fallbacks(HashMap::from([("Misc/Two".to_string(), "Gamma".to_string())]));
+        assert_eq!(follows(&ws, "Two").as_deref(), Some("Gamma"));
+        ws.set_priority("Misc", "Gamma");
+        assert_eq!((follows(&ws, "One").as_deref(), follows(&ws, "Two").as_deref()), (Some("Alpha"), Some("Gamma")));
+        for f in ws.features.iter().filter(|f| f.live()) {
+            assert_eq!(ws.follows(f), f.winner.as_deref(), "{}", f.key);
+        }
+    }
+
+    #[test]
+    fn switching_picks_moves_the_ones_saved_under_an_old_area() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let mut ws = open_tiny(dir.path(), tiny(false), &none, &none);
+        let winner = |ws: &Workspace, name: &str| ws.features.iter().find(|f| f.name == name).unwrap().winner.clone();
+        assert_eq!((ws.owner["Misc"].as_str(), winner(&ws, "One").as_deref(), winner(&ws, "Three").as_deref()), ("Alpha", Some("Alpha"), Some("Gamma")));
+        let priority = HashMap::from([("Misc".to_string(), "Beta".to_string())]);
+        let overrides = HashMap::from([("Old Area/One".to_string(), "Alpha".to_string()), ("Gone/Nothing".to_string(), "Beta".to_string())]);
+        let fallbacks = HashMap::from([("Misc/Three".to_string(), "Beta".to_string())]);
+        ws.set_picks(priority.clone(), overrides, fallbacks);
+        assert_eq!(ws.overrides, HashMap::from([("Misc/One".to_string(), "Alpha".to_string()), ("Gone/Nothing".to_string(), "Beta".to_string())]));
+        assert_eq!(ws.fallbacks, HashMap::from([("Chat/Three".to_string(), "Beta".to_string())]));
+        assert_eq!((ws.owner["Misc"].as_str(), winner(&ws, "One").as_deref(), winner(&ws, "Two").as_deref()), ("Beta", Some("Alpha"), Some("Beta")));
+        assert_eq!(ws.picks(), (priority.clone(), ws.overrides.clone(), ws.fallbacks.clone()));
+        ws.set_fallbacks(HashMap::from([("Old/Two".to_string(), "Gamma".to_string())]));
+        assert_eq!((ws.priority.clone(), ws.overrides.len(), ws.fallbacks.clone()), (priority, 2, HashMap::from([("Misc/Two".to_string(), "Gamma".to_string())])));
+    }
+
+    #[test]
+    fn a_read_only_file_is_left_alone_without_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        let original = r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#;
+        std::fs::write(&path, original).unwrap();
+        let earlier = dir.path().join("skyblocker.json.bak_20261201_101500");
+        std::fs::write(&earlier, r#"{"dungeons": {"dungeonMap": {"enableMap": false}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        let mut perms = std::fs::metadata(&path).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&path, perms.clone()).unwrap();
+        let names = || {
+            let mut all: Vec<String> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+            all.sort();
+            all
+        };
+        let (saved, errors) = ws.save();
+        let restored = ws.restore_points()[0].restore();
+        let left = names();
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        for file in &left {
+            let _ = std::fs::set_permissions(dir.path().join(file), perms.clone());
+        }
+        assert!(saved.is_empty());
+        assert_eq!(errors, ["skyblocker.json: the file is read-only"]);
+        assert_eq!(restored, Err("skyblocker.json: the file is read-only. Nothing was changed.".to_string()));
+        assert_eq!(left, ["skyblocker.json", "skyblocker.json.bak_20261201_101500"]);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+        assert_eq!(ws.changed.len(), 1);
     }
 
     #[test]

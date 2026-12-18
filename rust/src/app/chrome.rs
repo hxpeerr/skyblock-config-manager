@@ -6,7 +6,7 @@ impl App {
             Tab::Overview => {
                 let sub = if self.ws.folder.is_some() {
                     let found = self.ws.mods.values().filter(|m| m.loaded()).count();
-                    format!("{} · {} settings · Minecraft {}", plural(found, "mod"), thousands(self.ws.settings.len()), self.ws.game_version)
+                    format!("{} · {} · Minecraft {}", plural(found, "mod"), plural(self.ws.settings.len(), "setting"), self.ws.game_version)
                 } else {
                     "Choose your Minecraft config folder to begin.".into()
                 };

@@ -3,11 +3,15 @@ use super::*;
 impl App {
     pub(super) fn follow_instance_version(&mut self, folder: &Path) {
         let Some((version, source)) = instance::game_version(folder) else { return };
-        if !self.ws.set.game_versions.contains(&version) {
-            self.log(&format!("This instance runs Minecraft {version} (from {source}), which the mod list doesn't cover yet. Setting names and mod update checks still use {}.", self.ws.game_version));
-        } else if version != self.ws.game_version {
-            self.prefs.insert("game_version".into(), Value::String(version.clone()));
-            self.ws.set_game_version(&version);
+        let used = self.ws.set.closest_version(&version).to_string();
+        let switched = used != self.ws.game_version;
+        if switched {
+            self.prefs.insert("game_version".into(), Value::String(used.clone()));
+            self.ws.set_game_version(&used);
+        }
+        if used != version {
+            self.log(&format!("This instance runs Minecraft {version} (from {source}), which the mod list doesn't cover yet. Setting names and mod update checks use {used}, the closest version it covers."));
+        } else if switched {
             self.log(&format!("This instance runs Minecraft {version} (from {source}), so setting names and mod update checks now use it."));
         }
     }
@@ -119,10 +123,14 @@ impl App {
             }
         }
         let new: Vec<&str> = results.iter().filter(|(_, (_, s))| *s == State::New).map(|(n, _)| n.as_str()).collect();
-        let failed: Vec<&str> = results.iter().filter(|(_, (_, s))| *s == State::Failed).map(|(n, _)| n.as_str()).collect();
+        let unread: Vec<&str> = results.iter().filter(|(_, (t, _))| t == updates::NO_JAR).map(|(n, _)| n.as_str()).collect();
+        let failed: Vec<&str> = results.iter().filter(|(_, (t, s))| *s == State::Failed && t != updates::NO_JAR).map(|(n, _)| n.as_str()).collect();
         let mut parts = Vec::new();
         if !new.is_empty() {
             parts.push(format!("Updates available for {}.", new.join(", ")));
+        }
+        if !unread.is_empty() {
+            parts.push(format!("{}: the jar couldn't be read (was the mod updated?). Reload the folder, then check again.", unread.join(", ")));
         }
         if !failed.is_empty() {
             parts.push(format!("Couldn't check {}; try again later.", failed.join(", ")));
@@ -160,7 +168,7 @@ impl App {
                 }
             }
             if !self.ws.set.game_versions.contains(&self.ws.game_version) {
-                let v = self.ws.set.default_game_version.clone();
+                let v = self.ws.set.closest_version(&self.ws.game_version).to_string();
                 self.set_game_version(v);
             }
             self.note(&format!("Updated the mod list to revision {revision}."));

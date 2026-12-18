@@ -21,12 +21,14 @@ impl App {
         if view.group != ALL && !groups.contains(&view.group.as_str()) {
             view.group = ALL.into();
         }
+        let mut searching = false;
         ui.horizontal(|ui| {
             let width = (ui.available_width() - 400.0).clamp(200.0, 340.0);
             let search = w::search_field(ui, &mut view.query, "Search settings", width);
             if !busy && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::F)) {
                 search.request_focus();
             }
+            searching = search.has_focus() || search.lost_focus();
             let shown = if view.group == ALL { all_label } else { view.group.as_str() };
             egui::ComboBox::from_id_salt(("group", group_label)).selected_text(RichText::new(shown).color(pal().fg)).width(170.0).show_ui(ui, |ui| {
                 ui.selectable_value(&mut view.group, ALL.to_string(), all_label);
@@ -235,7 +237,7 @@ impl App {
                 actions.push(Action::Edit(uid));
             }
         }
-        if let Some(u) = selected_uid && !busy && !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(Key::Enter)) {
+        if let Some(u) = at.map(|i| rows[i]) && !busy && !searching && !ui.ctx().egui_wants_keyboard_input() && ui.input(|i| i.key_pressed(Key::Enter)) {
             actions.push(Action::Edit(u));
         }
     }

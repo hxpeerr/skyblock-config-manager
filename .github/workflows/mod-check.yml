@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: "41 5 * * *"
   workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - tools/modcheck/**
+      - features.jsonc
   pull_request:
     paths:
       - tools/modcheck/**
@@ -16,7 +22,7 @@ permissions:
 
 concurrency:
   group: mod-check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:

@@ -54,9 +54,10 @@ impl App {
         });
         ui.add_space(6.0);
         const LABEL: &str = "Apply my picks whenever the game starts";
+        const WHY: &str = "Optional. Saving in the app already fixes your config files, but mods switch new features on when they update, so duplicates come back over time.";
         if let Some(hook) = self.hook.clone() {
             let mut on = hook.on;
-            let hint = format!("Adds a pre-launch command to this instance in {}. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks. Turn this off before you move or delete the app.", hook.launcher);
+            let hint = format!("{WHY} With this on, {} runs the app without a window before it starts this instance, and every conflicting setting is set to your pick again. It adds a pre-launch command to the instance. Turn this off before you move or delete the app.", hook.launcher);
             if w::toggle(ui, &mut on, LABEL).on_hover_text(hint).changed() {
                 self.actions.push(Action::SetHook(on));
             }
@@ -68,7 +69,7 @@ impl App {
             ui.horizontal(|ui| {
                 let mut on = self.agent.on;
                 let label = if self.hook.is_some() { "Apply my picks in other launchers too" } else { LABEL };
-                let hint = "Works with any launcher: you paste one Java argument into it once. Before the game starts, the app runs without a window and sets every conflicting setting to its recommended value, so your mods start with your picks.";
+                let hint = format!("{WHY} With this on, the app runs without a window each time the game starts and sets every conflicting setting to your pick again. It works with any launcher: you paste one Java argument into it once.");
                 if w::toggle(ui, &mut on, label).on_hover_text(hint).changed() {
                     self.actions.push(Action::SetAgent(on));
                 }

@@ -159,7 +159,7 @@ fn specific(config: &Path, file: &Path) -> bool {
     rel.components().count() > 1 || !matches!(stem.as_str(), "config" | "configuration" | "configurations")
 }
 
-fn supported(config: &Path, set: &FeatureSet) -> bool {
+pub(crate) fn supported(config: &Path, set: &FeatureSet) -> bool {
     config.is_dir() && set.mods.values().any(|spec| find_files(config, spec).iter().any(|f| specific(config, f)))
 }
 

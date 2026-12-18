@@ -256,7 +256,10 @@ fn pinned_note(pinned: &[(String, String)]) -> String {
 
 impl App {
     fn new(ctx: &egui::Context) -> App {
-        let prefs = prefs::load_prefs();
+        let saved = prefs::load_prefs();
+        let mut prefs = saved.clone();
+        let older = prefs::adopt_older_picks(&mut prefs, now_secs());
+        prefs::start_folders(&mut prefs, now_secs());
         crate::theme::install(ctx, prefs.get("theme").and_then(Value::as_str));
         if let Ok(exe) = std::env::current_exe() {
             std::thread::spawn(move || selfupdate::cleanup(&exe));
@@ -268,13 +271,15 @@ impl App {
             .filter(|v| set.game_versions.iter().any(|g| g == v))
             .map(str::to_string)
             .unwrap_or_else(|| set.default_game_version.clone());
-        let mut ws = Workspace::new(Arc::new(set), prefs::string_map(&prefs, "priority"), prefs::string_map(&prefs, "overrides"), &gv);
-        ws.set_fallbacks(prefs::string_map(&prefs, "fallbacks"));
+        let (priority, overrides, fallbacks) = prefs::last_picks(&prefs);
+        let mut ws = Workspace::new(Arc::new(set), priority, overrides, &gv);
+        ws.set_fallbacks(fallbacks);
+        prefs::set_last_picks(&mut prefs, &ws.picks());
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
         let mut app = App {
-            ws, prefs_base: prefs.clone(), prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
+            ws, prefs_base: saved, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
             unique: ListView { group: ALL.into(), ..Default::default() }, area, edit: None, dialog: None,
             actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
@@ -285,6 +290,9 @@ impl App {
             app.log(&n);
         }
         app.log(&format!("Using {}.", app.ws.set.describe()));
+        if older {
+            app.log("Picked up the picks you made in an older version of the app.");
+        }
         let hint = app.prefs.get("config_dir").and_then(Value::as_str).unwrap_or("").to_string();
         let found = prefs::detect_config_dir(std::slice::from_ref(&hint), &app.ws.set);
         if !hint.is_empty() && found.as_deref() != Some(Path::new(&hint)) {
@@ -330,29 +338,46 @@ impl App {
         self.prefs.get("auto_update_features").and_then(Value::as_bool).unwrap_or(true)
     }
 
+    fn keep_picks(&mut self) {
+        let picks = self.ws.picks();
+        prefs::set_last_picks(&mut self.prefs, &picks);
+        if let Some(folder) = self.ws.folder.clone() {
+            prefs::set_folder_picks(&mut self.prefs, &folder, &picks, now_secs());
+        }
+    }
+
     fn remember(&mut self) {
-        self.prefs.insert("priority".into(), serde_json::to_value(&self.ws.priority).unwrap_or_default());
-        self.prefs.insert("overrides".into(), serde_json::to_value(&self.ws.overrides).unwrap_or_default());
-        self.prefs.insert("fallbacks".into(), serde_json::to_value(&self.ws.fallbacks).unwrap_or_default());
+        self.keep_picks();
         self.save_prefs();
     }
 
+    fn read_prefs(&mut self) {
+        let Some(disk) = prefs::saved_prefs() else { return };
+        self.prefs = prefs::merge_prefs(&self.prefs_base, &self.prefs, &disk);
+        self.prefs_base = disk;
+    }
+
     fn save_prefs(&mut self) {
-        let disk = prefs::saved_prefs().unwrap_or_else(|| self.prefs_base.clone());
-        let merged = prefs::merge_prefs(&self.prefs_base, &self.prefs, &disk);
-        prefs::save_prefs(&merged);
-        let (priority, overrides) = (prefs::string_map(&merged, "priority"), prefs::string_map(&merged, "overrides"));
-        let fallbacks = prefs::string_map(&merged, "fallbacks");
-        self.prefs_base = merged.clone();
-        self.prefs = merged;
-        if priority != self.ws.priority || overrides != self.ws.overrides || fallbacks != self.ws.fallbacks {
-            self.ws.priority = priority;
-            self.ws.overrides = overrides;
-            self.ws.fallbacks = fallbacks;
-            self.ws.recompute();
+        self.read_prefs();
+        prefs::save_prefs(&self.prefs);
+        self.prefs_base = self.prefs.clone();
+        let Some(folder) = self.ws.folder.clone() else { return };
+        let Some(picks) = prefs::folder_picks(&self.prefs, &folder) else { return };
+        if picks != self.ws.picks() {
+            self.ws.set_picks(picks.0, picks.1, picks.2);
+            self.keep_picks();
             self.changed();
-            self.log("Picked up the picks you made in another window of the app.");
+            self.log("Picked up the picks you made for this folder in another window of the app.");
         }
+    }
+
+    fn use_folder_picks(&mut self, folder: &Path) -> bool {
+        self.read_prefs();
+        let known = prefs::folder_picks(&self.prefs, folder);
+        let new_here = known.is_none() && prefs::has_folders(&self.prefs);
+        let (priority, overrides, fallbacks) = known.unwrap_or_else(|| prefs::last_picks(&self.prefs));
+        self.ws.set_picks(priority, overrides, fallbacks);
+        new_here
     }
 
     fn load(&mut self, folder: &str) {
@@ -391,10 +416,14 @@ impl App {
         self.path_text = folder.to_string_lossy().into_owned();
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
+        let new_here = self.use_folder_picks(&folder);
         let pinned = self.ws.pin_picks();
         let launches = self.read_launch_log();
         self.remember();
         let mut lines = launches;
+        if new_here {
+            lines.push("This folder is new to the app, so it starts with the picks you used last. From now on each folder keeps its own picks.".into());
+        }
         if !pinned.is_empty() {
             lines.push(pinned_note(&pinned));
         }
@@ -449,8 +478,7 @@ impl App {
         }
         self.changed();
         let found = self.ws.mods.values().filter(|m| m.loaded()).count();
-        self.note(&format!("Loaded {} settings from {} in {:.2}s.", thousands(self.ws.settings.len()),
-                           plural(found, "mod"), t0.elapsed().as_secs_f64()));
+        self.note(&format!("Loaded {} from {} in {:.2}s.", plural(self.ws.settings.len(), "setting"), plural(found, "mod"), t0.elapsed().as_secs_f64()));
     }
 
     fn read_launch_log(&mut self) -> Vec<String> {
@@ -459,15 +487,7 @@ impl App {
         let Some(last) = logged.last() else { return Vec::new() };
         self.prefs.insert("log_read".into(), Value::String(last.when.clone()));
         let shown: Vec<&scm::apply::Logged> = logged.iter().filter(|e| !e.text.ends_with("nothing to change.")).collect();
-        shown[shown.len().saturating_sub(10)..]
-            .iter()
-            .map(|e| {
-                let when = chrono::NaiveDateTime::parse_from_str(&e.when, "%Y-%m-%d %H:%M:%S").map_or(e.when.clone(), |t| t.format("%-d %b, %H:%M").to_string());
-                let text = e.text.split_once(": ").filter(|(head, _)| head.starts_with(APP_TITLE)).map_or(e.text.as_str(), |(_, rest)| rest);
-                let how = if e.at_start { "When the game started" } else { "When the app ran with --apply" };
-                format!("{how} ({when}): {text}")
-            })
-            .collect()
+        shown[shown.len().saturating_sub(10)..].iter().map(|e| scm::apply::shown(e, self.ws.folder.as_deref())).collect()
     }
 
     fn relative(&self, path: &Path) -> String {
@@ -571,9 +591,7 @@ impl App {
         let read = scm::fsutil::read_text(&path).map_err(|e| e.to_string()).and_then(|text| prefs::read_picks(&text));
         match read {
             Ok((priority, overrides, fallbacks)) => {
-                self.ws.priority = priority;
-                self.ws.overrides = overrides;
-                self.ws.set_fallbacks(fallbacks);
+                self.ws.set_picks(priority, overrides, fallbacks);
                 let summary = self.picks_summary();
                 self.ws.pin_picks();
                 self.remember();

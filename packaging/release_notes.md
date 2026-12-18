@@ -1,3 +1,20 @@
+## 4.5.4
+
+- Each config folder now keeps its own picks. Before, every folder shared one set, so opening another instance, or changing a pick in it, changed which mod stayed on in the first one and what was applied when that game started. Folders you already use keep the picks they had. A folder you open for the first time starts with the picks you used last, and Activity says so. To copy picks from one folder to another, use Export… and Import… on the Priorities page.
+- Older versions of the app can still read the settings file. If you change picks in one of them, this version uses those picks for the folder you had open there.
+- Pressing Enter no longer changes a setting that the search or the Show filter has hidden, and pressing Enter while typing in the search box no longer edits the selected setting.
+- Saving, or restoring a backup, when a config file is read-only now says the file is read-only instead of "Access is denied", and no longer leaves a backup copy behind on every try.
+- **Check for mod updates** no longer fails for every mod when one jar can't be read, for example after you update a mod while the app is open. That mod shows "couldn't read the jar", and the others are checked.
+- On the Priorities page, a feature that the area's mod doesn't have now shows the mod it really stays on in, for example "Area choice (Skyblocker)". Point at it to see why.
+- An instance on a Minecraft version the mod list doesn't cover yet, like 1.21.9, now uses the closest version it covers for setting names and mod update checks. Before, it kept whichever version was selected, even one from another instance. Activity names the version used.
+- Mod versions marked alpha, beta or rc are now compared in that order, so the Mods table no longer says "up to date" when a release candidate is newer than the beta you have.
+- When your picks were applied for another instance as its game started, Activity now names that instance, for example "When the game started in Dungeons (18 Dec, 02:21)".
+- Import… now uses feature picks saved under an area that has since been renamed right away, instead of only after a restart.
+- Starting the app with no config folder no longer adds "Picked up the picks you made in another window" to Activity when no other window was open.
+- On first run, the app no longer opens a folder as your config folder only because it holds a file named config.json.
+- Two mods the app doesn't know can no longer both load the same config file. Before, saving that file failed.
+- The hover text of **Apply my picks whenever the game starts** now says the switch is optional and when it helps.
+
 ## 4.5.3
 
 - No changes to the app or the mod list.

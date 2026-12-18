@@ -28,6 +28,13 @@ pub fn read_text(p: &Path) -> io::Result<String> {
     Ok(if text.contains('\r') { text.replace("\r\n", "\n").replace('\r', "\n") } else { text })
 }
 
+pub fn refuse_read_only(path: &Path) -> io::Result<()> {
+    match fs::metadata(path) {
+        Ok(m) if m.permissions().readonly() => Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is read-only")),
+        _ => Ok(()),
+    }
+}
+
 pub fn atomic_write(path: &Path, text: &str) -> io::Result<()> {
     atomic_write_bytes(path, text.as_bytes())
 }
@@ -35,10 +42,8 @@ pub fn atomic_write(path: &Path, text: &str) -> io::Result<()> {
 pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let linked = fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
     let path = if linked { fs::canonicalize(path)? } else { path.to_path_buf() };
+    refuse_read_only(&path)?;
     let old = fs::metadata(&path).ok();
-    if old.as_ref().is_some_and(|m| m.permissions().readonly()) {
-        return Err(io::Error::new(io::ErrorKind::PermissionDenied, "the file is read-only"));
-    }
     let dir = path.parent().filter(|d| !d.as_os_str().is_empty()).unwrap_or(Path::new("."));
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let mut tmp = tempfile::Builder::new().prefix(&format!("{name}.")).suffix(".tmp").tempfile_in(dir)?;
@@ -52,10 +57,15 @@ pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
 }
 
 pub fn copy_with_times(src: &Path, dst: &Path) -> io::Result<()> {
-    fs::copy(src, dst)?;
-    let m = fs::metadata(src)?;
-    let times = fs::FileTimes::new().set_accessed(m.accessed()?).set_modified(m.modified()?);
-    fs::OpenOptions::new().write(true).open(dst)?.set_times(times)
+    let copied = fs::copy(src, dst).and_then(|_| {
+        let m = fs::metadata(src)?;
+        let times = fs::FileTimes::new().set_accessed(m.accessed()?).set_modified(m.modified()?);
+        fs::OpenOptions::new().write(true).open(dst)?.set_times(times)
+    });
+    if copied.is_err() {
+        let _ = fs::remove_file(dst);
+    }
+    copied
 }
 
 pub fn sorted_entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
@@ -191,6 +201,26 @@ mod tests {
         copy_with_times(&src, &dst).unwrap();
         assert_eq!(fs::metadata(&dst).unwrap().modified().unwrap(), old);
         assert_eq!(stamp(&src).unwrap(), stamp(&dst).unwrap());
+    }
+
+    #[test]
+    fn a_copy_that_fails_leaves_nothing_behind() {
+        let dir = tempfile::tempdir().unwrap();
+        let (src, dst) = (dir.path().join("a.json"), dir.path().join("a.json.bak"));
+        fs::write(&src, "{}").unwrap();
+        let mut perms = fs::metadata(&src).unwrap().permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&src, perms.clone()).unwrap();
+        let copied = copy_with_times(&src, &dst);
+        let left = names(dir.path());
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        for file in &left {
+            let _ = fs::set_permissions(dir.path().join(file), perms.clone());
+        }
+        assert!(copied.is_err() || !cfg!(windows), "{copied:?}");
+        assert_eq!(left.len(), if copied.is_ok() { 2 } else { 1 }, "{left:?}");
+        assert!(copy_with_times(&dir.path().join("missing.json"), &dst).is_err());
     }
 
     #[test]
