@@ -1,3 +1,7 @@
+## 4.5.3
+
+- No changes to the app or the mod list.
+
 ## 4.5.2
 
 - Conflicts you resolved no longer come back after a mod list update. In areas you never picked a mod for, the mod that keeps each feature on came from the mod list, so an update could move it to another mod. Now the mod shown for each area is saved as your pick when a folder loads, and a newer mod list doesn't change it. You can still change it on the Priorities page.
