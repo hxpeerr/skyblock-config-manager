@@ -412,6 +412,12 @@ impl Workspace {
         self.ruled = ruled;
     }
 
+    pub fn follows<'a>(&'a self, feature: &'a Feature) -> Option<&'a str> {
+        let owner = self.owner.get(&feature.area)?;
+        let has = |m: &&String| feature.switches.contains_key(m.as_str());
+        Some(owner).filter(has).or_else(|| self.fallbacks.get(&feature.key).filter(has)).or_else(|| feature.switches.keys().next()).map(String::as_str)
+    }
+
     pub fn set_priority(&mut self, area: &str, mod_name: &str) {
         self.priority.insert(area.into(), mod_name.into());
         self.recompute();
@@ -1187,6 +1193,27 @@ mod tests {
         let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
         ws.set_value(again, Value::Bool(true)).unwrap();
         assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn tells_which_mod_a_feature_uses_when_it_follows_the_area() {
+        let dir = tiny_folder();
+        let none = HashMap::new();
+        let mut ws = open_tiny(dir.path(), tiny(false), &none, &none);
+        let follows = |ws: &Workspace, name: &str| ws.follows(ws.features.iter().find(|f| f.name == name).unwrap()).map(str::to_string);
+        assert_eq!(ws.owner["Misc"], "Alpha");
+        assert_eq!((follows(&ws, "One").as_deref(), follows(&ws, "Two").as_deref()), (Some("Alpha"), Some("Beta")));
+        ws.set_override("Misc/Two", Some(OFF));
+        assert_eq!(ws.features.iter().find(|f| f.name == "Two").unwrap().winner, None);
+        assert_eq!(follows(&ws, "Two").as_deref(), Some("Beta"));
+        ws.set_override("Misc/Two", None);
+        ws.set_fallbacks(HashMap::from([("Misc/Two".to_string(), "Gamma".to_string())]));
+        assert_eq!(follows(&ws, "Two").as_deref(), Some("Gamma"));
+        ws.set_priority("Misc", "Gamma");
+        assert_eq!((follows(&ws, "One").as_deref(), follows(&ws, "Two").as_deref()), (Some("Alpha"), Some("Gamma")));
+        for f in ws.features.iter().filter(|f| f.live()) {
+            assert_eq!(ws.follows(f), f.winner.as_deref(), "{}", f.key);
+        }
     }
 
     #[test]

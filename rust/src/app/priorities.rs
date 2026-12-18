@@ -102,7 +102,6 @@ impl App {
                     ui.add(egui::Label::new(small("Each feature below stays on in this mod and is turned off in your other mods. To change a single feature, pick a different mod in the Use column or turn it off everywhere.")).wrap());
                     ui.add_space(16.0);
 
-                    let follow = format!("{FOLLOW} ({owner})");
                     let pad = 7.0;
                     let wide = ui.available_width() > 600.0;
                     ui.spacing_mut().item_spacing = vec2(2.0 * pad, 0.0);
@@ -133,6 +132,8 @@ impl App {
                                 });
                                 row.col(|ui| {
                                     row_line(ui, pad);
+                                    let stays = self.ws.follows(f).unwrap_or(owner.as_str());
+                                    let follow = format!("{FOLLOW} ({stays})");
                                     let current = match self.ws.overrides.get(&f.key) {
                                         Some(o) if o == OFF => OFF_LABEL.to_string(),
                                         Some(o) if o == LEAVE => LEAVE_LABEL.to_string(),
@@ -147,7 +148,7 @@ impl App {
                                     } else {
                                         strong(&picked).color(pal().accent_fg)
                                     };
-                                    egui::ComboBox::from_id_salt(("use", &f.key)).selected_text(shown).width(204.0).show_ui(ui, |ui| {
+                                    let combo = egui::ComboBox::from_id_salt(("use", &f.key)).selected_text(shown).width(210.0).show_ui(ui, |ui| {
                                         ui.selectable_value(&mut picked, follow.clone(), &follow);
                                         for m in f.switches.keys() {
                                             ui.selectable_value(&mut picked, m.clone(), m);
@@ -156,6 +157,9 @@ impl App {
                                         ui.selectable_value(&mut picked, LEAVE_LABEL.to_string(), LEAVE_LABEL)
                                             .on_hover_text("Keep each mod's own setting for this feature: nothing is changed and it never counts as a conflict.");
                                     });
+                                    if current == follow && stays != owner {
+                                        combo.response.on_hover_text(format!("{owner} doesn't have this feature, so it stays on in {stays}."));
+                                    }
                                     if picked != current {
                                         let choice = match picked.as_str() {
                                             p if p == follow => None,
