@@ -478,8 +478,7 @@ impl App {
         }
         self.changed();
         let found = self.ws.mods.values().filter(|m| m.loaded()).count();
-        self.note(&format!("Loaded {} settings from {} in {:.2}s.", thousands(self.ws.settings.len()),
-                           plural(found, "mod"), t0.elapsed().as_secs_f64()));
+        self.note(&format!("Loaded {} from {} in {:.2}s.", plural(self.ws.settings.len(), "setting"), plural(found, "mod"), t0.elapsed().as_secs_f64()));
     }
 
     fn read_launch_log(&mut self) -> Vec<String> {
