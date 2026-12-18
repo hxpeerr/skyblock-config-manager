@@ -73,6 +73,7 @@ config.blockOverlay$wireWidth	slider
 config.bookCombineHelper	bool
 config.bookCombineHelper$avoidWrong	bool
 config.bookCombineHelper$color	color
+config.bookCombineHelper$combineKey	keybind
 config.bossBarShowHealth	bool
 config.bossSlainTime	bool
 config.bossSpawnTime	bool

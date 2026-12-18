@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -281,7 +281,7 @@
    "foraging.hotfConfig.lotteryConfig.enableLottery": "Display current Lottery perk and time left and compacts Lottery chat messages.",
    "foraging.hotfConfig.lotteryConfig.lotteryInForagingIslandsOnly": "Show the Lottery display only on Foraging Islands.",
    "mining.blockEfficiencyConfig.blockEfficiencyCollectionTrackingOnly": "When tracking one or more collections, track block efficiency only for blocks that contribute to those collections.",
-   "mining.blockEfficiencyConfig.blockEfficiencyCustomBlocks": "Allows you to customize which block types are tracked for efficiency. Note: If disabled, all blocks will be tracked.",
+   "mining.blockEfficiencyConfig.blockEfficiencyCustomBlocks": "Allows you to customize which block types are tracked for efficiency. Note: Disabled = all types. It's recommended to use this so it doesn't track stone/hard stone.",
    "mining.blockEfficiencyConfig.blockEfficiencyIdleTimeThreshold": "How much time (in seconds) of inactivity before the overlay resets the efficiency calculation.",
    "mining.blockEfficiencyConfig.blockEfficiencyPrecision": "Adjust the number of decimal places shown in the overlay.",
    "mining.blockEfficiencyConfig.blockEfficiencyUpdateInterval": "How often (in ticks) the overlay updates the efficiency calculation. Note: 20 ticks = 1 second.",
@@ -325,6 +325,7 @@
    "mining.miningStatsConfig.enableMiningStatsOverlay": "Enable the mining stats overlay. Note: Your mining stats (e.g. Mining Speed, Mining Fortune, etc.) must be visible in the Stats tab widget!",
    "mining.miningStatsConfig.miningStatsOverlayInMiningIslandsOnly": "Show the overlay only on Mining Islands.",
    "mining.miningStatsConfig.showDetailedFortune": "Show the fortune breakdown in the overlay.",
+   "misc.abilityConfirmWindow": "Set how long (in seconds) to wait for the server to confirm an ability was used before rolling it back. Note: scales automatically with server TPS/lag.",
    "misc.abilityCooldownOnly": "Display only ability cooldowns.",
    "misc.abilityPrecision": "Change how many decimals cooldown and duration will show.",
    "misc.serverLagProtection": "Prevent ability timers from counting down during server lag. Note: Might desync timers if you swap lobbies a lot!",
@@ -512,6 +513,7 @@
    "config.bookCombineHelper": "Highlights books that are of the same tier in your inventory of the one that is currently placed in the anvil",
    "config.bookCombineHelper$avoidWrong": "Cancels the combining click if you are combining the wrong one (right clicking will override this)",
    "config.bookCombineHelper$color": "the highlight color",
+   "config.bookCombineHelper$combineKey": "When pressed sends a click to the anvil slot to combine books",
    "config.bossBarShowHealth": "Shows the hp as a percentage in the boss bar, e.g. 'Maxor - 25.0%'. There is not an option for showing health as a number.",
    "config.bossSlainTime": "Displays the amount of time taken to kill a Slayer Boss.",
    "config.bossSpawnTime": "Displays the amount of time taken to spawn a Slayer Boss.",
@@ -1249,6 +1251,7 @@
    "Overlays.fishingHookTimerOverlay": "Displays the timer of your fishing hook, as well as the sign when a fish arrived and can be reeled in. For this to work, please enable Skyblock Settings -> Personal -> Fishing Settings -> Fishing Timer & Fishing Status Holograms (requires swapping a lobby)",
    "Overlays.fishingProfitTrackerHideCheaperThan": "Items which are cheaper than the specified threshold in coins will be hidden in the fishing profit tracker [Session]. They will be grouped under 'Other items' section. Set to 0 to show all items.",
    "Overlays.fishingProfitTrackerHideCheaperThanTotal": "Items which are cheaper than the specified threshold in coins will be hidden in the fishing profit tracker [Total]. They will be grouped under 'Other items' section. Set to 0 to show all items.",
+   "Overlays.fishingProfitTrackerIncludeMaxLevelPets": "Include max level pets in the Fishing profit tracker. If disabled, leveled pets are still tracked but counted as 0, so later you can re-enable this setting and see actual profit.",
    "Overlays.fishingProfitTrackerOverlay": "Shows an overlay with your profits you gained while fishing. This overlay has [Session] and [Total] view mode. To count items added to your sacks, make sure to enable Skyblock Settings -> Personal -> Chat Feedback -> Sack Notifications To reset: /feeshResetFishingProfitTracker for [Session] or /feeshResetFishingProfitTrackerTotal for [Total] To reset Costs only: /feeshResetCostsFishingProfitTracker for [Session] or /feeshResetCostsFishingProfitTrackerTotal for [Total] To reset Catches only: /feeshResetCatchesFishingProfitTracker for [Session] or /feeshResetCatchesFishingProfitTrackerTotal for [Total] To pause: /feeshPauseFishingProfitTracker",
    "Overlays.fishingProfitTrackerPriceMode": "How to calculate prices for the dropped items in the Fishing profit tracker.",
    "Overlays.fishingProfitTrackerShowTop": "Show top N lines for the most expensive items. Other cheaper items will be grouped under 'Other items' section. This works on top of 'Hide cheap items' setting.",
