@@ -68,6 +68,16 @@ pub fn version_core(v: &str) -> String {
     MC_SUFFIX.replace_all(v, "").into_owned()
 }
 
+fn stage(rest: &str) -> &'static str {
+    let word: String = rest.chars().skip_while(|c| !c.is_ascii_alphabetic()).take_while(char::is_ascii_alphabetic).collect();
+    match word.as_str() {
+        "alpha" | "a" => "1",
+        "beta" | "b" => "2",
+        "pre" | "preview" | "rc" => "3",
+        _ => "0",
+    }
+}
+
 pub fn version_key(v: &str) -> Option<(Vec<Num>, Vec<Num>)> {
     let core = version_core(v);
     let caps = LEAD.captures(&core)?;
@@ -79,7 +89,7 @@ pub fn version_key(v: &str) -> Option<(Vec<Num>, Vec<Num>)> {
     let pre = if rest.is_empty() {
         vec![Num::new("1")]
     } else {
-        std::iter::once(Num::new("0")).chain(numbers(rest)).collect()
+        [Num::new("0"), Num::new(stage(rest))].into_iter().chain(numbers(rest)).collect()
     };
     Some((main, pre))
 }
@@ -133,5 +143,21 @@ mod tests {
         assert!(!newer("1.0.0", "1.0.0"));
         assert_eq!(compare("1.0", "1.1", "CurseForge").0, "↑ 1.1 (CurseForge)");
         assert_eq!(compare("abc", "def", "Modrinth"), ("Modrinth: def".into(), State::Info));
+    }
+
+    #[test]
+    fn alpha_beta_and_release_candidates_come_in_that_order() {
+        assert!(newer("1.0.0-rc.1", "1.0.0-beta.5"));
+        assert!(newer("1.0.0-beta.1", "1.0.0-alpha.7"));
+        assert!(newer("0.16.0-beta+26.2", "0.16.0-alpha.3+26.2"));
+        assert!(newer("1.0.0-pre2", "1.0.0-beta.4"));
+        assert!(newer("1.0.0", "1.0.0-rc.9"));
+        assert!(newer("1.0.0-beta.10", "1.0.0-beta.9"));
+        assert!(newer("0.7.2-Beta.4-26.1.X", "0.7.2-beta.3-26.1.X"));
+        assert!(!newer("1.0.0-alpha.9", "1.0.0-beta.1"));
+        assert!(!newer("1.0.0-beta.5", "1.0.0-rc.1"));
+        assert!(newer("1.0.1-alpha.1", "1.0.0"));
+        assert_eq!(compare("1.0.0-beta.5", "1.0.0-rc.1", "Modrinth"), ("↑ 1.0.0-rc.1".into(), State::New));
+        assert_eq!(compare("1.0.0-rc.1", "1.0.0-beta.5", "Modrinth"), ("up to date".into(), State::Ok));
     }
 }
