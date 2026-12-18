@@ -9,7 +9,7 @@ use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
-use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, stamp, Stamp};
+use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, refuse_read_only, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
 use crate::par::par_map;
@@ -592,6 +592,7 @@ fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
     if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
         return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
     }
+    refuse_read_only(&file.path).map_err(|e| e.to_string())?;
     if file.backup.is_none() {
         file.backup = Some(backup(&file.path, when)?);
     }
@@ -618,6 +619,7 @@ impl RestorePoint {
         let shown = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let mut data = Vec::with_capacity(self.files.len());
         for (path, from) in &self.files {
+            refuse_read_only(path).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?;
             data.push(std::fs::read(from).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?);
         }
         for (done, ((path, _), bytes)) in self.files.iter().zip(data).enumerate() {
@@ -1174,6 +1176,43 @@ mod tests {
         let again = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
         ws.set_value(again, Value::Bool(true)).unwrap();
         assert_eq!(ws.save().1, Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_read_only_file_is_left_alone_without_a_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("skyblocker.json");
+        let original = r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#;
+        std::fs::write(&path, original).unwrap();
+        let earlier = dir.path().join("skyblocker.json.bak_20261201_101500");
+        std::fs::write(&earlier, r#"{"dungeons": {"dungeonMap": {"enableMap": false}}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let u = ws.find("Skyblocker", "dungeons.dungeonMap.enableMap").unwrap();
+        ws.set_value(u, Value::Bool(false)).unwrap();
+        let mut perms = std::fs::metadata(&path).unwrap().permissions();
+        perms.set_readonly(true);
+        std::fs::set_permissions(&path, perms.clone()).unwrap();
+        let names = || {
+            let mut all: Vec<String> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
+            all.sort();
+            all
+        };
+        let (saved, errors) = ws.save();
+        let restored = ws.restore_points()[0].restore();
+        let left = names();
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        for file in &left {
+            let _ = std::fs::set_permissions(dir.path().join(file), perms.clone());
+        }
+        assert!(saved.is_empty());
+        assert_eq!(errors, ["skyblocker.json: the file is read-only"]);
+        assert_eq!(restored, Err("skyblocker.json: the file is read-only. Nothing was changed.".to_string()));
+        assert_eq!(left, ["skyblocker.json", "skyblocker.json.bak_20261201_101500"]);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), original);
+        assert_eq!(ws.changed.len(), 1);
     }
 
     #[test]
