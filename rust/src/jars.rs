@@ -143,6 +143,7 @@ pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &Featur
     let Ok(entries) = sorted_entries(config_dir) else { return found };
     let mut known: HashSet<String> = HashSet::new();
     let mut taken: HashSet<String> = set.mods.keys().cloned().collect();
+    let mut given: HashSet<PathBuf> = HashSet::new();
     for (info, jar) in jars {
         if known.contains(&info.id) || set.mods.values().any(|s| is_jar_of(s, info)) || !is_skyblock_mod(info) {
             continue;
@@ -176,6 +177,7 @@ pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &Featur
                 if path.is_file()
                     && has_json_suffix(&path)
                     && !claimed.contains(&path)
+                    && !given.contains(&path)
                     && !SKIP.is_match(&name)
                     && fs::metadata(&path).is_ok_and(|m| m.len() <= AUTO_MAX_BYTES)
                 {
@@ -189,6 +191,7 @@ pub fn discover_mods(config_dir: &Path, claimed: &HashSet<PathBuf>, set: &Featur
                 name.push_str(" (found)");
             }
             taken.insert(name.clone());
+            given.extend(paths.iter().cloned());
             found.insert(name, FoundMod { paths, id: info.id.clone(), jar: jar.clone(), version: info.version.clone() });
         }
     }
@@ -292,5 +295,29 @@ mod tests {
         let names: Vec<String> = found[0].paths.iter().map(|p| p.strip_prefix(&config).unwrap().to_string_lossy().replace('\\', "/")).collect();
         assert_eq!(names, ["newmod/config.json", "newmod-client.json"]);
         assert_eq!((found[0].id.as_str(), found[0].version.as_str()), ("newmod", "?"));
+    }
+
+    #[test]
+    fn a_config_file_goes_to_only_one_mod_it_doesnt_know() {
+        let dir = tempfile::tempdir().unwrap();
+        let (config, mods) = (dir.path().join("config"), dir.path().join("mods"));
+        fs::create_dir_all(config.join("seatweaks")).unwrap();
+        fs::create_dir_all(&mods).unwrap();
+        let skyblock = r#""description": "A Hypixel SkyBlock mod""#;
+        jar(&mods.join("seatweaks.jar"), format!(r#"{{"id": "seatweaks", "name": "Sea Tweaks", "version": "2.0", {skyblock}}}"#).as_bytes(), &[], 10);
+        jar(&mods.join("fork.jar"), format!(r#"{{"id": "sea-tweaks-fork", "name": "Sea Tweaks", "version": "2.1", {skyblock}}}"#).as_bytes(), &[], 20);
+        for f in ["seatweaks/config.json", "seatweaks.json", "sea-tweaks-fork.json"] {
+            fs::write(config.join(f), "{}").unwrap();
+        }
+        let found = discover_mods(&config, &HashSet::new(), &FeatureSet::builtin(), &scan_mods(&mods));
+        let files = |m: &FoundMod| m.paths.iter().map(|p| p.strip_prefix(&config).unwrap().to_string_lossy().replace('\\', "/")).collect::<Vec<_>>();
+        assert_eq!(found.keys().collect::<Vec<_>>(), ["Sea Tweaks", "Sea Tweaks (found)"]);
+        assert_eq!(files(&found[0]), ["seatweaks/config.json", "seatweaks.json"]);
+        assert_eq!(files(&found[1]), ["sea-tweaks-fork.json"]);
+        let mut all: Vec<&PathBuf> = found.values().flat_map(|m| &m.paths).collect();
+        let total = all.len();
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), total, "a file was given to two mods");
     }
 }
