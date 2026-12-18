@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use serde_json::{Map, Value};
+use sha1::{Digest, Sha1};
 
 use crate::features::FeatureSet;
 use crate::fsutil::{atomic_write, path_key, same_path};
@@ -18,6 +19,7 @@ const KEEP_RECENT: usize = 6;
 const FOLDERS: &str = "folders";
 const KEEP_FOLDERS: usize = 24;
 const PICK_KINDS: [&str; 3] = ["priority", "overrides", "fallbacks"];
+const STAMP: &str = "picks_stamp";
 const PICKS_FORMAT: u64 = 1;
 const OLD_AREA_NAMES: &[(&str, &str)] = &[("Garden", "Farming"), ("Diana", "Events"), ("Etherwarp", "Visuals")];
 
@@ -57,11 +59,15 @@ fn renamed_area_key(key: &str) -> String {
 fn read_prefs(path: &Path) -> Option<Map<String, Value>> {
     let text = std::fs::read_to_string(path).ok()?;
     let Ok(Value::Object(mut data)) = serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')) else { return None };
+    let untouched = data.get(STAMP).and_then(Value::as_str).is_some_and(|s| s == stamp(&data));
     rename_areas(&mut data);
     if let Some(Value::Object(folders)) = data.get_mut(FOLDERS) {
         for entry in folders.values_mut().filter_map(Value::as_object_mut) {
             rename_areas(entry);
         }
+    }
+    if untouched {
+        data.insert(STAMP.into(), Value::String(stamp(&data)));
     }
     Some(data)
 }
@@ -157,6 +163,31 @@ pub fn start_folders(prefs: &mut Map<String, Value>, now: u64) {
     }
 }
 
+fn stamp(prefs: &Map<String, Value>) -> String {
+    let (priority, overrides, fallbacks) = last_picks(prefs);
+    let text = Value::Array(vec![sorted(&priority), sorted(&overrides), sorted(&fallbacks)]).to_string();
+    Sha1::digest(text.as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub(crate) fn stamped(prefs: &Map<String, Value>) -> Map<String, Value> {
+    let mut out = prefs.clone();
+    out.insert(STAMP.into(), Value::String(stamp(prefs)));
+    out
+}
+
+pub fn adopt_older_picks(prefs: &mut Map<String, Value>, now: u64) -> bool {
+    if prefs.get(STAMP).and_then(Value::as_str).is_none_or(|s| s == stamp(prefs)) {
+        return false;
+    }
+    let Some(dir) = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from) else { return false };
+    let last = last_picks(prefs);
+    if folder_picks(prefs, &dir).is_none_or(|p| p == last) {
+        return false;
+    }
+    set_folder_picks(prefs, &dir, &last, now);
+    true
+}
+
 pub fn picks_text(priority: &HashMap<String, String>, overrides: &HashMap<String, String>, fallbacks: &HashMap<String, String>) -> String {
     let data = serde_json::json!({"format": PICKS_FORMAT, "app": crate::APP_TITLE, "version": crate::VERSION,
                                   "priority": sorted(priority), "overrides": sorted(overrides), "fallbacks": sorted(fallbacks)});
@@ -217,7 +248,7 @@ fn merge_maps(base: &Map<String, Value>, mine: &Map<String, Value>, disk: &Map<S
 }
 
 pub fn save_prefs(prefs: &Map<String, Value>) {
-    let text = serde_json::to_string_pretty(&Value::Object(prefs.clone())).unwrap_or_default();
+    let text = serde_json::to_string_pretty(&Value::Object(stamped(prefs))).unwrap_or_default();
     for path in prefs_files() {
         if atomic_write(&path, &text).is_ok() {
             return;
@@ -412,6 +443,74 @@ mod tests {
         let text = serde_json::to_string(&Value::Object(prefs.clone())).unwrap();
         let again: Map<String, Value> = serde_json::from_str(&text).unwrap();
         assert_eq!(folder_picks(&again, &b), Some(picks("Skyblocker")));
+    }
+
+    #[test]
+    fn renaming_an_area_on_load_isnt_taken_for_an_older_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config");
+        let picks = |m: &str| -> Picks { (HashMap::from([("Garden".to_string(), m.to_string())]), HashMap::from([("Garden/Pest Timer".to_string(), m.to_string())]), HashMap::new()) };
+        let mut prefs = Map::new();
+        prefs.insert("config_dir".into(), Value::String(config.to_string_lossy().into_owned()));
+        set_folder_picks(&mut prefs, &config, &picks("Odin"), 1);
+        set_last_picks(&mut prefs, &picks("SkyHanni"));
+        let file = dir.path().join("settings.json");
+        let written = stamped(&prefs);
+        std::fs::write(&file, serde_json::to_string(&Value::Object(written.clone())).unwrap()).unwrap();
+
+        let mut read = read_prefs(&file).unwrap();
+        assert_eq!(string_map(&read, "priority"), HashMap::from([("Farming".to_string(), "SkyHanni".to_string())]));
+        assert_ne!(read[STAMP], written[STAMP]);
+        assert!(!adopt_older_picks(&mut read, 9));
+        assert_eq!(folder_picks(&read, &config).unwrap().0, HashMap::from([("Farming".to_string(), "Odin".to_string())]));
+
+        let mut older = written.clone();
+        set_last_picks(&mut older, &picks("NoFrills"));
+        std::fs::write(&file, serde_json::to_string(&Value::Object(older)).unwrap()).unwrap();
+        let mut read = read_prefs(&file).unwrap();
+        assert_eq!(read[STAMP], written[STAMP]);
+        assert!(adopt_older_picks(&mut read, 9));
+        assert_eq!(folder_picks(&read, &config).unwrap(), (HashMap::from([("Farming".to_string(), "NoFrills".to_string())]), HashMap::from([("Farming/Pest Timer".to_string(), "NoFrills".to_string())]), HashMap::new()));
+    }
+
+    #[test]
+    fn picks_changed_by_an_older_version_go_to_the_folder_it_had_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a/config"), dir.path().join("b/config"));
+        let picks = |m: &str| -> Picks { (HashMap::from([("Dungeons".to_string(), m.to_string())]), HashMap::new(), HashMap::from([("Misc".to_string(), m.to_string())])) };
+        let mut prefs = Map::new();
+        prefs.insert("config_dir".into(), Value::String(a.to_string_lossy().into_owned()));
+        set_folder_picks(&mut prefs, &a, &picks("Odin"), 1);
+        set_folder_picks(&mut prefs, &b, &picks("Skyblocker"), 2);
+        set_last_picks(&mut prefs, &picks("Odin"));
+        let saved = stamped(&prefs);
+
+        let mut same = saved.clone();
+        assert!(!adopt_older_picks(&mut same, 9));
+        assert_eq!(same, saved);
+
+        let mut reordered = saved.clone();
+        reordered.insert("priority".into(), serde_json::json!({"Dungeons": "Odin"}));
+        reordered.insert("fallbacks".into(), serde_json::json!({"Misc": "Odin"}));
+        assert!(!adopt_older_picks(&mut reordered, 9));
+
+        let mut older = saved.clone();
+        set_last_picks(&mut older, &picks("NoFrills"));
+        assert!(adopt_older_picks(&mut older, 9));
+        assert_eq!(folder_picks(&older, &a), Some(picks("NoFrills")));
+        assert_eq!(folder_picks(&older, &b), Some(picks("Skyblocker")));
+        assert_eq!(older["folders"][path_key(&a.to_string_lossy())]["at"].as_u64(), Some(9));
+
+        let mut elsewhere = saved.clone();
+        set_last_picks(&mut elsewhere, &picks("NoFrills"));
+        elsewhere.insert("config_dir".into(), Value::String(dir.path().join("c/config").to_string_lossy().into_owned()));
+        assert!(!adopt_older_picks(&mut elsewhere, 9));
+        assert_eq!(folder_picks(&elsewhere, &a), Some(picks("Odin")));
+
+        let mut never_stamped = prefs.clone();
+        set_last_picks(&mut never_stamped, &picks("NoFrills"));
+        assert!(!adopt_older_picks(&mut never_stamped, 9));
+        assert_eq!(folder_picks(&never_stamped, &a), Some(picks("Odin")));
     }
 
     #[test]

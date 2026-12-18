@@ -258,6 +258,7 @@ impl App {
     fn new(ctx: &egui::Context) -> App {
         let saved = prefs::load_prefs();
         let mut prefs = saved.clone();
+        let older = prefs::adopt_older_picks(&mut prefs, now_secs());
         prefs::start_folders(&mut prefs, now_secs());
         crate::theme::install(ctx, prefs.get("theme").and_then(Value::as_str));
         if let Ok(exe) = std::env::current_exe() {
@@ -289,6 +290,9 @@ impl App {
             app.log(&n);
         }
         app.log(&format!("Using {}.", app.ws.set.describe()));
+        if older {
+            app.log("Picked up the picks you made in an older version of the app.");
+        }
         let hint = app.prefs.get("config_dir").and_then(Value::as_str).unwrap_or("").to_string();
         let found = prefs::detect_config_dir(std::slice::from_ref(&hint), &app.ws.set);
         if !hint.is_empty() && found.as_deref() != Some(Path::new(&hint)) {

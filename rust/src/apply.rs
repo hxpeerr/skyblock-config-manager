@@ -109,7 +109,9 @@ pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_laun
         return vec![format!("{head}: Minecraft is running from this folder, so nothing was changed.")];
     }
     let version = version_for(folder, saved, &set);
-    let (priority, overrides, fallbacks) = prefs::folder_picks(saved, folder).unwrap_or_else(|| prefs::last_picks(saved));
+    let mut saved = saved.clone();
+    prefs::adopt_older_picks(&mut saved, 0);
+    let (priority, overrides, fallbacks) = prefs::folder_picks(&saved, folder).unwrap_or_else(|| prefs::last_picks(&saved));
     let mut ws = Workspace::new(Arc::new(set), priority, overrides, &version);
     ws.set_fallbacks(fallbacks);
     if let Err(e) = ws.load(folder) {
@@ -155,6 +157,26 @@ mod tests {
         let again = apply(&config, &saved, set.clone(), false);
         assert!(again[0].contains("nothing to change"), "{again:?}");
         assert_eq!(folder(Some(" \"D:/mc/config\" "), &saved), Some(PathBuf::from("D:/mc/config")));
+    }
+
+    #[test]
+    fn picks_changed_by_an_older_version_are_used_for_the_folder_it_had_open() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config");
+        std::fs::create_dir_all(config.join("odin")).unwrap();
+        std::fs::write(config.join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::write(config.join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let picks = |m: &str| -> prefs::Picks { (std::collections::HashMap::from([("Dungeons".to_string(), m.to_string())]), Default::default(), Default::default()) };
+        let mut saved = Map::new();
+        saved.insert("config_dir".into(), Value::String(config.to_string_lossy().into_owned()));
+        prefs::set_last_picks(&mut saved, &picks("Odin"));
+        prefs::set_folder_picks(&mut saved, &config, &picks("Odin"), 1);
+        let mut saved = prefs::stamped(&saved);
+        prefs::set_last_picks(&mut saved, &picks("Skyblocker"));
+        let out = apply(&config, &saved, FeatureSet::builtin(), false);
+        assert!(out[0].contains("set 1 setting"), "{out:?}");
+        let read = |file: &str| serde_json::from_str::<Value>(&std::fs::read_to_string(config.join(file)).unwrap()).unwrap();
+        assert_eq!((read("skyblocker.json")["dungeons"]["dungeonMap"]["enableMap"] == true, read("odin/odin-config.json")[0]["enabled"] == true), (true, false));
     }
 
     #[test]
