@@ -70,6 +70,7 @@ mining.miningRoutesConfig.pureOresRoutes.enablePureOresRoutes	bool
 mining.miningStatsConfig.enableMiningStatsOverlay	bool
 mining.miningStatsConfig.miningStatsOverlayInMiningIslandsOnly	bool
 mining.miningStatsConfig.showDetailedFortune	bool
+misc.abilityConfirmWindow	Float
 misc.abilityCooldownOnly	bool
 misc.abilityPrecision	Int
 misc.serverLagProtection	bool

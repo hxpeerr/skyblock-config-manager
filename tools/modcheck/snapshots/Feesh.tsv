@@ -133,6 +133,7 @@ Overlays.fishingHookTimerOverlay	bool
 Overlays.fishingProfitTrackerCustomStyle	bool
 Overlays.fishingProfitTrackerHideCheaperThan	int
 Overlays.fishingProfitTrackerHideCheaperThanTotal	int
+Overlays.fishingProfitTrackerIncludeMaxLevelPets	bool
 Overlays.fishingProfitTrackerOverlay	bool
 Overlays.fishingProfitTrackerPriceMode	enum
 Overlays.fishingProfitTrackerShowTop	int
