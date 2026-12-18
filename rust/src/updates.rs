@@ -154,19 +154,28 @@ enum Modrinth {
     None((String, State)),
 }
 
+pub const NO_JAR: &str = "couldn't read the jar";
+
 pub fn update_status(jars: &IndexMap<String, (String, PathBuf)>, game_version: &str, set: &FeatureSet)
                      -> Result<IndexMap<String, (String, State)>, String> {
-    if jars.is_empty() {
-        return Ok(IndexMap::new());
-    }
+    status_from(&base("SCM_MODRINTH_API", MODRINTH_API), jars, game_version, set)
+}
+
+fn status_from(api: &str, jars: &IndexMap<String, (String, PathBuf)>, game_version: &str, set: &FeatureSet)
+               -> Result<IndexMap<String, (String, State)>, String> {
     let mut hashes = IndexMap::new();
     for (name, (_, jar)) in jars {
-        hashes.insert(name.clone(), sha1_file(jar).map_err(|e| format!("{}: {e}", jar.display()))?);
+        if let Ok(hash) = sha1_file(jar) {
+            hashes.insert(name.clone(), hash);
+        }
+    }
+    let unread = || (NO_JAR.to_string(), State::Failed);
+    if hashes.is_empty() {
+        return Ok(jars.keys().map(|n| (n.clone(), unread())).collect());
     }
     let mut unique: Vec<&String> = hashes.values().collect();
     unique.sort();
     unique.dedup();
-    let api = base("SCM_MODRINTH_API", MODRINTH_API);
     let latest = post_json(&format!("{api}/version_files/update"), &json!({
         "hashes": unique, "algorithm": "sha1", "loaders": [LOADER], "game_versions": [game_version]}))
         .map_err(|e| e.to_string())?;
@@ -205,7 +214,7 @@ pub fn update_status(jars: &IndexMap<String, (String, PathBuf)>, game_version: &
             Err(HttpError::Other(_)) => Modrinth::None(("check failed".into(), State::Failed)),
         }
     };
-    let curse: Vec<(&str, u64)> = jars
+    let curse: Vec<(&str, u64)> = hashes
         .keys()
         .filter_map(|n| set.mods.get(n).and_then(|m| m.curseforge).map(|id| (n.as_str(), id)))
         .collect();
@@ -220,8 +229,12 @@ pub fn update_status(jars: &IndexMap<String, (String, PathBuf)>, game_version: &
 
     let mut out = IndexMap::new();
     for (name, (installed, _)) in jars {
+        let Some(answer) = modrinth.get(name.as_str()) else {
+            out.insert(name.clone(), unread());
+            continue;
+        };
         let cfv = cf.get(name.as_str());
-        let result = match &modrinth[name.as_str()] {
+        let result = match answer {
             Modrinth::Current => match cfv {
                 Some(c) if newer(c, installed) => (format!("↑ {c} (CurseForge)"), State::New),
                 _ => ("up to date".into(), State::Ok),
@@ -261,5 +274,67 @@ mod tests {
     fn quoting() {
         assert_eq!(quote("[\"fabric\"]"), "%5B%22fabric%22%5D");
         assert_eq!(quote("skyblocker-liap"), "skyblocker-liap");
+    }
+
+    #[test]
+    fn jars_that_are_gone_fail_without_asking_anyone() {
+        let dir = tempfile::tempdir().unwrap();
+        let set = FeatureSet::builtin();
+        let jars: IndexMap<String, (String, PathBuf)> =
+            ["Odin", "Skyblocker"].iter().map(|n| (n.to_string(), ("1.0".to_string(), dir.path().join(format!("{n}.jar"))))).collect();
+        let out = update_status(&jars, "26.1.2", &set).unwrap();
+        assert_eq!(out.keys().collect::<Vec<_>>(), ["Odin", "Skyblocker"]);
+        assert!(out.values().all(|(text, state)| *state == State::Failed && text.contains("jar")), "{out:?}");
+        assert!(update_status(&IndexMap::new(), "26.1.2", &set).unwrap().is_empty());
+    }
+
+    fn answer_once(body: String) -> (String, std::sync::mpsc::Receiver<String>) {
+        use std::io::Write;
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let api = format!("http://{}", listener.local_addr().unwrap());
+        let (tx, rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let Ok((mut stream, _)) = listener.accept() else { return };
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let (mut seen, mut buf) = (Vec::new(), [0u8; 4096]);
+            loop {
+                let n = stream.read(&mut buf).unwrap_or(0);
+                seen.extend_from_slice(&buf[..n]);
+                let text = String::from_utf8_lossy(&seen);
+                let whole = text.split_once("\r\n\r\n").is_some_and(|(head, sent)| {
+                    let length = head.lines().find_map(|l| l.to_ascii_lowercase().strip_prefix("content-length:").and_then(|v| v.trim().parse::<usize>().ok()));
+                    length.map_or(sent.ends_with("0\r\n\r\n"), |length| sent.len() >= length)
+                });
+                if n == 0 || whole {
+                    break;
+                }
+            }
+            let _ = write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
+            let _ = tx.send(String::from_utf8_lossy(&seen).into_owned());
+        });
+        (api, rx)
+    }
+
+    #[test]
+    fn a_jar_that_is_gone_doesnt_stop_the_others_being_checked() {
+        let dir = tempfile::tempdir().unwrap();
+        let here = dir.path().join("here.jar");
+        std::fs::write(&here, "not really a jar").unwrap();
+        let hash = sha1_file(&here).unwrap();
+        let jars: IndexMap<String, (String, PathBuf)> = [("Gone Mod", dir.path().join("gone.jar")), ("Here Mod", here)]
+            .into_iter()
+            .map(|(name, jar)| (name.to_string(), ("1.0".to_string(), jar)))
+            .collect();
+        let (api, asked) = answer_once(json!({(hash.as_str()): {"version_number": "2.0", "files": [{"hashes": {"sha1": "another"}}]}}).to_string());
+        let out = status_from(&api, &jars, "26.1.2", &FeatureSet::builtin()).unwrap();
+        assert_eq!(out.keys().collect::<Vec<_>>(), ["Gone Mod", "Here Mod"]);
+        assert_eq!(out["Gone Mod"], (NO_JAR.to_string(), State::Failed));
+        assert_eq!(out["Here Mod"], ("↑ 2.0".to_string(), State::New));
+        let request = asked.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(request.starts_with("POST /version_files/update "), "{request}");
+        let sent = &request[request.find('{').unwrap()..=request.rfind('}').unwrap()];
+        let sent: Value = serde_json::from_str(sent).unwrap();
+        assert_eq!(sent["hashes"], json!([hash]));
+        assert_eq!(sent["game_versions"], json!(["26.1.2"]));
     }
 }

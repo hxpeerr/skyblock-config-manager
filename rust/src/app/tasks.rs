@@ -119,10 +119,14 @@ impl App {
             }
         }
         let new: Vec<&str> = results.iter().filter(|(_, (_, s))| *s == State::New).map(|(n, _)| n.as_str()).collect();
-        let failed: Vec<&str> = results.iter().filter(|(_, (_, s))| *s == State::Failed).map(|(n, _)| n.as_str()).collect();
+        let unread: Vec<&str> = results.iter().filter(|(_, (t, _))| t == updates::NO_JAR).map(|(n, _)| n.as_str()).collect();
+        let failed: Vec<&str> = results.iter().filter(|(_, (t, s))| *s == State::Failed && t != updates::NO_JAR).map(|(n, _)| n.as_str()).collect();
         let mut parts = Vec::new();
         if !new.is_empty() {
             parts.push(format!("Updates available for {}.", new.join(", ")));
+        }
+        if !unread.is_empty() {
+            parts.push(format!("{}: the jar couldn't be read (was the mod updated?). Reload the folder, then check again.", unread.join(", ")));
         }
         if !failed.is_empty() {
             parts.push(format!("Couldn't check {}; try again later.", failed.join(", ")));
