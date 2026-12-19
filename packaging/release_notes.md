@@ -1,3 +1,7 @@
+## 4.5.5
+
+- No changes to the app or the mod list.
+
 ## 4.5.4
 
 - Each config folder now keeps its own picks. Before, every folder shared one set, so opening another instance, or changing a pick in it, changed which mod stayed on in the first one and what was applied when that game started. Folders you already use keep the picks they had. A folder you open for the first time starts with the picks you used last, and Activity says so. To copy picks from one folder to another, use Export… and Import… on the Priorities page.

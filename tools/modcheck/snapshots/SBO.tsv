@@ -1,5 +1,6 @@
 Burrows.ChainEndColor	color
 Burrows.ClosestGuessColor	color
+Burrows.LookForMaxChainsColor	color
 Burrows.MobColor	color
 Burrows.OptimalOrderLineColor	color
 Burrows.OtherGuessColor	color
@@ -9,6 +10,7 @@ Burrows.TreasureColor	color
 Burrows.arrowGuess	bool
 Burrows.avoidDeadMobHitbox	bool
 Burrows.beamDistance	int
+Burrows.chainEndTitleDistance	int
 Burrows.closeBurrowDetection	bool
 Burrows.dianaLineWidth	int
 Burrows.drawOptimalOrderLines	bool
@@ -17,6 +19,8 @@ Burrows.guessAndBurrowLine	bool
 Burrows.highlightChainEnds	bool
 Burrows.inqLine	bool
 Burrows.lookAlike	bool
+Burrows.lookForMaxChains	bool
+Burrows.muteBuggedSpadeSounds	bool
 Burrows.ongoingChainsDisplay	bool
 Burrows.showArrowSubGuesses	bool
 Burrows.showBeaconBeam	bool
@@ -24,7 +28,11 @@ Burrows.showChainStep	bool
 Burrows.showDistanceCutoff	int
 Burrows.showTextOnSubGuess	bool
 Burrows.showTimesDug	bool
+Burrows.showTitleWhenChainEnds	bool
+Burrows.showTitleWhenFailure	bool
 Burrows.simpleChainsOverlayMode	bool
+Burrows.spadeGuess	bool
+Burrows.spadeTitles	bool
 Burrows.waypointLines	bool
 Burrows.waypointOpacity	int
 Burrows.waypointText	bool
@@ -66,9 +74,17 @@ Drops.hiltDropMessage	bool
 Drops.lootAnnouncerChat	bool
 Drops.lootAnnouncerParty	bool
 Drops.lootAnnouncerScreen	bool
+Drops.medalAchievementClips	bool
 Drops.medalCaptureDelayMs	int
 Drops.medalClipDurationSeconds	int
 Drops.medalEnabled	bool
+Drops.obsAchievementClips	bool
+Drops.obsAddress	string
+Drops.obsChatControls	bool
+Drops.obsEnabled	bool
+Drops.obsFollowTracker	bool
+Drops.obsSaveDelaySeconds	int
+Drops.obsStopAfterMinutes	int
 Drops.sendSinceMessage	bool
 General.achievementsButton	bool
 General.disableAchievements	bool
@@ -96,6 +112,7 @@ Performance.chunkCachePersistent	bool
 Performance.chunkCacheRenderHubIslandOnly	bool
 Performance.chunkCacheWorkEverywhere	bool
 Performance.hubChunkCache	bool
+Rare Mobs.ExtraHighlightColor	color
 Rare Mobs.HighlightRareMobs	bool
 Rare Mobs.KingMinosGlowColor	color
 Rare Mobs.ManticoreGlowColor	color
@@ -109,8 +126,16 @@ Rare Mobs.announceMantiText	strings
 Rare Mobs.announceSphinxText	strings
 Rare Mobs.cocoonAlert	bool
 Rare Mobs.cocoonTitle	bool
+Rare Mobs.extraHighlight	bool
+Rare Mobs.extraHighlightFill	int
+Rare Mobs.extraHighlightLineWidth	int
+Rare Mobs.extraHighlightTracerWidth	int
+Rare Mobs.fadePlayersNearRareMobs	bool
+Rare Mobs.fadePlayersRange	int
+Rare Mobs.fadedPlayerOpacity	int
 Rare Mobs.fireFreezeAlert	bool
 Rare Mobs.fireFreezeTimer	bool
+Rare Mobs.highlightLynx	bool
 Rare Mobs.hpAlert	double
 Rare Mobs.killTimerOverlay	bool
 Rare Mobs.lootshareDamageMessage	bool
@@ -119,6 +144,7 @@ Rare Mobs.lootshareMessage	bool
 Rare Mobs.lootsharePartyOverlay	bool
 Rare Mobs.lootshareText	strings
 Rare Mobs.lowHpAlert	bool
+Rare Mobs.lynxGlowColor	color
 Rare Mobs.mythosMobHp	bool
 Rare Mobs.noShurikenOverlay	bool
 Rare Mobs.rareMobSpawnTitle	bool
@@ -133,22 +159,22 @@ Rare Mobs.shareRareMobInPublicChat	bool
 Rare Mobs.showKillTimeMessage	bool
 Rare Mobs.soundHpAlert	double
 Rare Mobs.sphinxSolver	bool
-Spade.LookForMaxChainsColor	color
-Spade.chainEndTitleDistance	int
-Spade.lookForMaxChains	bool
-Spade.muteBuggedSpadeSounds	bool
-Spade.showTitleWhenChainEnds	bool
-Spade.showTitleWhenFailure	bool
-Spade.spadeGuess	bool
-Spade.spadeTitles	bool
 Themes.backgroundBlur	bool
 Tools.bobberOverlay	bool
+Tools.cakeReminder	bool
+Tools.cakeReminderHourly	bool
+Tools.cakeReminderOnJoin	bool
 Tools.fastAotv	bool
 Tools.fastAotvDelay	int
 Tools.fastAotvEverywhere	bool
 Tools.fastAotvJitter	bool
 Tools.legionOverlay	bool
 Tools.pickuplogOverlay	bool
+Trackers.archfiendCompactLoot	bool
+Trackers.archfiendItemCoins	bool
+Trackers.archfiendItemLimit	int
+Trackers.archfiendMinPriceCoins	int
+Trackers.archfiendResetSessionOnRestart	bool
 Trackers.assumeAllLS	bool
 Trackers.combineLootLines	bool
 Trackers.excludeCoaFromProfit	bool
