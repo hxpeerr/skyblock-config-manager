@@ -2,7 +2,7 @@
 
 [![Release](https://img.shields.io/github/v/release/hxpeerr/skyblock-config-manager?label=release)](https://github.com/hxpeerr/skyblock-config-manager/releases/latest) [![Supported mods](https://img.shields.io/badge/supported%20mods-37-2f62e8)](#supported-mods) [![Minecraft versions](https://img.shields.io/badge/Minecraft-1.21.5%20--%2026.4.1-2f62e8)](#supported-mods)
 
-A desktop app for players who run several Hypixel Skyblock mods at once.
+A desktop app for turning off duplicate features in Hypixel Skyblock mods.
 
 Many of these mods have the same features, so you can end up with two dungeon maps or two solvers for the same puzzle. The app lists every feature that is switched on in more than one mod and switches it off everywhere except in the mod you pick.
 
