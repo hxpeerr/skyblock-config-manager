@@ -20,7 +20,7 @@
     "github": "0.16.0-alpha+26.2"
   },
   "CaribouStonks": {
-    "modrinth": "1.3.1+26.3",
+    "modrinth": "1.3.2+26.4",
     "github": "v1.3.1"
   },
   "Catharsis": {
@@ -82,8 +82,8 @@
     "github": "0.4.2"
   },
   "RFU": {
-    "modrinth": "1.21.1+26.1",
-    "curseforge": "1.21.1-26.3",
+    "modrinth": "1.21.2+26.4",
+    "curseforge": "1.21.2-26.2",
     "github": "v1.21.1"
   },
   "SBO": {
@@ -101,6 +101,9 @@
   },
   "SkyBlockAddons": {
     "modrinth": "2.6.0"
+  },
+  "SkyBlockPV": {
+    "modrinth": "1.10.1"
   },
   "SkyBlockRPC": {
     "modrinth": "1.1.4"
@@ -130,7 +133,7 @@
     "github": "v0.1.33"
   },
   "Stella": {
-    "modrinth": "1.0.7",
+    "modrinth": "1.0.8",
     "github": "1.0.7"
   },
   "Waypointer": {
