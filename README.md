@@ -19,8 +19,6 @@ Get the file for your system from the [latest release](https://github.com/hxpeer
 - **macOS:** `SkyblockConfigManager-macOS.zip`. Unzip it and open the app. If macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway**.
 - **Linux:** `SkyblockConfigManager-Linux.zip`. Unzip it and run `./SkyblockConfigManager`.
 
-There is nothing to install. Put the app in a folder of its own, because it saves its settings next to itself. Later versions are installed from the **App updates** page.
-
 ## Quick start
 
 1. Close Minecraft. Mods save their settings when the game closes, which would undo your changes.
