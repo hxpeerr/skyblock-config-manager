@@ -21,7 +21,7 @@
   },
   "CaribouStonks": {
     "modrinth": "1.3.2+26.4",
-    "github": "v1.3.1"
+    "github": "v1.3.2"
   },
   "Catharsis": {
     "modrinth": "1.0.0-beta.23"
@@ -41,12 +41,12 @@
     "modrinth": "v0.4.0-mc26.1.2"
   },
   "EnhancedStorage": {
-    "modrinth": "v2.0.0-mc26.3",
-    "curseforge": "2.0.0+26.2"
+    "modrinth": "v2.1.0-mc26.4.1",
+    "curseforge": "2.1.0-26.4.1"
   },
   "Feesh": {
     "modrinth": "1.21.0",
-    "github": "1.20.0"
+    "github": "1.21.0"
   },
   "Firmament": {
     "modrinth": "44.3.0+mc26.1",
@@ -54,10 +54,11 @@
   },
   "FishyAddons": {
     "modrinth": "2.1.9",
-    "github": "v2.1.8"
+    "github": "v2.1.9"
   },
   "IQAddons": {
-    "modrinth": "1.0.5"
+    "modrinth": "1.0.5",
+    "github": "RELEASES"
   },
   "LegacySkyblock": {
     "modrinth": "2.10.2-26.4+"
@@ -70,8 +71,8 @@
     "github": "0.5.0"
   },
   "NoammAddons": {
-    "modrinth": "1.3.7",
-    "github": "1.3.7"
+    "modrinth": "1.3.8",
+    "github": "1.3.8"
   },
   "Noba": {
     "modrinth": "1.4.0+26.3",
@@ -84,11 +85,11 @@
   "RFU": {
     "modrinth": "1.21.2+26.4",
     "curseforge": "1.21.2-26.2",
-    "github": "v1.21.1"
+    "github": "v1.21.2"
   },
   "SBO": {
-    "modrinth": "0.8.1-beta.9-26.3",
-    "github": "0.8.0"
+    "modrinth": "0.8.1-26.3",
+    "github": "0.8.1"
   },
   "ScathaPro": {
     "modrinth": "2.8",
@@ -113,15 +114,15 @@
   },
   "SkyHanni": {
     "modrinth": "9.9.0",
-    "github": "9.8.0"
+    "github": "9.9.0"
   },
   "SkyOcean": {
     "modrinth": "1.19.0",
     "curseforge": "1.8.1-1.21.5"
   },
   "SkyblockEnhancements": {
-    "modrinth": "v1.2.1-mc26.2",
-    "curseforge": "1.2.1+26.2"
+    "modrinth": "v2.0.0-mc26.4.1",
+    "curseforge": "2.0.0-26.4.1"
   },
   "Skyblocker": {
     "modrinth": "v6.12.0-beta.2+26.3",
@@ -134,7 +135,7 @@
   },
   "Stella": {
     "modrinth": "1.0.8",
-    "github": "1.0.7"
+    "github": "1.0.8"
   },
   "Waypointer": {
     "modrinth": "1.16.0",
