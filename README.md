@@ -9,7 +9,6 @@ Many of these mods have the same features, so you can end up with two dungeon ma
 ![The Priorities page. The areas are on the left with their conflict counts. For each Dungeons feature, a list chooses the mod it stays on in.](docs/priorities.png)
 
 - Runs on Windows, macOS and Linux.
-- Adds nothing to the game. It only edits the config files your mods already have.
 - Backs up every file before changing it.
 
 ## Download
@@ -96,14 +95,6 @@ Other Skyblock mods found in your `config` folder show up on the **Unique** page
 - **The game doesn't start after I moved or deleted the app.** Open the app from its new place and click **Use this copy**, or remove the pre-launch command or the Java argument in your launcher.
 
 Still stuck? [Open an issue](https://github.com/hxpeerr/skyblock-config-manager/issues/new) and include the lines from **Activity** on the **Overview** page.
-
-## For contributors
-
-- **The mod list** is [features.jsonc](features.jsonc), with hover texts in [descriptions.json](descriptions.json). A `features.jsonc` placed next to the app is used instead of the built-in list.
-- **The mod check** in [tools/modcheck](tools/modcheck) reads every supported mod's source once a day and opens an issue when settings change. Run it with `python tools/modcheck/check.py`.
-- **The app** is in [rust](rust) and needs Rust 1.95 or newer: `cargo build --release`, `cargo test --no-default-features`, and `cargo clippy --all-targets -- -D warnings`. On Linux, install `libx11-dev`, `libxkbcommon-dev` and `libwayland-dev` first.
-- **The Java argument** runs [agent/scm/Agent.java](agent/scm/Agent.java). Its compiled class is committed in `rust/assets/agent`.
-- **Without a window:** `SkyblockConfigManager --apply "<config folder>"` applies your picks and prints what it changed.
 
 ## Disclaimer
 
