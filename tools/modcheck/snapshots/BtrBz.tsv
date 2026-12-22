@@ -6,7 +6,6 @@ alert.reachedAlerts	list
 alert.remindPending	bool
 alert.toastOnAlert	bool
 alwaysActive	bool
-appearance.savedThemes	list
 chatFilter.enabled	bool
 chatFilter.filledOrderShortcut	bool
 claimableOrderIndicator.enabled	bool
@@ -30,6 +29,7 @@ orderBookHints.mode	mode
 orderBookHints.showRemainingInNativeBook	bool
 orderBookHints.showRemainingInWidgetTooltips	bool
 orderHighlight.enabled	bool
+orderHighlight.opacity	int
 orderItemTooltip.enabled	bool
 orderItemTooltip.showEstimatedTime	bool
 orderItemTooltip.showOnlyWhenUndercut	bool
@@ -103,6 +103,7 @@ widgets.bookmarks.sort	bookmarksort
 widgets.bookmarks.visibleRows	int
 widgets.globalBackgroundOverride	integer
 widgets.globalFineTuneScale	double
+widgets.managerLauncherScale	double
 widgets.managerLauncherVisible	bool
 widgets.managerPanelHeightPercent	int
 widgets.managerPanelWidth	int
@@ -123,6 +124,7 @@ widgets.orderLimit.frame.placements	map
 widgets.orderLimit.frame.scale	double
 widgets.orderLimit.lastResetEpochDay	long
 widgets.orderLimit.numberStyle	numberstyle
+widgets.orderLimit.showProgressBar	bool
 widgets.orderLimit.usedToday	double
 widgets.orderPresets.clipboard	bool
 widgets.orderPresets.contentWidth	int
