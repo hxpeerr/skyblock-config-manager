@@ -92,6 +92,8 @@ Other.autoAcceptPlayers	bool
 Other.autoLoadResourcePacks	bool
 Other.autoUpdateEmojis	bool
 Other.bestiaryDisplay	bool
+Other.cosmeticsMinLuminance	int
+Other.cosmeticsNameEmojis	bool
 Other.deleteOldResourcePacks	bool
 Other.dyeDisplay	bool
 Other.emojiReleaseUrl	string

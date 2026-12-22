@@ -8,7 +8,6 @@ notifications.enableNotificationsWidget	bool
 notifications.vanillaToasts	bool
 overlays.coldOverlay	int
 overlays.movableHotbar	bool
-overlays.windOverlay	bool
 render.showOwnTag	bool
 screens.equipment	bool
 screens.equipmentShowSetsOnClick	bool
