@@ -251,6 +251,12 @@ dev.debug.neverFunnyTime	bool
 dev.debug.oreEventMessages	bool
 dev.debug.powderMessages	bool
 dev.debug.printMissingBazaarItems	bool
+dev.debug.recordParticles.maxListLength	Int
+dev.debug.recordParticles.recencyWindow	Int
+dev.debug.recordParticles.toggleKeybind	InputConstants.Key
+dev.debug.recordSounds.maxListLength	Int
+dev.debug.recordSounds.recencyWindow	Int
+dev.debug.recordSounds.toggleKeybind	InputConstants.Key
 dev.debug.remainingKillsDebug	bool
 dev.debug.showBZPrice	bool
 dev.debug.showBaseValues	bool
@@ -263,12 +269,6 @@ dev.debug.showItemName	bool
 dev.debug.showItemRarity	bool
 dev.debug.showItemUuid	bool
 dev.debug.showNpcPrice	bool
-dev.debug.trackParticle.maxListLength	Int
-dev.debug.trackParticle.recencyWindow	Int
-dev.debug.trackParticle.toggleKeybind	InputConstants.Key
-dev.debug.trackSound.maxListLength	Int
-dev.debug.trackSound.recencyWindow	Int
-dev.debug.trackSound.toggleKeybind	InputConstants.Key
 dev.debug.updateSource	Property<SkyHanniUpdateSource>
 dev.devTool.canSeeFace.debugInfo	bool
 dev.devTool.canSeeFace.enabled	bool
