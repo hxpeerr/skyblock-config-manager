@@ -117,6 +117,7 @@ mining.scatha.wormCooldown	bool
 mining.showTitleOnFind	bool
 misc.anvilHelper	bool
 misc.crafthelper.compactedCutoffDegree	int
+misc.crafthelper.countdown	bool
 misc.crafthelper.doneNotificationConfig	obj
 misc.crafthelper.enableOverlay	bool
 misc.crafthelper.enabled	bool

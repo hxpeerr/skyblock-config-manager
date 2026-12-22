@@ -427,6 +427,7 @@ uiAndVisuals.cancelComponentUpdateAnimation	bool
 uiAndVisuals.chestValue.color	chatformatting
 uiAndVisuals.chestValue.enableChestValue	bool
 uiAndVisuals.chestValue.incompleteColor	chatformatting
+uiAndVisuals.chestValue.useNpcPriceOnly	bool
 uiAndVisuals.compactDamage.critDamageGradientEnd	color
 uiAndVisuals.compactDamage.critDamageGradientStart	color
 uiAndVisuals.compactDamage.enabled	bool

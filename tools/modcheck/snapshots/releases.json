@@ -27,8 +27,8 @@
     "modrinth": "1.0.0-beta.23"
   },
   "CollectionTracker": {
-    "modrinth": "2.8.2",
-    "github": "2.8.2"
+    "modrinth": "2.8.3",
+    "github": "2.8.3"
   },
   "CustomScoreboard": {
     "modrinth": "1.14.1"
@@ -125,9 +125,9 @@
     "curseforge": "2.0.0-26.4.1"
   },
   "Skyblocker": {
-    "modrinth": "v6.12.0-beta.2+26.3",
-    "curseforge": "6.12.0-beta.2-26.3",
-    "github": "v6.12.0-beta.2+26.3"
+    "modrinth": "v6.12.0-beta.3+26.3",
+    "curseforge": "6.12.0-beta.3-26.3",
+    "github": "v6.12.0-beta.3+26.3"
   },
   "Skysoft": {
     "modrinth": "0.1.33",
