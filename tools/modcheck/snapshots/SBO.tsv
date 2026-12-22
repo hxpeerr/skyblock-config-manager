@@ -55,6 +55,7 @@ Chat.tpsCommand	bool
 Chat.transferCommand	bool
 Chat.warpCommand	bool
 Debug.alwaysInSkyblock	bool
+Debug.chunkAndArrowDiagnostics	bool
 Debug.debugOnlyMessages	bool
 Debug.disableAutoTweaks	bool
 Debug.lootshareDisplayTest	bool
@@ -62,6 +63,7 @@ Debug.repeatableAchie	bool
 Debug.sendBurrowSpots	bool
 Debug.separateAlphaData	bool
 Debug.showInternalStateWaypoints	bool
+Debug.startedChainDiagnostics	bool
 Drops.announceCrownOfGreed	bool
 Drops.customBrainFoodMessage	strings
 Drops.customChimeraMessage	strings
@@ -107,6 +109,7 @@ Keybinds.loadoutNextPageKey	keybind
 Keybinds.loadoutPreviousPageKey	keybind
 Performance.chunkCacheAboveServerOnly	bool
 Performance.chunkCacheAreas	strings
+Performance.chunkCacheBudgetMs	int
 Performance.chunkCacheHubIslandOnly	bool
 Performance.chunkCachePersistent	bool
 Performance.chunkCacheRenderHubIslandOnly	bool
@@ -126,6 +129,7 @@ Rare Mobs.announceMantiText	strings
 Rare Mobs.announceSphinxText	strings
 Rare Mobs.cocoonAlert	bool
 Rare Mobs.cocoonTitle	bool
+Rare Mobs.everyoneLootsharedNotification	bool
 Rare Mobs.extraHighlight	bool
 Rare Mobs.extraHighlightFill	int
 Rare Mobs.extraHighlightLineWidth	int
@@ -133,8 +137,10 @@ Rare Mobs.extraHighlightTracerWidth	int
 Rare Mobs.fadePlayersNearRareMobs	bool
 Rare Mobs.fadePlayersRange	int
 Rare Mobs.fadedPlayerOpacity	int
+Rare Mobs.filterDianaGhosts	bool
 Rare Mobs.fireFreezeAlert	bool
 Rare Mobs.fireFreezeTimer	bool
+Rare Mobs.hideDianaGhosts	bool
 Rare Mobs.highlightLynx	bool
 Rare Mobs.hpAlert	double
 Rare Mobs.killTimerOverlay	bool
@@ -157,6 +163,7 @@ Rare Mobs.sendKillTimeMessage	bool
 Rare Mobs.shareRareMob	bool
 Rare Mobs.shareRareMobInPublicChat	bool
 Rare Mobs.showKillTimeMessage	bool
+Rare Mobs.simpleMobHighlight	bool
 Rare Mobs.soundHpAlert	double
 Rare Mobs.sphinxSolver	bool
 Themes.backgroundBlur	bool
@@ -170,6 +177,7 @@ Tools.fastAotvEverywhere	bool
 Tools.fastAotvJitter	bool
 Tools.legionOverlay	bool
 Tools.pickuplogOverlay	bool
+Tools.preventRiftEntry	bool
 Trackers.archfiendCompactLoot	bool
 Trackers.archfiendItemCoins	bool
 Trackers.archfiendItemLimit	int

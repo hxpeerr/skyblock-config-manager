@@ -88,8 +88,8 @@
     "github": "v1.21.2"
   },
   "SBO": {
-    "modrinth": "0.8.1-26.3",
-    "github": "0.8.1"
+    "modrinth": "0.9.0-26.4.x",
+    "github": "0.9.0"
   },
   "ScathaPro": {
     "modrinth": "2.8",
