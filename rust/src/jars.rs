@@ -35,6 +35,9 @@ type Cache = HashMap<PathBuf, (Stamp, Option<Arc<JarInfo>>)>;
 
 static CACHE: LazyLock<Mutex<Cache>> = LazyLock::new(Default::default);
 
+/// A mod's metadata is a few kilobytes; anything past this is not a real `fabric.mod.json`.
+const MAX_META_BYTES: u64 = 4 * 1024 * 1024;
+
 fn text_of(meta: &serde_json::Map<String, Value>, key: &str) -> Option<String> {
     match meta.get(key) {
         None | Some(Value::Null) => None,
@@ -53,7 +56,7 @@ fn read_meta(jar: &Path) -> Option<JarInfo> {
         .map(|n| n.rsplit('/').next().unwrap_or(&n).to_lowercase())
         .collect();
     let mut raw = Vec::new();
-    z.by_name("fabric.mod.json").ok()?.read_to_end(&mut raw).ok()?;
+    z.by_name("fabric.mod.json").ok()?.take(MAX_META_BYTES).read_to_end(&mut raw).ok()?;
     let raw = raw.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&raw);
     let meta: Value = serde_json::from_slice(raw)
         .or_else(|_| serde_json::from_slice(&raw.iter().map(|&b| if b < 0x20 { b' ' } else { b }).collect::<Vec<u8>>()))

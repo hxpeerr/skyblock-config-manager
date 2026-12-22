@@ -3156,6 +3156,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sha2"
+version = "0.11.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "820083d430c52864bf834423fc988cbcf61685d6f9d22a765a64e3f6cfe3521c"
+dependencies = [
+ "cfg-if",
+ "cpufeatures",
+ "digest",
+]
+
+[[package]]
 name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3211,7 +3222,7 @@ dependencies = [
 
 [[package]]
 name = "skyblock-config-manager"
-version = "4.5.9"
+version = "4.5.10"
 dependencies = [
  "chrono",
  "eframe",
@@ -3223,6 +3234,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha1",
+ "sha2",
  "sysinfo",
  "tempfile",
  "ureq",
