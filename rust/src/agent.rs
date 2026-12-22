@@ -17,7 +17,7 @@ pub fn jar() -> Option<PathBuf> {
 
 pub fn argument(jar: &Path) -> String {
     let arg = format!("-javaagent:{}", jar.display());
-    if arg.contains(' ') { format!("\"{arg}\"") } else { arg }
+    if arg.contains([' ', '\t', '"']) { format!("\"{}\"", arg.replace('"', "\\\"")) } else { arg }
 }
 
 pub fn build(exe: &Path, on: bool) -> Vec<u8> {
@@ -93,6 +93,7 @@ mod tests {
     fn quotes_the_argument_only_when_needed() {
         assert_eq!(argument(Path::new("/home/alex/a.jar")), "-javaagent:/home/alex/a.jar");
         assert_eq!(argument(Path::new("/home/alex smith/a.jar")), "\"-javaagent:/home/alex smith/a.jar\"");
+        assert_eq!(argument(Path::new("/home/alex \"x\"/a.jar")), "\"-javaagent:/home/alex \\\"x\\\"/a.jar\"");
     }
 
     #[test]

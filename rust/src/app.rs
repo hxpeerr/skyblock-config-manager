@@ -153,7 +153,7 @@ enum Dialog {
 }
 
 enum Msg {
-    Updates { version: String, result: Result<IndexMap<String, (String, State)>, String> },
+    Updates { version: String, folder: Option<PathBuf>, result: Result<IndexMap<String, (String, State)>, String> },
     Features { manual: bool, result: Result<(String, FeatureSet), String> },
     Descriptions(Result<(String, Descriptions), String>),
     Release(Result<Release, String>),

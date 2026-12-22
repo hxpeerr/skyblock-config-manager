@@ -19,6 +19,8 @@ pub struct Asset {
     pub name: String,
     pub size: u64,
     pub url: String,
+    /// GitHub's `digest` for the asset, e.g. `sha256:...`. Checked before the file is run.
+    pub digest: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -105,6 +107,7 @@ pub fn parse_release(v: &Value) -> Result<Release, String> {
                         name: a.get("name")?.as_str()?.to_string(),
                         size: a.get("size").and_then(Value::as_u64).unwrap_or(0),
                         url: a.get("browser_download_url")?.as_str()?.to_string(),
+                        digest: a.get("digest").and_then(Value::as_str).map(str::to_string),
                     })
                 })
                 .collect()
@@ -249,7 +252,30 @@ pub fn download(asset: &Asset, dest: &Path, progress: &Progress) -> Result<(), S
         let _ = fs::remove_file(dest);
         return Err(format!("the download stopped early ({done} of {} bytes)", asset.size));
     }
+    if let Some(digest) = &asset.digest {
+        let expected = digest.strip_prefix("sha256:").unwrap_or(digest);
+        let actual = sha256_file(dest).map_err(|e| e.to_string())?;
+        if !actual.eq_ignore_ascii_case(expected) {
+            let _ = fs::remove_file(dest);
+            return Err("the download doesn't match the checksum GitHub lists for it, so it wasn't used".into());
+        }
+    }
     Ok(())
+}
+
+fn sha256_file(path: &Path) -> std::io::Result<String> {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    let mut file = fs::File::open(path)?;
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = std::io::Read::read(&mut file, &mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hasher.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 pub fn bundle_of(exe: &Path) -> Option<PathBuf> {
@@ -483,6 +509,25 @@ pub fn open_in_browser(url: &str) {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn reads_the_digest_github_lists_for_an_asset() {
+        let v = json!({"tag_name": "v1.2.3", "assets": [
+            {"name": "a.zip", "size": 3, "browser_download_url": "https://x/a.zip", "digest": "sha256:abc"},
+            {"name": "b.zip", "size": 3, "browser_download_url": "https://x/b.zip"}
+        ]});
+        let r = parse_release(&v).unwrap();
+        assert_eq!(r.asset("a.zip").unwrap().digest.as_deref(), Some("sha256:abc"));
+        assert_eq!(r.asset("b.zip").unwrap().digest, None);
+    }
+
+    #[test]
+    fn hashes_a_downloaded_file() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("x");
+        std::fs::write(&p, b"abc").unwrap();
+        assert_eq!(sha256_file(&p).unwrap(), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
     #[test]
     fn builds_a_support_request_link() {

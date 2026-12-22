@@ -9,7 +9,7 @@ use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
-use crate::fsutil::{atomic_write, atomic_write_bytes, copy_with_times, find_files, read_text, refuse_read_only, stamp, Stamp};
+use crate::fsutil::{atomic_write_bytes, atomic_write_checked, copy_with_times, find_files, hash_of, refuse_read_only, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
 use crate::par::par_map;
@@ -26,6 +26,7 @@ pub struct ConfigFile {
     pub warned: bool,
     pub indent: Indent,
     pub stamp: Option<Stamp>,
+    pub hash: Option<u64>,
 }
 
 pub struct Setting {
@@ -234,8 +235,22 @@ impl Workspace {
 
     pub fn find(&self, mod_name: &str, key: &str) -> Option<usize> {
         let by_key = &self.mods.get(mod_name)?.by_key;
-        let at = by_key.partition_point(|&u| &*self.settings[u].key < key);
-        by_key.get(at).copied().filter(|&u| &*self.settings[u].key == key)
+        let start = by_key.partition_point(|&u| &*self.settings[u].key < key);
+        let same = by_key[start..].iter().copied().take_while(|&u| &*self.settings[u].key == key);
+        // A key that contains a dot can be one literal property or several nested ones. Prefer the
+        // reading whose depth matches the number of dot-separated parts, so "gui.enabled" as a single
+        // key never shadows {"gui": {"enabled": ...}} and the other way round.
+        let depth = key.split('.').count();
+        let mut first = None;
+        for u in same {
+            if first.is_none() {
+                first = Some(u);
+            }
+            if self.settings[u].path.len() == depth {
+                return Some(u);
+            }
+        }
+        first
     }
 
     pub fn set_feature_set(&mut self, set: Arc<FeatureSet>) {
@@ -272,7 +287,6 @@ impl Workspace {
             for (mod_name, sw) in &spec.mods {
                 let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded() && !m.missing) else { continue };
                 if matches!(sw, SwitchSpec::NoSwitch) {
-                    switches.insert(mod_name.clone(), Vec::new());
                     continue;
                 }
                 for keys in switch_names(sw, &self.game_version) {
@@ -606,16 +620,28 @@ pub(crate) fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
 }
 
 fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
-    if let Some(st) = file.stamp && stamp(&file.path).map_err(|e| e.to_string())? != st {
-        return Err("it was changed on disk after loading (is the game running?). Reload, then make the change again".into());
-    }
+    let (want_stamp, want_hash) = (file.stamp, file.hash);
+    let unchanged = move |p: &Path| -> std::io::Result<()> {
+        let changed = || {
+            std::io::Error::other(
+                "it was changed on disk after loading (is the game running?). Reload, then make the change again",
+            )
+        };
+        if let Some(st) = want_stamp && stamp(p)? != st {
+            return Err(changed());
+        }
+        if let Some(h) = want_hash && hash_of(p)? != h {
+            return Err(changed());
+        }
+        Ok(())
+    };
+    unchanged(&file.path).map_err(|e| e.to_string())?;
     refuse_read_only(&file.path).map_err(|e| e.to_string())?;
-    if file.backup.is_none() {
-        file.backup = Some(backup(&file.path, when)?);
-    }
+    file.backup = Some(backup(&file.path, when)?);
     let text = to_json_text(&file.raw, &file.indent) + "\n";
-    atomic_write(&file.path, &text).map_err(|e| e.to_string())?;
+    atomic_write_checked(&file.path, text.as_bytes(), unchanged).map_err(|e| e.to_string())?;
     file.stamp = stamp(&file.path).ok();
+    file.hash = hash_of(&file.path).ok();
     Ok(())
 }
 
@@ -676,6 +702,7 @@ struct Parsed {
     comments: bool,
     indent: Indent,
     stamp: Stamp,
+    hash: u64,
     rows: Vec<Row>,
 }
 
@@ -684,7 +711,9 @@ fn read_config(set: &FeatureSet, mod_name: &str, path: &Path, prefix: Option<Str
     if st.0 > MAX_FILE_BYTES {
         return Err("file is larger than 25 MB".into());
     }
-    let text = read_text(path).map_err(|e| e.to_string())?;
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let hash = crate::fsutil::content_hash(&bytes);
+    let text = crate::fsutil::text_of(bytes).map_err(|e| e.to_string())?;
     let (raw, comments) = parse_jsonc(&text)?;
     if !(raw.is_object() || raw.is_array()) {
         return Err("not a JSON object".into());
@@ -701,7 +730,7 @@ fn read_config(set: &FeatureSet, mod_name: &str, path: &Path, prefix: Option<Str
         rows.push(Row { path: path.into(), locked: is_debug(shown), layout: is_layout(shown, value), key: key.into(), label: label.into(),
                         hay: hay.into(), value: value.clone() });
     });
-    Ok(Parsed { indent: detect_indent(&text), raw, comments, stamp: st, rows })
+    Ok(Parsed { indent: detect_indent(&text), raw, comments, stamp: st, hash, rows })
 }
 
 #[derive(Default)]
@@ -744,7 +773,7 @@ impl Building {
                     locked: r.locked, layout: r.layout,
                 }));
                 self.files.push(ConfigFile { path: path.clone(), raw: p.raw, comments: p.comments, backup: None, warned: false,
-                                             indent: p.indent, stamp: Some(p.stamp) });
+                                             indent: p.indent, stamp: Some(p.stamp), hash: Some(p.hash) });
                 info.files.push(cf);
                 self.claimed.insert(path);
             }
@@ -1327,5 +1356,82 @@ mod tests {
         assert!(ws.resolve(None, None).is_empty());
         ws.set_override(&key, None);
         assert_eq!(ws.conflicts().shared, 1);
+    }
+
+    #[test]
+    fn every_save_takes_its_own_backup() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::create_dir_all(d.join("skyhanni")).unwrap();
+        std::fs::write(d.join("skyhanni/config.json"), r#"{"chat": {"peekChat": 0}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(d).unwrap();
+        let u = ws.find("SkyHanni", "chat.peekChat").unwrap();
+        ws.set_value(u, serde_json::json!(3)).unwrap();
+        assert!(ws.save().1.is_empty());
+        ws.set_value(u, serde_json::json!(4)).unwrap();
+        assert!(ws.save().1.is_empty());
+        let backups: Vec<String> = std::fs::read_dir(d.join("skyhanni")).unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.contains(".bak_"))
+            .collect();
+        assert_eq!(backups.len(), 2, "{backups:?}");
+        let contents: Vec<String> = std::fs::read_dir(d.join("skyhanni")).unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| p.to_string_lossy().contains(".bak_"))
+            .map(|p| std::fs::read_to_string(p).unwrap())
+            .collect();
+        assert!(contents.iter().any(|c| c.contains("\"peekChat\":3")), "{contents:?}");
+    }
+
+    #[test]
+    fn a_same_size_rewrite_on_disk_is_still_caught() {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path();
+        std::fs::create_dir_all(d.join("skyhanni")).unwrap();
+        let path = d.join("skyhanni/config.json");
+        std::fs::write(&path, r#"{"chat": {"peekChat": 0}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(d).unwrap();
+        let u = ws.find("SkyHanni", "chat.peekChat").unwrap();
+        ws.set_value(u, serde_json::json!(3)).unwrap();
+        // Same length, and the timestamp is put back, so only the contents differ.
+        let before = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::fs::write(&path, r#"{"chat": {"peekChat": 9}}"#).unwrap();
+        std::fs::File::options().write(true).open(&path).unwrap().set_modified(before).unwrap();
+        let (saved, errors) = ws.save();
+        assert!(saved.is_empty(), "{saved:?}");
+        assert_eq!(errors.len(), 1);
+        assert!(errors[0].contains("changed on disk"), "{errors:?}");
+        assert!(std::fs::read_to_string(&path).unwrap().contains("\"peekChat\": 9"));
+    }
+
+    #[test]
+    fn a_mod_that_cannot_switch_a_feature_stays_out_of_the_pick_pool() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"inventory": {"button": {"enabled": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("firmament")).unwrap();
+        std::fs::write(dir.path().join("firmament/config.json"), r#"{"inventory": {"buttons": true}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        for f in &ws.features {
+            assert!(f.switches.values().all(|v| !v.is_empty()), "{} kept an empty switch list", f.key);
+        }
+    }
+
+    #[test]
+    fn a_dotted_key_prefers_the_reading_that_matches_its_depth() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("skyhanni")).unwrap();
+        std::fs::write(dir.path().join("skyhanni/config.json"), r#"{"gui.enabled": false, "gui": {"enabled": true}}"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        let nested = ws.find("SkyHanni", "gui.enabled").unwrap();
+        assert_eq!(ws.settings[nested].path.len(), 2);
+        assert_eq!(ws.settings[nested].value, serde_json::json!(true));
     }
 }

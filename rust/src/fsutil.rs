@@ -21,7 +21,10 @@ pub fn entry_stamp(e: &fs::DirEntry) -> io::Result<Stamp> {
 }
 
 pub fn read_text(p: &Path) -> io::Result<String> {
-    let bytes = fs::read(p)?;
+    text_of(fs::read(p)?)
+}
+
+pub fn text_of(bytes: Vec<u8>) -> io::Result<String> {
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
     let text = String::from_utf8(bytes.to_vec())
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, format!("not UTF-8 text ({e})")))?;
@@ -35,11 +38,29 @@ pub fn refuse_read_only(path: &Path) -> io::Result<()> {
     }
 }
 
+pub fn content_hash(bytes: &[u8]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    bytes.hash(&mut h);
+    h.finish()
+}
+
+pub fn hash_of(p: &Path) -> io::Result<u64> {
+    Ok(content_hash(&fs::read(p)?))
+}
+
 pub fn atomic_write(path: &Path, text: &str) -> io::Result<()> {
     atomic_write_bytes(path, text.as_bytes())
 }
 
 pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    atomic_write_checked(path, bytes, |_| Ok(()))
+}
+
+/// Writes `bytes` over `path` atomically. `check` runs on the resolved path after the
+/// replacement is written and synced but before it is renamed into place, so a file that
+/// changed since it was read is caught with no window left between the check and the swap.
+pub fn atomic_write_checked(path: &Path, bytes: &[u8], check: impl FnOnce(&Path) -> io::Result<()>) -> io::Result<()> {
     let linked = fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink());
     let path = if linked { fs::canonicalize(path)? } else { path.to_path_buf() };
     refuse_read_only(&path)?;
@@ -52,6 +73,7 @@ pub fn atomic_write_bytes(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(m) = old {
         let _ = fs::set_permissions(tmp.path(), m.permissions());
     }
+    check(&path)?;
     tmp.persist(&path).map_err(|e| e.error)?;
     Ok(())
 }

@@ -1,3 +1,14 @@
+## 4.5.10
+
+- Every save now takes its own backup. Before, only the first save in a session did, so a second change could not be undone with Restore.
+- A config file that changed on disk is now caught by its contents, not just its size and timestamp, and the check runs again right before the file is replaced. A mod rewriting its config with the same length in the same second is no longer overwritten.
+- An app update is only installed if it matches the SHA-256 checksum GitHub lists for the download.
+- A mod update check that finishes after you opened another config folder is now discarded instead of showing that folder's mods with the other folder's results.
+- A mod that has no on/off setting for a feature no longer appears as a choice for it, so "Off in every mod" can actually turn the feature off.
+- A setting whose name contains a dot is matched to the right property instead of the first one with the same name.
+- Reading a mod's `fabric.mod.json` is capped at 4 MB.
+- The `-javaagent` argument is quoted when the path contains a quote.
+
 ## 4.5.9
 
 - No changes to the app or the mod list.

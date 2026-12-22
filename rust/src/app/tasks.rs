@@ -45,13 +45,14 @@ impl App {
             return self.say("No mod jars found next to the config folder (../mods).");
         }
         let version = self.ws.game_version.clone();
+        let folder = self.ws.folder.clone();
         let set = Arc::clone(&self.ws.set);
         let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
         self.checking = true;
-        self.say(&format!("Checking Modrinth and CurseForge for Fabric {version} builds…"));
+        self.say(&format!("Checking Modrinth and CurseForge for Fabric {version} builds..."));
         std::thread::spawn(move || {
             let result = updates::update_status(&jars, &version, &set);
-            let _ = tx.send(Msg::Updates { version, result });
+            let _ = tx.send(Msg::Updates { version, folder, result });
             ctx.request_repaint();
         });
     }
@@ -91,7 +92,7 @@ impl App {
     pub(super) fn poll(&mut self) {
         while let Ok(msg) = self.rx.try_recv() {
             match msg {
-                Msg::Updates { version, result } => self.got_updates(version, result),
+                Msg::Updates { version, folder, result } => self.got_updates(version, folder, result),
                 Msg::Features { manual, result } => self.got_features(manual, result),
                 Msg::Descriptions(result) => self.got_descriptions(result),
                 Msg::Release(result) => self.got_release(result),
@@ -104,8 +105,11 @@ impl App {
         }
     }
 
-    pub(super) fn got_updates(&mut self, version: String, result: Result<IndexMap<String, (String, State)>, String>) {
+    pub(super) fn got_updates(&mut self, version: String, folder: Option<PathBuf>, result: Result<IndexMap<String, (String, State)>, String>) {
         self.checking = false;
+        if folder != self.ws.folder {
+            return self.say("That check was for another config folder. Click Check for mod updates again for this one.");
+        }
         if version != self.ws.game_version {
             let msg = format!("That check was for Minecraft {version}. Click Check for mod updates again for {}.", self.ws.game_version);
             return self.say(&msg);
