@@ -175,6 +175,25 @@ fn leaf(key: &str) -> &str {
     key.rsplit('.').next().unwrap_or(key)
 }
 
+fn find_in(info: &ModInfo, settings: &[Setting], key: &str) -> Option<usize> {
+    let start = info.by_key.partition_point(|&u| &*settings[u].key < key);
+    let same = info.by_key[start..].iter().copied().take_while(|&u| &*settings[u].key == key);
+    // A key that contains a dot can be one literal property or several nested ones. Prefer the
+    // reading whose depth matches the number of dot-separated parts, so "gui.enabled" as a single
+    // key never shadows {"gui": {"enabled": ...}} and the other way round.
+    let depth = key.split('.').count();
+    let mut first = None;
+    for u in same {
+        if first.is_none() {
+            first = Some(u);
+        }
+        if settings[u].path.len() == depth {
+            return Some(u);
+        }
+    }
+    first
+}
+
 impl Workspace {
     pub fn new(set: Arc<FeatureSet>, priority: HashMap<String, String>, overrides: HashMap<String, String>,
                game_version: &str) -> Workspace {
@@ -247,23 +266,7 @@ impl Workspace {
     }
 
     pub fn find(&self, mod_name: &str, key: &str) -> Option<usize> {
-        let by_key = &self.mods.get(mod_name)?.by_key;
-        let start = by_key.partition_point(|&u| &*self.settings[u].key < key);
-        let same = by_key[start..].iter().copied().take_while(|&u| &*self.settings[u].key == key);
-        // A key that contains a dot can be one literal property or several nested ones. Prefer the
-        // reading whose depth matches the number of dot-separated parts, so "gui.enabled" as a single
-        // key never shadows {"gui": {"enabled": ...}} and the other way round.
-        let depth = key.split('.').count();
-        let mut first = None;
-        for u in same {
-            if first.is_none() {
-                first = Some(u);
-            }
-            if self.settings[u].path.len() == depth {
-                return Some(u);
-            }
-        }
-        first
+        find_in(self.mods.get(mod_name)?, &self.settings, key)
     }
 
     pub fn set_feature_set(&mut self, set: Arc<FeatureSet>) {
@@ -426,8 +429,7 @@ impl Workspace {
         }
         for p in &set.preferred {
             let Some(info) = mods.get(&p.mod_name) else { continue };
-            let at = info.by_key.partition_point(|&u| &*settings[u].key < p.key.as_str());
-            let Some(&u) = info.by_key.get(at).filter(|&&u| *settings[u].key == *p.key) else { continue };
+            let Some(u) = find_in(info, settings, &p.key) else { continue };
             let s = &mut settings[u];
             if !s.shared() && !s.locked && s.value.is_boolean() == p.value.is_boolean() {
                 s.rec = Some(p.value.clone());
@@ -442,8 +444,8 @@ impl Workspace {
 
     pub fn follows<'a>(&'a self, feature: &'a Feature) -> Option<&'a str> {
         let owner = self.owner.get(&feature.area)?;
-        let has = |m: &&String| feature.switches.contains_key(m.as_str());
-        Some(owner).filter(has).or_else(|| self.fallbacks.get(&feature.key).filter(has)).or_else(|| feature.switches.keys().next()).map(String::as_str)
+        let has = |m: &&String| feature.switches.get(m.as_str()).is_some_and(|v| !v.is_empty());
+        Some(owner).filter(has).or_else(|| self.fallbacks.get(&feature.key).filter(has)).or_else(|| feature.pickable().next().map(|(m, _)| m)).map(String::as_str)
     }
 
     pub fn set_priority(&mut self, area: &str, mod_name: &str) {
@@ -465,7 +467,7 @@ impl Workspace {
         }
         self.priority.extend(pinned.iter().cloned());
         for f in self.features.iter().filter(|f| f.live() && !self.overrides.contains_key(&f.key)) {
-            let lacks = self.owner.get(&f.area).is_some_and(|m| !f.switches.contains_key(m));
+            let lacks = self.owner.get(&f.area).is_some_and(|m| f.switches.get(m.as_str()).is_none_or(Vec::is_empty));
             if let Some(w) = f.winner.as_ref().filter(|_| lacks) {
                 self.fallbacks.insert(f.key.clone(), w.clone());
             }
@@ -1540,5 +1542,25 @@ mod tests {
         let nested = ws.find("SkyHanni", "gui.enabled").unwrap();
         assert_eq!(ws.settings[nested].path.len(), 2);
         assert_eq!(ws.settings[nested].value, serde_json::json!(true));
+    }
+
+    #[test]
+    fn a_mod_with_no_switch_is_never_followed_or_treated_as_having_one() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("alpha.json"), r#"{"one": true}"#).unwrap();
+        std::fs::write(dir.path().join("beta.json"), r#"{"one": true, "two": true}"#).unwrap();
+        std::fs::write(dir.path().join("gamma.json"), r#"{"two": true}"#).unwrap();
+        let spec = r#"{"format": 1, "revision": 1, "game_versions": ["26.2"], "default_game_version": "26.2", "areas": ["Misc"], "preferred": [],
+            "mods": {"Alpha": {"files": ["alpha.json"], "id": "alpha"}, "Beta": {"files": ["beta.json"], "id": "beta"}, "Gamma": {"files": ["gamma.json"], "id": "gamma"}},
+            "features": [{"area": "Misc", "name": "One", "mods": {"Alpha": "one", "Beta": "one"}},
+                         {"area": "Misc", "name": "Two", "mods": {"Alpha": null, "Beta": "two", "Gamma": "two"}}]}"#;
+        let set = Arc::new(FeatureSet::parse(spec, crate::features::Source::BuiltIn).unwrap());
+        let mut ws = Workspace::new(set, HashMap::from([("Misc".to_string(), "Alpha".to_string())]), HashMap::new(), "26.2");
+        ws.load(dir.path()).unwrap();
+        let two = ws.features.iter().find(|f| f.name == "Two").unwrap();
+        assert_eq!(two.winner.as_deref(), Some("Beta"));
+        assert_eq!(ws.follows(two), Some("Beta"));
+        ws.pin_picks();
+        assert_eq!(ws.fallbacks.get("Misc/Two").map(String::as_str), Some("Beta"));
     }
 }

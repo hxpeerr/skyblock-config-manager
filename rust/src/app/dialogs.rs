@@ -221,7 +221,9 @@ impl App {
         if yes {
             if let Some(Dialog::Confirm { then, .. }) = self.dialog.take() {
                 match then {
-                    Then::Load(folder) => self.load_now(&folder),
+                    Then::Load(folder) => {
+                        self.load_now(&folder);
+                    }
                     Then::Save => self.save_now(),
                     Then::SaveWhileRunning => self.save_checked(),
                     Then::Restart(target) => self.restart_now(&target),

@@ -2,8 +2,8 @@ use super::*;
 
 impl App {
     pub(super) fn settings_tab(&mut self, ui: &mut egui::Ui, kind: Kind) {
-        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, descriptions, focus_search, .. } = self;
-        let (generation, busy) = (*generation, edit.is_some() || dialog.is_some());
+        let App { ws, shared, unique, actions, generation, edit, dialog, history_open, new_settings, descriptions, focus_search, .. } = self;
+        let (generation, busy) = (*generation, edit.is_some() || dialog.is_some() || *history_open);
         let (view, source, group_label, all_label) = match kind {
             Kind::Shared => (shared, &ws.shared, "Area", "All areas"),
             Kind::Unique => (unique, &ws.unique, "Mod", "All mods"),

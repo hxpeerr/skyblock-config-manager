@@ -167,7 +167,10 @@ pub fn py_eq(a: &Value, b: &Value) -> bool {
         }
     }
     match (a, b) {
-        (Value::Number(x), Value::Number(y)) if is_int(x) && is_int(y) => x.to_string() == y.to_string(),
+        (Value::Number(x), Value::Number(y)) if is_int(x) && is_int(y) => {
+            let norm = |s: String| if s == "-0" { "0".to_string() } else { s };
+            norm(x.to_string()) == norm(y.to_string())
+        }
         (Value::Number(_) | Value::Bool(_), Value::Number(_) | Value::Bool(_)) => num(a) == num(b),
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| py_eq(p, q)),
         (Value::Object(x), Value::Object(y)) => {
@@ -217,6 +220,7 @@ mod tests {
     fn equality() {
         assert!(!same(&json!(true), &json!(1)));
         assert!(same(&json!(1), &serde_json::from_str::<Value>("1.0").unwrap()));
+        assert!(same(&serde_json::from_str::<Value>("-0").unwrap(), &json!(0)));
         assert!(py_eq(&json!([true]), &json!([1])));
     }
 }

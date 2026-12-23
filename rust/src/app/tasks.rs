@@ -164,18 +164,21 @@ impl App {
         if self.ws.changed.is_empty() {
             let folder = self.ws.folder.clone();
             self.pending_set = Some(set);
-            match folder {
+            let reloaded = match folder {
                 Some(f) => self.load_now(&f.to_string_lossy()),
                 None => {
                     let set = self.pending_set.take().expect("just set");
                     self.ws.set_feature_set(set);
+                    true
                 }
-            }
+            };
             if !self.ws.set.game_versions.contains(&self.ws.game_version) {
                 let v = self.ws.set.closest_version(&self.ws.game_version).to_string();
                 self.set_game_version(v);
             }
-            self.note(&format!("Updated the mod list to revision {revision}."));
+            if reloaded {
+                self.note(&format!("Updated the mod list to revision {revision}."));
+            }
         } else {
             self.pending_set = Some(set);
             self.log(&format!("Downloaded a newer mod list (revision {revision}). It's used the next time you load or reload the folder."));

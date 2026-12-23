@@ -410,7 +410,7 @@ fn zip_entry_bytes(zip_path: &Path, wanted: impl Fn(&str) -> bool) -> Result<Vec
 #[cfg(unix)]
 fn set_mode(path: &Path, mode: u32) {
     use std::os::unix::fs::PermissionsExt;
-    let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode & 0o7777));
+    let _ = fs::set_permissions(path, fs::Permissions::from_mode(mode & 0o0777));
 }
 
 #[cfg(not(unix))]
@@ -508,6 +508,9 @@ pub fn restart(target: &Path) -> std::io::Result<()> {
 }
 
 pub fn open_in_browser(url: &str) {
+    if !url.starts_with("https://") {
+        return;
+    }
     let result = if cfg!(windows) {
         std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()
     } else if cfg!(target_os = "macos") {
@@ -733,5 +736,10 @@ mod tests {
         let broken = check_runs(&script("broken", "echo \"version GLIBC_2.43 not found\" >&2; exit 1"), "9.9.9").unwrap_err();
         assert!(broken.starts_with("the new version doesn't run on this system") && broken.contains("GLIBC_2.43"), "{broken}");
         assert!(check_runs(&dir.path().join("missing"), "9.9.9").is_err());
+        let perm_file = dir.path().join("perm");
+        fs::write(&perm_file, b"").unwrap();
+        set_mode(&perm_file, 0o4755);
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(fs::metadata(&perm_file).unwrap().permissions().mode() & 0o7777, 0o0755);
     }
 }
