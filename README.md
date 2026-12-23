@@ -12,14 +12,6 @@ Many of these mods have the same features, so you can end up with two dungeon ma
 - Backs up every file before changing it, and shows you what it is about to write first.
 - Never sends your settings or config files anywhere.
 
-## Download
-
-Get the file for your system from the [latest release](https://github.com/hxpeerr/skyblock-config-manager/releases/latest):
-
-- **Windows:** `SkyblockConfigManager.exe`, or the `.zip` if your browser blocks `.exe` files. If "Windows protected your PC" pops up, click **More info**, then **Run anyway**.
-- **macOS:** `SkyblockConfigManager-macOS.zip`. Unzip it and open the app. If macOS blocks it, open **System Settings → Privacy & Security** and click **Open Anyway**.
-- **Linux:** `SkyblockConfigManager-Linux.zip`. Unzip it and run `./SkyblockConfigManager`.
-
 ## Quick start
 
 1. Close Minecraft. Mods save their settings when the game closes, which would undo your changes.
