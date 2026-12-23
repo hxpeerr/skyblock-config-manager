@@ -194,18 +194,18 @@ pub fn set_view(prefs: &mut Map<String, Value>, kind: &str, query: &str, group: 
 pub fn window_size(prefs: &Map<String, Value>) -> Option<(f32, f32)> {
     let w = prefs.get(WINDOW)?.get("w")?.as_f64()? as f32;
     let h = prefs.get(WINDOW)?.get("h")?.as_f64()? as f32;
-    (w >= 920.0 && h >= 560.0 && w.is_finite() && h.is_finite()).then_some((w, h))
+    (w >= 920.0 && h >= 560.0 && w <= 16384.0 && h <= 16384.0 && w.is_finite() && h.is_finite()).then_some((w, h))
 }
 
 pub fn set_window_size(prefs: &mut Map<String, Value>, w: f32, h: f32) {
-    if !w.is_finite() || !h.is_finite() || w < 920.0 || h < 560.0 {
+    if !w.is_finite() || !h.is_finite() || w < 920.0 || h < 560.0 || w > 16384.0 || h > 16384.0 {
         return;
     }
     prefs.insert(WINDOW.into(), serde_json::json!({"w": (w.round() as u32), "h": (h.round() as u32)}));
 }
 
 fn ignored_key(mod_name: &str, key: &str) -> String {
-    format!("{mod_name}\u{1f}{key}")
+    serde_json::json!([mod_name, key]).to_string()
 }
 
 /// Settings the user marked as "not a conflict for me", per config folder.

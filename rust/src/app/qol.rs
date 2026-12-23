@@ -63,6 +63,10 @@ impl App {
 
     /// Files that changed on disk since they were loaded, so the user can reload instead of hitting an error at save time.
     pub(super) fn check_stale(&mut self) {
+        if self.stale_at.elapsed() < std::time::Duration::from_secs(1) {
+            return;
+        }
+        self.stale_at = Instant::now();
         let Some(folder) = self.ws.folder.clone() else {
             self.stale.clear();
             return;
@@ -219,6 +223,7 @@ impl App {
     }
 
     fn report(&self, folder: &Path) -> String {
+        let cell = |text: &str| text.replace('|', "\\|").replace(['\r', '\n'], " ");
         let counts = self.ws.conflicts();
         let mut out = String::new();
         out.push_str(&format!("# {} {}\n\n", APP_TITLE, scm::VERSION));
@@ -242,21 +247,21 @@ impl App {
             } else {
                 "loaded"
             };
-            out.push_str(&format!("| {} | {} | {state} |\n", m.name, m.settings.len()));
+            out.push_str(&format!("| {} | {} | {state} |\n", cell(&m.name), m.settings.len()));
         }
         out.push_str("\n## Picks\n\n| Area | Mod |\n|---|---|\n");
         let (priority, overrides, _) = self.ws.picks();
         let mut areas: Vec<(&String, &String)> = priority.iter().collect();
         areas.sort();
         for (area, m) in areas {
-            out.push_str(&format!("| {area} | {m} |\n"));
+            out.push_str(&format!("| {} | {} |\n", cell(area), cell(m)));
         }
         if !overrides.is_empty() {
             out.push_str("\n## Feature overrides\n\n| Feature | Choice |\n|---|---|\n");
             let mut keys: Vec<(&String, &String)> = overrides.iter().collect();
             keys.sort();
             for (k, v) in keys {
-                out.push_str(&format!("| {k} | {v} |\n"));
+                out.push_str(&format!("| {} | {} |\n", cell(k), cell(v)));
             }
         }
         out

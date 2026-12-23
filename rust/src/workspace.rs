@@ -485,7 +485,7 @@ impl Workspace {
     pub fn set_ignored(&mut self, ids: &std::collections::HashSet<String>) {
         for u in 0..self.settings.len() {
             let s = &self.settings[u];
-            let id = format!("{}\u{1f}{}", self.mods[s.m].name, s.key);
+            let id = crate::prefs::ignore_id(&self.mods[s.m].name, &s.key);
             self.settings[u].ignored = ids.contains(&id);
         }
         self.recompute();
@@ -864,7 +864,7 @@ mod tests {
             .settings
             .iter()
             .filter(|s| s.is_conflict())
-            .map(|s| format!("{}\u{1f}{}", ws.mods[s.m].name, s.key))
+            .map(|s| crate::prefs::ignore_id(&ws.mods[s.m].name, &s.key))
             .collect();
         ws.set_ignored(&ids);
         assert_eq!(ws.conflicts().shared, 0);

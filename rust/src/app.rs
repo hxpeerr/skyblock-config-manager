@@ -290,6 +290,7 @@ pub struct App {
     window: (f32, f32),
     focus_search: bool,
     backups: Option<PathBuf>,
+    stale_at: Instant,
 }
 
 fn agent_status() -> agent::Status {
@@ -351,7 +352,7 @@ impl App {
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
             ignored: HashSet::new(), stale: Vec::new(), history_open: false,
-            wizard, window, focus_search: false, backups: None,
+            wizard, window, focus_search: false, backups: None, stale_at: Instant::now(),
         };
         app.restore_views();
         for n in notes {
@@ -485,6 +486,9 @@ impl App {
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
         let new_here = self.use_folder_picks(&folder);
+        self.ignored = prefs::ignored(&self.prefs, &folder);
+        let ids = self.ignored.clone();
+        self.ws.set_ignored(&ids);
         let pinned = self.ws.pin_picks();
         let launches = self.read_launch_log();
         self.remember();
