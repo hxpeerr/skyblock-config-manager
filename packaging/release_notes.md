@@ -1,4 +1,4 @@
-## 4.6.2
+## 4.6.3
 
 - **Undo history:** picking an earlier entry now reverts every change made since then, not just the selected entry.
 - **Compare folders:** compares against the other folder's own saved picks and Minecraft version instead of repeating the current folder's picks.
