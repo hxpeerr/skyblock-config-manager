@@ -24,7 +24,7 @@ use scm::text::{ago, and_list, fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
-use scm::workspace::{Counts, RestorePoint, Setting, Workspace};
+use scm::workspace::{Counts, ModInfo, RestorePoint, Setting, Workspace};
 use scm::{APP_TITLE, LEAVE, OFF};
 
 use crate::theme::*;
@@ -286,7 +286,6 @@ pub struct App {
     ignored: HashSet<String>,
     stale: Vec<usize>,
     history_open: bool,
-    compare: Option<Compare>,
     wizard: bool,
     window: (f32, f32),
     focus_search: bool,
@@ -351,7 +350,7 @@ impl App {
             actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
-            ignored: HashSet::new(), stale: Vec::new(), history_open: false, compare: None,
+            ignored: HashSet::new(), stale: Vec::new(), history_open: false,
             wizard, window, focus_search: false, backups: None,
         };
         app.restore_views();

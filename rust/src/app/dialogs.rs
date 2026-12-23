@@ -190,6 +190,7 @@ impl App {
             Dialog::Error { title, text } => (title.clone(), text.clone(), None),
             Dialog::Restore(_) => return self.restore_dialog(ctx),
             Dialog::JavaArgument(_) => return self.argument_dialog(ctx),
+            Dialog::SavePreview(_) | Dialog::Compare(_) | Dialog::Wizard => return,
         };
         let (mut yes, mut close) = (false, false);
         let modal = egui::Modal::new(Id::unique("dialog")).frame(modal_frame()).show(ctx, |ui| {

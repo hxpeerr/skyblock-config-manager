@@ -180,13 +180,14 @@ impl App {
             return;
         }
         let mine = self.ws.picks();
+        let there_picks = there.picks();
         let mut picks = Vec::new();
-        let mut areas: Vec<&String> = priority.keys().chain(there.picks().0.keys()).collect();
+        let mut areas: Vec<&String> = priority.keys().chain(there_picks.0.keys()).collect();
         areas.sort();
         areas.dedup();
         for area in areas {
             let a = mine.0.get(area).cloned().unwrap_or_default();
-            let b = there.picks().0.get(area).cloned().unwrap_or_default();
+            let b = there_picks.0.get(area).cloned().unwrap_or_default();
             if a != b {
                 picks.push((area.clone(), if a.is_empty() { "—".into() } else { a }, if b.is_empty() { "—".into() } else { b }));
             }
@@ -286,7 +287,6 @@ impl App {
 
     pub(super) fn save_preview_dialog(&mut self, ctx: &egui::Context) {
         let Some(Dialog::SavePreview(lines)) = &self.dialog else { return };
-        let lines = lines.clone();
         let (mut yes, mut close) = (false, false);
         let modal = egui::Modal::new(Id::unique("save-preview")).frame(modal_frame()).show(ctx, |ui| {
             ui.set_width(520.0);
@@ -295,7 +295,7 @@ impl App {
             ui.add(egui::Label::new(RichText::new("Each file is backed up first, next to the original.").color(pal().text2)).wrap());
             ui.add_space(12.0);
             egui::Grid::new("save-preview-grid").num_columns(3).spacing(vec2(16.0, 6.0)).show(ui, |ui| {
-                for line in &lines {
+                for line in lines.iter() {
                     ui.add(egui::Label::new(strong(&line.name)).truncate());
                     ui.label(RichText::new(plural(line.changes, "setting")).color(pal().text2));
                     ui.add(egui::Label::new(small(&line.backup)).truncate());
