@@ -291,6 +291,9 @@ pub struct App {
     focus_search: bool,
     backups: Option<PathBuf>,
     stale_at: Instant,
+    views_dirty: bool,
+    views_at: Instant,
+    window_at: Instant,
 }
 
 fn agent_status() -> agent::Status {
@@ -353,6 +356,7 @@ impl App {
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
             ignored: HashSet::new(), stale: Vec::new(), history_open: false,
             wizard, window, focus_search: false, backups: None, stale_at: Instant::now(),
+            views_dirty: false, views_at: Instant::now(), window_at: Instant::now(),
         };
         app.restore_views();
         for n in notes {
@@ -968,7 +972,11 @@ impl App {
     }
 
     fn handle_close(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && !self.ws.changed.is_empty() {
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if closing {
+            self.flush_views();
+        }
+        if closing && !self.allow_close && !self.ws.changed.is_empty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if self.dialog.is_none() {
                 self.dialog = Some(Dialog::Confirm {

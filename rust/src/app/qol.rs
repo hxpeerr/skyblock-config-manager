@@ -22,8 +22,21 @@ impl App {
             }
         }
         if changed {
-            self.save_prefs();
+            self.views_dirty = true;
         }
+        if self.views_dirty && self.views_at.elapsed() >= std::time::Duration::from_secs(1) {
+            self.flush_views();
+        }
+    }
+
+    /// Writes the view state out now, so a search typed in the last second isn't lost on quit.
+    pub(super) fn flush_views(&mut self) {
+        if !self.views_dirty {
+            return;
+        }
+        self.views_dirty = false;
+        self.views_at = Instant::now();
+        self.save_prefs();
     }
 
     /// Shows every file that will be written, how many settings change and where its backup goes.
@@ -57,6 +70,11 @@ impl App {
             return;
         }
         self.window = rounded;
+        let dragging = ctx.input(|i| i.pointer.any_down());
+        if dragging && self.window_at.elapsed() < std::time::Duration::from_secs(1) {
+            return;
+        }
+        self.window_at = Instant::now();
         prefs::set_window_size(&mut self.prefs, rounded.0, rounded.1);
         self.save_prefs();
     }
@@ -67,11 +85,10 @@ impl App {
             return;
         }
         self.stale_at = Instant::now();
-        let Some(folder) = self.ws.folder.clone() else {
+        if self.ws.folder.is_none() {
             self.stale.clear();
             return;
-        };
-        let _ = folder;
+        }
         self.stale = (0..self.ws.files.len())
             .filter(|&f| {
                 let cf = &self.ws.files[f];
@@ -183,6 +200,8 @@ impl App {
             self.dialog = Some(Dialog::Error { title: "Can't compare".into(), text: e });
             return;
         }
+        let there_ignored = prefs::ignored(&self.prefs, &other);
+        there.set_ignored(&there_ignored);
         let mine = self.ws.picks();
         let there_picks = there.picks();
         let mut picks = Vec::new();
@@ -216,14 +235,14 @@ impl App {
         let name = format!("skyblock-config-manager-report-{}.md", chrono::Local::now().format("%Y%m%d-%H%M"));
         let Some(path) = rfd::FileDialog::new().set_title("Save the report").set_file_name(&name).add_filter("Markdown", &["md"]).save_file() else { return };
         let text = self.report(&folder);
-        match std::fs::write(&path, text) {
+        match scm::fsutil::atomic_write(&path, &text) {
             Ok(()) => self.note(&format!("Wrote the report to {}.", path.display())),
             Err(e) => self.dialog = Some(Dialog::Error { title: "Couldn't write the report".into(), text: e.to_string() }),
         }
     }
 
     fn report(&self, folder: &Path) -> String {
-        let cell = |text: &str| text.replace('|', "\\|").replace(['\r', '\n'], " ");
+        let cell = |text: &str| format!("`{}`", text.replace('`', "'").replace(['\r', '\n'], " ").replace('|', "\\|"));
         let counts = self.ws.conflicts();
         let mut out = String::new();
         out.push_str(&format!("# {} {}\n\n", APP_TITLE, scm::VERSION));

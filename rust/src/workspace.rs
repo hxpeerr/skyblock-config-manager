@@ -481,7 +481,7 @@ impl Workspace {
         self.recompute();
     }
 
-    /// Marks the settings whose `mod\u{1f}key` id is in `ids` as ignored, so they stop counting as conflicts.
+    /// Marks the settings whose `ignore_id` is in `ids` as ignored, so they stop counting as conflicts.
     pub fn set_ignored(&mut self, ids: &std::collections::HashSet<String>) {
         for u in 0..self.settings.len() {
             let s = &self.settings[u];
