@@ -129,8 +129,8 @@ pub fn apply_with(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at
     if let Err(e) = ws.load(folder) {
         return vec![format!("{head}: {e}")];
     }
-    let root = ws.folder.as_deref().unwrap_or(folder);
-    let ignored = prefs::ignored(&saved, root);
+    let root = ws.folder.clone().unwrap_or_else(|| folder.to_path_buf());
+    let ignored = prefs::ignored(&saved, &root);
     if !ignored.is_empty() {
         ws.set_ignored(&ignored);
     }
@@ -142,13 +142,13 @@ pub fn apply_with(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at
     }
     if dry {
         let files: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f])
-            .map(|f| f.path.strip_prefix(root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
+            .map(|f| f.path.strip_prefix(&root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
         notes.insert(0, format!("{head}: would set {} to the recommended value in {}: {}. Nothing was written.",
                                 plural(done.len(), "setting"), plural(files.len(), "file"), files.join(", ")));
         return notes;
     }
     let commented: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f]).filter(|f| f.comments)
-        .map(|f| f.path.strip_prefix(root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
+        .map(|f| f.path.strip_prefix(&root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
     let (saved_files, errors) = ws.save();
     if saved_files.is_empty() {
         notes.insert(0, format!("{head}: couldn't save changes in {}.", root.display()));
