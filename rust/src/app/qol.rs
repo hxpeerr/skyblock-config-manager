@@ -69,11 +69,11 @@ impl App {
         if rounded == (self.window.0.round(), self.window.1.round()) {
             return;
         }
-        self.window = rounded;
         let dragging = ctx.input(|i| i.pointer.any_down());
         if dragging && self.window_at.elapsed() < std::time::Duration::from_secs(1) {
             return;
         }
+        self.window = rounded;
         self.window_at = Instant::now();
         prefs::set_window_size(&mut self.prefs, rounded.0, rounded.1);
         self.save_prefs();
@@ -246,9 +246,9 @@ impl App {
         let counts = self.ws.conflicts();
         let mut out = String::new();
         out.push_str(&format!("# {} {}\n\n", APP_TITLE, scm::VERSION));
-        out.push_str(&format!("- Config folder: `{}`\n", folder.display()));
-        out.push_str(&format!("- Minecraft version: {}\n", self.ws.game_version));
-        out.push_str(&format!("- Mod list: {}\n", self.ws.set.describe()));
+        out.push_str(&format!("- Config folder: {}\n", cell(&folder.display().to_string())));
+        out.push_str(&format!("- Minecraft version: {}\n", cell(&self.ws.game_version)));
+        out.push_str(&format!("- Mod list: {}\n", cell(&self.ws.set.describe())));
         out.push_str(&format!("- Mods loaded: {}\n", self.ws.mods.values().filter(|m| m.loaded()).count()));
         out.push_str(&format!("- Settings: {}\n", self.ws.settings.len()));
         out.push_str(&format!("- Conflicts: {} shared, {} unique\n", counts.shared, counts.unique));
