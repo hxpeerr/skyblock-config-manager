@@ -365,11 +365,9 @@ jobs:
           files=(dist/SkyblockConfigManager.exe dist/SkyblockConfigManager.zip dist/SkyblockConfigManager-Linux.zip)
           [ -f dist/SkyblockConfigManager-macOS.zip ] && files+=(dist/SkyblockConfigManager-macOS.zip)
           for b in dist/*.sigstore.json; do [ -f "$b" ] && files+=("$b"); done
-          if body=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null); then
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body > /dev/null 2>&1; then
             gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
-            if [ -z "$body" ]; then
-              gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
-            fi
+            gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md" --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" "${files[@]}" --verify-tag --repo "$GITHUB_REPOSITORY" \
               --title "Skyblock Config Manager ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md"
