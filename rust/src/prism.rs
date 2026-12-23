@@ -43,6 +43,13 @@ pub fn command(exe: &Path, config: &Path) -> String {
     format!("\"{}\" --apply \"{}\"", exe.display(), config.display())
 }
 
+/// The launcher may run this through a shell, where a percent sign still expands inside quotes.
+/// Such a path is refused rather than silently changed.
+fn unsafe_path(p: &Path) -> bool {
+    let s = p.to_string_lossy();
+    s.contains(['"', '$', '`']) || (cfg!(windows) && s.contains(['%', '^', '!']))
+}
+
 pub fn is_ours(cmd: &str) -> bool {
     let cmd = cmd.trim().to_lowercase();
     let exe = std::env::current_exe().ok().and_then(|e| e.file_name().map(|n| n.to_string_lossy().to_lowercase()));
@@ -111,6 +118,11 @@ pub fn install(hook: &Hook, exe: &Path) -> Result<Change, String> {
 fn install_with(hook: &Hook, exe: &Path, extra: &[(&'static str, PathBuf)]) -> Result<Change, String> {
     let text = read(&hook.cfg)?;
     let cmd = command(exe, &hook.config);
+    if unsafe_path(exe) || unsafe_path(&hook.config) {
+        return Err(format!(
+            "The app's path or the config folder has a character the launcher would change when it runs the command (a quote, a dollar sign, a backtick, or on Windows a percent sign, a caret or an exclamation mark). Move the app to a folder without one, then try again.\n\n{cmd}"
+        ));
+    }
     let by_hand = format!("You can add it yourself in {}: Edit instance › Settings › Custom commands › Pre-launch command:\n\n{cmd}", hook.launcher);
     let inst = hook.cfg.parent().unwrap_or(Path::new(""));
     let Some(global) = global(inst, extra) else {
@@ -179,6 +191,13 @@ mod tests {
         std::fs::write(inst.join("instance.cfg"), instance).unwrap();
         let config = inst.join("minecraft").join("config");
         (dir, config, Vec::new())
+    }
+
+    #[test]
+    fn a_path_the_shell_would_change_is_refused() {
+        assert!(unsafe_path(Path::new("C:\\100%\\app.exe")));
+        assert!(unsafe_path(Path::new("C:\\a^b\\app.exe")));
+        assert!(!unsafe_path(Path::new("C:\\Games\\Skyblock tools\\app.exe")));
     }
 
     #[test]

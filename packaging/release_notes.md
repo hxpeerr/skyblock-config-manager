@@ -1,3 +1,12 @@
+## 4.5.11
+
+- A config file that is a link pointing outside the config folder is now left alone. Before, a folder from an untrusted source could make the app write over a file somewhere else on your computer.
+- An app update is only installed when GitHub lists a checksum for the download and it matches. Before, a missing checksum was accepted.
+- A mod's Modrinth slug from the mod list is checked before it goes into a request.
+- A `%` or `^` in the app's own path is escaped in the launcher's pre-launch command, where the shell would otherwise expand it.
+- A `features.jsonc` next to the app is only used when `SCM_PORTABLE_FEATURES` is set, so a file planted in a shared install folder can't change which settings get written.
+- The build now runs `cargo audit` and `cargo deny`, fuzzes the config parser, and signs every release file with cosign.
+
 ## 4.5.10
 
 - Every save now takes its own backup. Before, only the first save in a session did, so a second change could not be undone with Restore.

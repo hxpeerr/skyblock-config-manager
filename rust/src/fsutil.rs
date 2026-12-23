@@ -114,6 +114,25 @@ pub fn same_path(a: &Path, b: &Path) -> bool {
     matches!((fs::canonicalize(a), fs::canonicalize(b)), (Ok(x), Ok(y)) if x == y)
 }
 
+/// True when `path`, with every symlink resolved, still sits inside `root`. A config file that is a
+/// link pointing out of the config folder is refused, so a folder from an untrusted source can't make
+/// the app write over a file somewhere else.
+pub fn inside(root: &Path, path: &Path) -> bool {
+    let Ok(root) = fs::canonicalize(root) else { return false };
+    let resolved = match fs::canonicalize(path) {
+        Ok(p) => p,
+        // A file that isn't there yet (restoring one that was deleted) is judged by its folder.
+        Err(_) => match (path.parent(), path.file_name()) {
+            (Some(dir), Some(name)) => match fs::canonicalize(dir) {
+                Ok(d) => d.join(name),
+                Err(_) => return false,
+            },
+            _ => return false,
+        },
+    };
+    resolved.starts_with(&root)
+}
+
 pub fn has_json_suffix(p: &Path) -> bool {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).is_some_and(|e| e == "json" || e == "jsonc")
 }
@@ -123,7 +142,7 @@ pub fn find_files(folder: &Path, spec: &ModSpec) -> Vec<PathBuf> {
         let found: Vec<PathBuf> = sorted_entries(&folder.join(d))
             .unwrap_or_default()
             .into_iter()
-            .filter(|p| has_json_suffix(p) && p.is_file())
+            .filter(|p| has_json_suffix(p) && p.is_file() && inside(folder, p))
             .collect();
         if !found.is_empty() {
             return found;
@@ -131,7 +150,7 @@ pub fn find_files(folder: &Path, spec: &ModSpec) -> Vec<PathBuf> {
     }
     for rel in &spec.files {
         let p = folder.join(rel);
-        if p.is_file() {
+        if p.is_file() && inside(folder, &p) {
             return vec![p];
         }
     }

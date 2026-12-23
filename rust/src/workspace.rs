@@ -9,7 +9,7 @@ use regex_lite::Regex;
 use serde_json::Value;
 
 use crate::features::{FeatureSet, SwitchSpec};
-use crate::fsutil::{atomic_write_bytes, atomic_write_checked, copy_with_times, find_files, hash_of, refuse_read_only, stamp, Stamp};
+use crate::fsutil::{atomic_write_bytes, atomic_write_checked, copy_with_times, find_files, hash_of, inside, refuse_read_only, stamp, Stamp};
 use crate::jars::{discover_mods, installed_jars, mods_dir, scan_mods};
 use crate::jsonc::{detect_indent, parse_jsonc, to_json_text, Indent};
 use crate::par::par_map;
@@ -20,6 +20,7 @@ use crate::{LEAVE, MAX_FILE_BYTES, OFF};
 
 pub struct ConfigFile {
     pub path: PathBuf,
+    pub root: PathBuf,
     pub raw: Value,
     pub comments: bool,
     pub backup: Option<PathBuf>,
@@ -203,7 +204,7 @@ impl Workspace {
         }
         let set = Arc::clone(&self.set);
         let jars = scan_mods(&mods_dir(&folder));
-        let mut b = Building::default();
+        let mut b = Building { root: folder.clone(), ..Building::default() };
         let known = set.mods.iter().map(|(name, spec)| Plan { name: name.clone(), prefixed: spec.dir.is_some(), paths: find_files(&folder, spec), found: None });
         b.add(&set, known.collect());
         for (name, (version, jar)) in installed_jars(&set, &jars) {
@@ -545,7 +546,7 @@ impl Workspace {
                 }
             }
         }
-        by_stamp.into_iter().rev().map(|(stamp, files)| RestorePoint { stamp, files }).collect()
+        by_stamp.into_iter().rev().map(|(stamp, files)| RestorePoint { stamp, files, root: self.folder.clone().unwrap_or_default() }).collect()
     }
 
     pub fn dirty_files(&self) -> Vec<usize> {
@@ -620,6 +621,9 @@ pub(crate) fn backup(path: &Path, when: &str) -> Result<PathBuf, String> {
 }
 
 fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
+    if !inside(&file.root, &file.path) {
+        return Err("it is a link that points outside the config folder, so it was left alone".into());
+    }
     let (want_stamp, want_hash) = (file.stamp, file.hash);
     let unchanged = move |p: &Path| -> std::io::Result<()> {
         let changed = || {
@@ -649,6 +653,7 @@ fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
 pub struct RestorePoint {
     pub stamp: String,
     pub files: Vec<(PathBuf, PathBuf)>,
+    pub root: PathBuf,
 }
 
 impl RestorePoint {
@@ -662,6 +667,14 @@ impl RestorePoint {
         let shown = |p: &Path| p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         let mut data = Vec::with_capacity(self.files.len());
         for (path, from) in &self.files {
+            if !inside(&self.root, path) {
+                let why = if path.parent().is_some_and(|d| d.is_dir()) {
+                    "it is a link that points outside the config folder"
+                } else {
+                    "its folder is no longer there"
+                };
+                return Err(format!("{}: {why}. Nothing was changed.", shown(path)));
+            }
             refuse_read_only(path).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?;
             data.push(std::fs::read(from).map_err(|e| format!("{}: {e}. Nothing was changed.", shown(path)))?);
         }
@@ -740,6 +753,7 @@ struct Building {
     settings: Vec<Setting>,
     claimed: HashSet<PathBuf>,
     unreadable: Vec<PathBuf>,
+    root: PathBuf,
 }
 
 impl Building {
@@ -772,7 +786,7 @@ impl Building {
                     m, cf, path: r.path, key: r.key, label: r.label, hay: r.hay, value: r.value, rec: None, feature: None,
                     locked: r.locked, layout: r.layout,
                 }));
-                self.files.push(ConfigFile { path: path.clone(), raw: p.raw, comments: p.comments, backup: None, warned: false,
+                self.files.push(ConfigFile { path: path.clone(), root: self.root.clone(), raw: p.raw, comments: p.comments, backup: None, warned: false,
                                              indent: p.indent, stamp: Some(p.stamp), hash: Some(p.hash) });
                 info.files.push(cf);
                 self.claimed.insert(path);
@@ -1054,7 +1068,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("skyblocker.json");
         std::fs::write(&path, "{}").unwrap();
-        let point = RestorePoint { stamp: "20261214_120000".into(), files: vec![(path.clone(), dir.path().join("missing.bak"))] };
+        let point = RestorePoint { stamp: "20261214_120000".into(), files: vec![(path.clone(), dir.path().join("missing.bak"))], root: dir.path().to_path_buf() };
         let err = point.restore().unwrap_err();
         assert!(err.ends_with("Nothing was changed."), "{err}");
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{}");
@@ -1356,6 +1370,28 @@ mod tests {
         assert!(ws.resolve(None, None).is_empty());
         ws.set_override(&key, None);
         assert_eq!(ws.conflicts().shared, 1);
+    }
+
+    #[test]
+    fn a_link_out_of_the_config_folder_is_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let target = outside.path().join("notes.json");
+        std::fs::write(&target, r#"{"keep": true}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("skyhanni")).unwrap();
+        let link = dir.path().join("skyhanni/config.json");
+        #[cfg(unix)]
+        let made = std::os::unix::fs::symlink(&target, &link);
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_file(&target, &link);
+        if made.is_err() {
+            return;
+        }
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        assert!(ws.find("SkyHanni", "chat.peekChat").is_none(), "the link was loaded");
+        assert_eq!(std::fs::read_to_string(&target).unwrap(), r#"{"keep": true}"#);
     }
 
     #[test]

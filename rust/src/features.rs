@@ -131,7 +131,7 @@ impl FeatureSet {
                         None => Vec::new(),
                         v => strings(v, &format!("{at}.old_ids"))?,
                     },
-                    slug: optional_string(spec.get("slug"), &format!("{at}.slug"))?,
+                    slug: optional_string(spec.get("slug"), &format!("{at}.slug"))?.map(|s| safe_slug(&s, &format!("{at}.slug"))).transpose()?,
                     curseforge,
                 },
             );
@@ -228,6 +228,11 @@ impl FeatureSet {
 
 pub fn choose(user_file: Option<&Path>, cache_file: Option<&Path>) -> (FeatureSet, Vec<String>) {
     let mut notes = Vec::new();
+    if user_file.is_none()
+        && let Some(path) = crate::prefs::portable_features_file().filter(|p| p.is_file())
+    {
+        notes.push(format!("Ignored {}: set SCM_PORTABLE_FEATURES to any value to use it.", path.display()));
+    }
     if let Some(path) = user_file.filter(|p| p.is_file()) {
         match read(path, Source::UserFile(path.to_path_buf())) {
             Ok(set) => return (set, notes),
@@ -281,6 +286,11 @@ fn keys_of(v: &Value, at: &str) -> Result<Keys, String> {
     }
 }
 
+fn safe_slug(s: &str, at: &str) -> Result<String, String> {
+    let ok = !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.');
+    if ok { Ok(s.to_string()) } else { Err(format!("{at}: \"{s}\" isn't a Modrinth slug")) }
+}
+
 fn safe_path(p: &str, at: &str) -> Result<(), String> {
     let path = Path::new(p);
     let ok = !p.is_empty()
@@ -326,6 +336,15 @@ fn object<'a>(v: Option<&'a Value>, at: &str) -> Result<&'a Map<String, Value>, 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_slug_that_is_not_a_modrinth_slug_is_refused() {
+        let text = r#"{"format": 1, "revision": 1, "game_versions": ["1.21.5"], "default_game_version": "1.21.5",
+            "areas": ["Misc"], "mods": {"Bad": {"files": ["bad.json"], "slug": "../evil?x=1"}},
+            "features": [{"area": "Misc", "name": "One", "mods": {"Bad": "on"}}]}"#;
+        let err = FeatureSet::parse(text, Source::BuiltIn).unwrap_err();
+        assert!(err.contains("isn't a Modrinth slug"), "{err}");
+    }
 
     #[test]
     fn builtin_is_valid() {
