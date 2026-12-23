@@ -280,6 +280,7 @@ impl App {
         let mut ws = Workspace::new(Arc::new(set), priority, overrides, &gv);
         ws.set_fallbacks(fallbacks);
         prefs::set_last_picks(&mut prefs, &ws.picks());
+        prefs::save_prefs(&prefs);
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();

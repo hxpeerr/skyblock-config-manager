@@ -261,8 +261,6 @@ jobs:
     name: Build (macOS)
     runs-on: macos-15
     timeout-minutes: 60
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v7
 
@@ -364,7 +362,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          files=(dist/SkyblockConfigManager.exe dist/SkyblockConfigManager.zip dist/SkyblockConfigManager-Linux.zip dist/SkyblockConfigManager-macOS.zip)
+          files=(dist/SkyblockConfigManager.exe dist/SkyblockConfigManager.zip dist/SkyblockConfigManager-Linux.zip)
+          [ -f dist/SkyblockConfigManager-macOS.zip ] && files+=(dist/SkyblockConfigManager-macOS.zip)
           for b in dist/*.sigstore.json; do [ -f "$b" ] && files+=("$b"); done
           if body=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body 2>/dev/null); then
             gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"

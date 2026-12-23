@@ -95,6 +95,17 @@ impl Feature {
     pub fn live(&self) -> bool {
         self.switches.len() > 1 && self.switches.values().any(|v| !v.is_empty())
     }
+
+    /// The mods that can actually switch this feature. A mod with no on/off setting for it is in
+    /// `switches` with an empty list, so it counts towards the feature being shared but is never a
+    /// pick, which is what lets "Off in every mod" turn the feature off.
+    pub fn pickable(&self) -> impl Iterator<Item = (&String, &Vec<usize>)> {
+        self.switches.iter().filter(|(_, v)| !v.is_empty())
+    }
+
+    fn first_pickable(&self) -> Option<usize> {
+        (0..self.switches.len()).find(|&i| self.switches.get_index(i).is_some_and(|(_, v)| !v.is_empty()))
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -288,6 +299,7 @@ impl Workspace {
             for (mod_name, sw) in &spec.mods {
                 let Some(info) = self.mods.get(mod_name).filter(|m| m.loaded() && !m.missing) else { continue };
                 if matches!(sw, SwitchSpec::NoSwitch) {
+                    switches.insert(mod_name.clone(), Vec::new());
                     continue;
                 }
                 for keys in switch_names(sw, &self.game_version) {
@@ -348,7 +360,7 @@ impl Workspace {
         for &fi in &live {
             let f = &self.features[fi];
             let pool = choices.entry(f.area.as_str()).or_default();
-            for m in f.switches.keys() {
+            for (m, _) in f.pickable() {
                 if !pool.contains(m) {
                     pool.push(m.clone());
                 }
@@ -383,15 +395,15 @@ impl Workspace {
         for fi in live {
             let f = &features[fi];
             let Some(owner) = owner.get(&f.area) else { continue };
-            let pick = |m: &str| f.switches.get_index_of(m);
+            let pick = |m: &str| f.switches.get_index_of(m).filter(|&i| f.switches.get_index(i).is_some_and(|(_, v)| !v.is_empty()));
             let choice = overrides.get(&f.key).map(String::as_str);
             let winner = match choice {
                 Some(OFF | LEAVE) => None,
                 Some(ov) if pick(ov).is_some() => pick(ov),
-                _ => Some(pick(owner).or_else(|| fallbacks.get(&f.key).and_then(|m| pick(m))).unwrap_or(0)),
+                _ => Some(pick(owner).or_else(|| fallbacks.get(&f.key).and_then(|m| pick(m))).unwrap_or_else(|| f.first_pickable().unwrap_or(0))),
             };
             let leave = choice == Some(LEAVE);
-            let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| Some(i) != winner));
+            let ranked = winner.into_iter().chain((0..f.switches.len()).filter(|&i| f.switches.get_index(i).is_some_and(|(_, v)| !v.is_empty()) && Some(i) != winner));
             for (rank, i) in ranked.enumerate() {
                 let (m, uids) = f.switches.get_index(i).expect("ranked from the switches");
                 for (j, &u) in uids.iter().enumerate() {
@@ -1454,7 +1466,7 @@ mod tests {
         let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
         ws.load(dir.path()).unwrap();
         for f in &ws.features {
-            assert!(f.switches.values().all(|v| !v.is_empty()), "{} kept an empty switch list", f.key);
+        assert!(f.pickable().all(|(_, v)| !v.is_empty()), "{} kept an empty switch list", f.key);
         }
     }
 

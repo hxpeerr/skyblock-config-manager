@@ -47,7 +47,7 @@ pub fn command(exe: &Path, config: &Path) -> String {
 /// Such a path is refused rather than silently changed.
 fn unsafe_path(p: &Path) -> bool {
     let s = p.to_string_lossy();
-    s.contains(['"', '$', '`']) || (cfg!(windows) && s.contains(['%', '^', '!']))
+    s.contains(['"', '$', '`']) || s.ends_with('\\') || (cfg!(windows) && s.contains(['%', '^', '!']))
 }
 
 pub fn is_ours(cmd: &str) -> bool {
@@ -195,8 +195,11 @@ mod tests {
 
     #[test]
     fn a_path_the_shell_would_change_is_refused() {
-        assert!(unsafe_path(Path::new("C:\\100%\\app.exe")));
-        assert!(unsafe_path(Path::new("C:\\a^b\\app.exe")));
+        assert_eq!(unsafe_path(Path::new("C:\\100%\\app.exe")), cfg!(windows));
+        assert_eq!(unsafe_path(Path::new("C:\\a^b\\app.exe")), cfg!(windows));
+        assert!(unsafe_path(Path::new("/home/u/$git/app")));
+        assert!(unsafe_path(Path::new("/home/u/a`b/app")));
+        assert!(unsafe_path(Path::new("C:\\a\\b\\")));
         assert!(!unsafe_path(Path::new("C:\\Games\\Skyblock tools\\app.exe")));
     }
 
