@@ -77,14 +77,21 @@ pub fn shown(entry: &Logged, loaded: Option<&Path>) -> String {
 }
 
 pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
+    run_with(arg, at_launch, false)
+}
+
+pub fn run_with(arg: Option<&str>, at_launch: bool, dry: bool) -> Vec<String> {
     let saved = prefs::load_prefs();
     let (set, notes) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
     let target = folder(arg, &saved);
     let mut lines = match &target {
-        Some(f) => apply(f, &saved, set, at_launch),
+        Some(f) => apply_with(f, &saved, set, at_launch, dry),
         None => vec![format!("{APP_TITLE} {VERSION}: no config folder. Run it as SkyblockConfigManager --apply <config folder>.")],
     };
     lines.extend(notes);
+    if dry {
+        return lines;
+    }
     let when = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     let at_start = at_launch || std::env::var_os("INST_MC_DIR").is_some_and(|v| !v.is_empty());
     let target = target.map(|f| std::path::absolute(&f).unwrap_or(f)).unwrap_or_default();
@@ -105,6 +112,10 @@ fn version_for(folder: &Path, saved: &Map<String, Value>, set: &FeatureSet) -> S
 }
 
 pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_launch: bool) -> Vec<String> {
+    apply_with(folder, saved, set, at_launch, false)
+}
+
+pub fn apply_with(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_launch: bool, dry: bool) -> Vec<String> {
     let head = format!("{APP_TITLE} {VERSION}");
     if !at_launch && instance::game_running(folder) {
         return vec![format!("{head}: Minecraft is running from this folder, so nothing was changed.")];
@@ -124,6 +135,13 @@ pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_laun
         notes.insert(0, format!("{head}: no conflicts in {}, nothing to change.", folder.display()));
         return notes;
     }
+    if dry {
+        let files: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f])
+            .map(|f| f.path.strip_prefix(folder).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
+        notes.insert(0, format!("{head}: would set {} to the recommended value in {}: {}. Nothing was written.",
+                                plural(done.len(), "setting"), plural(files.len(), "file"), files.join(", ")));
+        return notes;
+    }
     let commented: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f]).filter(|f| f.comments)
         .map(|f| f.path.strip_prefix(folder).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
     let (saved_files, errors) = ws.save();
@@ -139,6 +157,22 @@ pub fn apply(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at_laun
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dry_run_reports_without_writing() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        let odin = dir.path().join("odin/odin-config.json");
+        std::fs::write(&odin, r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let before = std::fs::read_to_string(&odin).unwrap();
+        let notes = apply_with(dir.path(), &Map::new(), FeatureSet::builtin(), true, true);
+        assert!(notes[0].contains("would set"), "{notes:?}");
+        assert!(notes[0].contains("Nothing was written"), "{notes:?}");
+        assert_eq!(std::fs::read_to_string(&odin).unwrap(), before, "the file is left alone");
+        let backups = std::fs::read_dir(dir.path()).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak_")).count();
+        assert_eq!(backups, 0, "no backup is made either");
+    }
 
     #[test]
     fn applies_the_picks_and_saves() {

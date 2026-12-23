@@ -24,7 +24,7 @@ use scm::text::{ago, and_list, fmt, plural, thousands};
 use scm::updates;
 use scm::value::{parse_value, py_str, type_name};
 use scm::versions::State;
-use scm::workspace::{Counts, RestorePoint, Setting, Workspace};
+use scm::workspace::{Counts, ModInfo, RestorePoint, Setting, Workspace};
 use scm::{APP_TITLE, LEAVE, OFF};
 
 use crate::theme::*;
@@ -36,6 +36,7 @@ mod chrome;
 mod dialogs;
 mod overview;
 mod priorities;
+mod qol;
 mod settings;
 mod tasks;
 
@@ -49,9 +50,11 @@ const FEATURES_EVERY: u64 = 6 * 3600;
 const SIDEBAR_WIDTH: f32 = 200.0;
 
 pub fn run() -> eframe::Result {
+    let saved = prefs::load_prefs();
+    let (w, h) = prefs::window_size(&saved).unwrap_or((1160.0, 760.0));
     let mut viewport = egui::ViewportBuilder::default()
         .with_title(APP_TITLE)
-        .with_inner_size([1160.0, 760.0])
+        .with_inner_size([w, h])
         .with_min_inner_size([920.0, 560.0]);
     if let Some(icon) = window_icon() {
         viewport = viewport.with_icon(icon);
@@ -94,10 +97,11 @@ enum Show {
     Conflicts,
     Unsaved,
     New,
+    Ignored,
 }
 
 impl Show {
-    const ALL: [Show; 4] = [Show::All, Show::Conflicts, Show::Unsaved, Show::New];
+    const ALL: [Show; 5] = [Show::All, Show::Conflicts, Show::Unsaved, Show::New, Show::Ignored];
 
     fn label(self) -> &'static str {
         match self {
@@ -105,7 +109,22 @@ impl Show {
             Show::Conflicts => "Conflicts",
             Show::Unsaved => "Unsaved changes",
             Show::New => "New since last time",
+            Show::Ignored => "Ignored",
         }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Show::All => "all",
+            Show::Conflicts => "conflicts",
+            Show::Unsaved => "unsaved",
+            Show::New => "new",
+            Show::Ignored => "ignored",
+        }
+    }
+
+    fn from_key(key: &str) -> Show {
+        Show::ALL.into_iter().find(|s| s.key() == key).unwrap_or_default()
     }
 }
 
@@ -150,6 +169,26 @@ enum Dialog {
     Error { title: String, text: String },
     Restore(Vec<RestorePoint>),
     JavaArgument(String),
+    SavePreview(Vec<SaveLine>),
+    Compare(Box<Compare>),
+    Wizard,
+}
+
+/// One file in the save preview: what it is called, how many settings change and where its backup goes.
+struct SaveLine {
+    name: String,
+    changes: usize,
+    backup: String,
+}
+
+#[derive(Default)]
+struct Compare {
+    other: PathBuf,
+    picks: Vec<(String, String, String)>,
+    only_here: usize,
+    only_there: usize,
+    conflicts_here: usize,
+    conflicts_there: usize,
 }
 
 enum Msg {
@@ -192,6 +231,17 @@ enum Action {
     RestartApp,
     OpenReleasePage,
     RequestSupport(String),
+    BulkSet(Kind, bool),
+    BulkRevert(Kind),
+    Ignore(usize),
+    OpenHistory,
+    JumpHistory(usize),
+    Compare,
+    CompareWith(PathBuf),
+    ReloadStale,
+    Reveal(PathBuf),
+    ExportReport,
+    FinishWizard,
 }
 
 pub struct App {
@@ -233,6 +283,17 @@ pub struct App {
     download: Option<Arc<Progress>>,
     installed: Option<PathBuf>,
     install_error: Option<String>,
+    ignored: HashSet<String>,
+    stale: Vec<usize>,
+    history_open: bool,
+    wizard: bool,
+    window: (f32, f32),
+    focus_search: bool,
+    backups: Option<PathBuf>,
+    stale_at: Instant,
+    views_dirty: bool,
+    views_at: Instant,
+    window_at: Instant,
 }
 
 fn agent_status() -> agent::Status {
@@ -284,6 +345,8 @@ impl App {
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
+        let wizard = !prefs::wizard_done(&prefs);
+        let window = prefs::window_size(&prefs).unwrap_or((1160.0, 760.0));
         let mut app = App {
             ws, prefs_base: saved, prefs, path_text: String::new(), tab: Tab::Overview, status: String::new(), activity: Vec::new(),
             shared: ListView { group: ALL.into(), ..Default::default() },
@@ -291,7 +354,11 @@ impl App {
             actions: Vec::new(), history: History::default(), seen_before: seen.clone(), seen, new_settings: HashSet::new(), descriptions: None, folders: None, scanning: false, hook: None, agent: agent_status(), tx, rx, checking: false, fetching_features: false, pending_set: None, generation: 0,
             counts: Default::default(), allow_close: false, ctx: ctx.clone(), release: None, release_error: None,
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
+            ignored: HashSet::new(), stale: Vec::new(), history_open: false,
+            wizard, window, focus_search: false, backups: None, stale_at: Instant::now(),
+            views_dirty: false, views_at: Instant::now(), window_at: Instant::now(),
         };
+        app.restore_views();
         for n in notes {
             app.log(&n);
         }
@@ -423,6 +490,9 @@ impl App {
         self.prefs.insert("config_dir".into(), Value::String(self.path_text.clone()));
         prefs::add_recent(&mut self.prefs, &folder);
         let new_here = self.use_folder_picks(&folder);
+        self.ignored = prefs::ignored(&self.prefs, &folder);
+        let ids = self.ignored.clone();
+        self.ws.set_ignored(&ids);
         let pinned = self.ws.pin_picks();
         let launches = self.read_launch_log();
         self.remember();
@@ -742,7 +812,7 @@ impl App {
             });
             return;
         }
-        self.save_checked();
+        self.save_preview();
     }
 
     fn save_checked(&mut self) {
@@ -778,6 +848,7 @@ impl App {
         }
         self.changed();
         if !saved.is_empty() {
+            self.backups = self.ws.folder.clone();
             self.log(&format!("Saved {}: {}. Originals are kept as .bak_* files.", plural(saved.len(), "file"), saved.join(", ")));
             if let [one] = saved.as_slice() {
                 self.say(&format!("Saved {one}. The original is kept as a .bak_* file."));
@@ -870,6 +941,21 @@ impl App {
                 Action::RequestSupport(name) => self.request_support(&name),
                 Action::Undo => self.step(true),
                 Action::Redo => self.step(false),
+                Action::BulkSet(kind, on) => self.bulk_set(kind, on),
+                Action::BulkRevert(kind) => self.bulk_revert(kind),
+                Action::Ignore(uid) => self.toggle_ignore(uid),
+                Action::OpenHistory => self.history_open = true,
+                Action::JumpHistory(at) => self.jump_history(at),
+                Action::Compare => self.open_compare(),
+                Action::CompareWith(other) => self.compare_with(other),
+                Action::ReloadStale => self.reload_stale(),
+                Action::Reveal(path) => Self::reveal(&path),
+                Action::ExportReport => self.export_report(),
+                Action::FinishWizard => {
+                    self.wizard = false;
+                    prefs::set_wizard_done(&mut self.prefs);
+                    self.save_prefs();
+                }
             }
         }
     }
@@ -886,7 +972,11 @@ impl App {
     }
 
     fn handle_close(&mut self, ctx: &egui::Context) {
-        if ctx.input(|i| i.viewport().close_requested()) && !self.allow_close && !self.ws.changed.is_empty() {
+        let closing = ctx.input(|i| i.viewport().close_requested());
+        if closing {
+            self.flush_views();
+        }
+        if closing && !self.allow_close && !self.ws.changed.is_empty() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if self.dialog.is_none() {
                 self.dialog = Some(Dialog::Confirm {
@@ -905,6 +995,9 @@ impl eframe::App for App {
         crate::theme::sync(&ctx);
         self.poll();
         self.handle_close(&ctx);
+        if self.wizard && self.dialog.is_none() {
+            self.dialog = Some(Dialog::Wizard);
+        }
         if self.edit.is_none() && self.dialog.is_none() {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::S)) {
                 self.actions.push(Action::Save);
@@ -915,6 +1008,17 @@ impl eframe::App for App {
                     self.actions.push(Action::Redo);
                 } else if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::Z)) {
                     self.actions.push(Action::Undo);
+                }
+                for (key, tab) in [(Key::Num1, Tab::Overview), (Key::Num2, Tab::Priorities), (Key::Num3, Tab::Shared), (Key::Num4, Tab::Unique), (Key::Num5, Tab::AppUpdates)] {
+                    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, key)) {
+                        self.tab = tab;
+                    }
+                }
+                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::R)) {
+                    self.actions.push(Action::ReloadStale);
+                }
+                if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::F)) {
+                    self.focus_search = true;
                 }
             }
         }
@@ -944,6 +1048,13 @@ impl eframe::App for App {
         }
         self.edit_dialog(&ctx);
         self.dialogs(&ctx);
+        self.save_preview_dialog(&ctx);
+        self.compare_dialog(&ctx);
+        self.wizard_dialog(&ctx);
+        self.history_dialog(&ctx);
+        self.track_window(&ctx);
+        self.check_stale();
+        self.save_views();
         self.run_actions();
     }
 }

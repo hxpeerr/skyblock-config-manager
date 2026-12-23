@@ -174,6 +174,76 @@ pub fn start_folders(prefs: &mut Map<String, Value>, now: u64) {
     }
 }
 
+const VIEWS: &str = "views";
+const IGNORED: &str = "ignored";
+const WINDOW: &str = "window";
+
+/// The search text, group and filter a settings page had last time, so reopening the app keeps them.
+pub fn view(prefs: &Map<String, Value>, kind: &str) -> (String, String, String) {
+    let entry = prefs.get(VIEWS).and_then(|v| v.get(kind));
+    let text = |k: &str| entry.and_then(|e| e.get(k)).and_then(Value::as_str).unwrap_or_default().to_string();
+    (text("query"), text("group"), text("show"))
+}
+
+pub fn set_view(prefs: &mut Map<String, Value>, kind: &str, query: &str, group: &str, show: &str) {
+    let mut views = prefs.get(VIEWS).and_then(Value::as_object).cloned().unwrap_or_default();
+    views.insert(kind.into(), serde_json::json!({"query": query, "group": group, "show": show}));
+    prefs.insert(VIEWS.into(), Value::Object(views));
+}
+
+pub fn window_size(prefs: &Map<String, Value>) -> Option<(f32, f32)> {
+    let w = prefs.get(WINDOW)?.get("w")?.as_f64()? as f32;
+    let h = prefs.get(WINDOW)?.get("h")?.as_f64()? as f32;
+    (w >= 920.0 && h >= 560.0 && w <= 16384.0 && h <= 16384.0 && w.is_finite() && h.is_finite()).then_some((w, h))
+}
+
+pub fn set_window_size(prefs: &mut Map<String, Value>, w: f32, h: f32) {
+    if !w.is_finite() || !h.is_finite() || w < 920.0 || h < 560.0 || w > 16384.0 || h > 16384.0 {
+        return;
+    }
+    prefs.insert(WINDOW.into(), serde_json::json!({"w": (w.round() as u32), "h": (h.round() as u32)}));
+}
+
+fn ignored_key(mod_name: &str, key: &str) -> String {
+    serde_json::json!([mod_name, key]).to_string()
+}
+
+/// Settings the user marked as "not a conflict for me", per config folder.
+pub fn ignored(prefs: &Map<String, Value>, folder: &Path) -> std::collections::HashSet<String> {
+    let key = path_key(&folder.to_string_lossy());
+    prefs
+        .get(IGNORED)
+        .and_then(|v| v.get(&key))
+        .and_then(Value::as_array)
+        .map(|list| list.iter().filter_map(Value::as_str).map(str::to_string).collect())
+        .unwrap_or_default()
+}
+
+pub fn set_ignored(prefs: &mut Map<String, Value>, folder: &Path, set: &std::collections::HashSet<String>) {
+    let mut all = prefs.get(IGNORED).and_then(Value::as_object).cloned().unwrap_or_default();
+    let key = path_key(&folder.to_string_lossy());
+    if set.is_empty() {
+        all.shift_remove(&key);
+    } else {
+        let mut list: Vec<&String> = set.iter().collect();
+        list.sort();
+        all.insert(key, Value::Array(list.into_iter().map(|s| Value::String(s.clone())).collect()));
+    }
+    prefs.insert(IGNORED.into(), Value::Object(all));
+}
+
+pub fn ignore_id(mod_name: &str, key: &str) -> String {
+    ignored_key(mod_name, key)
+}
+
+pub fn wizard_done(prefs: &Map<String, Value>) -> bool {
+    prefs.get("wizard_done").and_then(Value::as_bool).unwrap_or(false)
+}
+
+pub fn set_wizard_done(prefs: &mut Map<String, Value>) {
+    prefs.insert("wizard_done".into(), Value::Bool(true));
+}
+
 fn stamp(prefs: &Map<String, Value>) -> String {
     let (priority, overrides, fallbacks) = last_picks(prefs);
     let text = Value::Array(vec![sorted(&priority), sorted(&overrides), sorted(&fallbacks)]).to_string();
@@ -338,6 +408,41 @@ fn first_config_dir(cwd: Option<PathBuf>, exe: Option<PathBuf>, appdata: Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn remembers_the_view_and_window_size() {
+        let mut prefs = Map::new();
+        assert_eq!(view(&prefs, "shared"), (String::new(), String::new(), String::new()));
+        set_view(&mut prefs, "shared", "map", "Dungeons", "conflicts");
+        assert_eq!(view(&prefs, "shared"), ("map".into(), "Dungeons".into(), "conflicts".into()));
+        assert_eq!(view(&prefs, "unique").0, "");
+        assert_eq!(window_size(&prefs), None);
+        set_window_size(&mut prefs, 1280.4, 800.6);
+        assert_eq!(window_size(&prefs), Some((1280.0, 801.0)));
+        set_window_size(&mut prefs, 100.0, 100.0);
+        assert_eq!(window_size(&prefs), Some((1280.0, 801.0)), "a size below the minimum is ignored");
+    }
+
+    #[test]
+    fn keeps_ignored_settings_per_folder() {
+        let mut prefs = Map::new();
+        let (a, b) = (Path::new("C:/one"), Path::new("C:/two"));
+        assert!(ignored(&prefs, a).is_empty());
+        let set = std::collections::HashSet::from([ignore_id("Odin", "dungeons.map")]);
+        set_ignored(&mut prefs, a, &set);
+        assert_eq!(ignored(&prefs, a), set);
+        assert!(ignored(&prefs, b).is_empty(), "another folder keeps its own list");
+        set_ignored(&mut prefs, a, &std::collections::HashSet::new());
+        assert!(ignored(&prefs, a).is_empty());
+    }
+
+    #[test]
+    fn the_wizard_runs_once() {
+        let mut prefs = Map::new();
+        assert!(!wizard_done(&prefs));
+        set_wizard_done(&mut prefs);
+        assert!(wizard_done(&prefs));
+    }
 
     #[test]
     fn the_portable_feature_set_needs_an_explicit_opt_in() {
