@@ -12,11 +12,17 @@ impl App {
         }
     }
 
-    pub(super) fn save_views(&mut self) {
+    pub(super) fn save_views(&mut self, ctx: &egui::Context) {
         let mut changed = false;
         for (kind, view) in [("shared", &self.shared), ("unique", &self.unique)] {
+            let (old_q, old_g, old_s) = prefs::view(&self.prefs, kind);
+            let old = (
+                old_q,
+                if old_g.is_empty() { ALL.to_string() } else { old_g },
+                Show::from_key(&old_s).key().to_string(),
+            );
             let now = (view.query.clone(), view.group.clone(), view.show.key().to_string());
-            if prefs::view(&self.prefs, kind) != now {
+            if old != now {
                 prefs::set_view(&mut self.prefs, kind, &view.query, &view.group, view.show.key());
                 changed = true;
             }
@@ -24,8 +30,14 @@ impl App {
         if changed {
             self.views_dirty = true;
         }
-        if self.views_dirty && self.views_at.elapsed() >= std::time::Duration::from_secs(1) {
-            self.flush_views();
+        if self.views_dirty {
+            let wait = std::time::Duration::from_secs(1);
+            let elapsed = self.views_at.elapsed();
+            if elapsed >= wait {
+                self.flush_views();
+            } else {
+                ctx.request_repaint_after(wait - elapsed);
+            }
         }
     }
 
@@ -61,20 +73,19 @@ impl App {
 
     /// Remembers the window size once it settles, so the next launch opens the same size.
     pub(super) fn track_window(&mut self, ctx: &egui::Context) {
-        let size = ctx.input(|i| i.viewport().inner_rect.map(|r| r.size())).unwrap_or_default();
-        if size.x < 1.0 || size.y < 1.0 {
+        let (size, maxed, minimized, dragging) = ctx.input(|i| {
+            let vp = i.viewport();
+            let size = vp.inner_rect.map(|r| r.size()).unwrap_or_default();
+            (size, vp.maximized == Some(true), vp.minimized == Some(true), i.pointer.any_down())
+        });
+        if maxed || minimized || dragging || size.x < 1.0 || size.y < 1.0 {
             return;
         }
         let rounded = (size.x.round(), size.y.round());
         if rounded == (self.window.0.round(), self.window.1.round()) {
             return;
         }
-        let dragging = ctx.input(|i| i.pointer.any_down());
-        if dragging && self.window_at.elapsed() < std::time::Duration::from_secs(1) {
-            return;
-        }
         self.window = rounded;
-        self.window_at = Instant::now();
         prefs::set_window_size(&mut self.prefs, rounded.0, rounded.1);
         self.save_prefs();
     }
@@ -107,8 +118,9 @@ impl App {
             });
             return;
         }
-        self.load_now(&folder.to_string_lossy());
-        self.note("Reloaded the files that changed on disk.");
+        if self.load_now(&folder.to_string_lossy()) {
+            self.note("Reloaded the files that changed on disk.");
+        }
     }
 
     pub(super) fn toggle_ignore(&mut self, uid: usize) {
@@ -174,12 +186,16 @@ impl App {
     }
 
     pub(super) fn jump_history(&mut self, at: usize) {
-        let Some(batch) = self.history.undo.get(at).cloned() else { return };
-        let n = batch.len();
-        for (uid, before, _) in &batch {
-            let _ = self.ws.set_value(*uid, before.clone());
+        if at >= self.history.undo.len() {
+            return;
         }
-        self.history.undo.truncate(at);
+        let mut n = 0usize;
+        for batch in self.history.undo.drain(at..).rev() {
+            n += batch.len();
+            for (uid, before, _) in batch.into_iter().rev() {
+                let _ = self.ws.set_value(uid, before);
+            }
+        }
         self.history.redo.clear();
         self.changed();
         self.note(&format!("Went back past {}.", plural(n, "change")));
@@ -193,19 +209,23 @@ impl App {
 
     pub(super) fn compare_with(&mut self, other: PathBuf) {
         let set = Arc::clone(&self.ws.set);
-        let (priority, overrides, fallbacks) = self.ws.picks();
-        let mut there = Workspace::new(set, priority.clone(), overrides.clone(), &self.ws.game_version);
-        there.set_fallbacks(fallbacks.clone());
+        let version = instance::game_version(&other)
+            .map(|(v, _)| set.closest_version(&v).to_string())
+            .unwrap_or_else(|| self.ws.game_version.clone());
+        let (there_priority, there_overrides, there_fallbacks) = prefs::folder_picks(&self.prefs, &other).unwrap_or_default();
+        let mut there = Workspace::new(set, there_priority, there_overrides, &version);
+        there.set_fallbacks(there_fallbacks);
         if let Err(e) = there.load(&other) {
             self.dialog = Some(Dialog::Error { title: "Can't compare".into(), text: e });
             return;
         }
-        let there_ignored = prefs::ignored(&self.prefs, &other);
+        let there_folder = there.folder.clone().unwrap_or_else(|| other.clone());
+        let there_ignored = prefs::ignored(&self.prefs, &there_folder);
         there.set_ignored(&there_ignored);
         let mine = self.ws.picks();
         let there_picks = there.picks();
         let mut picks = Vec::new();
-        let mut areas: Vec<&String> = priority.keys().chain(there_picks.0.keys()).collect();
+        let mut areas: Vec<&String> = mine.0.keys().chain(there_picks.0.keys()).collect();
         areas.sort();
         areas.dedup();
         for area in areas {
@@ -218,7 +238,7 @@ impl App {
         let here_mods: HashSet<&str> = self.ws.mods.values().filter(|m| m.loaded()).map(|m| m.name.as_str()).collect();
         let there_mods: HashSet<&str> = there.mods.values().filter(|m| m.loaded()).map(|m| m.name.as_str()).collect();
         let data = Compare {
-            other,
+            other: there_folder,
             picks,
             only_here: here_mods.difference(&there_mods).count(),
             only_there: there_mods.difference(&here_mods).count(),
@@ -242,7 +262,10 @@ impl App {
     }
 
     fn report(&self, folder: &Path) -> String {
-        let cell = |text: &str| format!("`{}`", text.replace('`', "'").replace(['\r', '\n'], " ").replace('|', "\\|"));
+        let cell = |text: &str| {
+            let clean = text.replace('`', "'").replace(['\r', '\n'], " ").replace('|', "\\|");
+            if clean.is_empty() { "—".to_string() } else { format!("`{clean}`") }
+        };
         let counts = self.ws.conflicts();
         let mut out = String::new();
         out.push_str(&format!("# {} {}\n\n", APP_TITLE, scm::VERSION));

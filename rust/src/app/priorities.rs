@@ -150,7 +150,7 @@ impl App {
                                     };
                                     let combo = egui::ComboBox::from_id_salt(("use", &f.key)).selected_text(shown).width(210.0).show_ui(ui, |ui| {
                                         ui.selectable_value(&mut picked, follow.clone(), &follow);
-                                        for m in f.switches.keys() {
+                                        for (m, _) in f.pickable() {
                                             ui.selectable_value(&mut picked, m.clone(), m);
                                         }
                                         ui.selectable_value(&mut picked, OFF_LABEL.to_string(), OFF_LABEL);
@@ -174,7 +174,7 @@ impl App {
                                     row.col(|ui| {
                                         row_line(ui, pad);
                                         let left = self.ws.overrides.get(&f.key).is_some_and(|o| o == LEAVE);
-                                        let losers: Vec<&str> = f.switches.keys().filter(|m| !left && Some(*m) != f.winner.as_ref()).map(String::as_str).collect();
+                                        let losers: Vec<&str> = f.pickable().map(|(m, _)| m).filter(|m| !left && Some(*m) != f.winner.as_ref()).map(String::as_str).collect();
                                         let text = if losers.is_empty() { "—".to_string() } else { losers.join(", ") };
                                         ui.add(egui::Label::new(RichText::new(text).color(pal().muted)).truncate());
                                     });

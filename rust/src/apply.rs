@@ -129,26 +129,36 @@ pub fn apply_with(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at
     if let Err(e) = ws.load(folder) {
         return vec![format!("{head}: {e}")];
     }
+    let root = ws.folder.as_deref().unwrap_or(folder);
+    let ignored = prefs::ignored(&saved, root);
+    if !ignored.is_empty() {
+        ws.set_ignored(&ignored);
+    }
     let mut notes: Vec<String> = ws.mods.values().flat_map(|m| m.errors.iter().map(move |e| format!("{}: couldn't read {e}", m.name))).collect();
     let done = ws.resolve(None, None);
     if done.is_empty() {
-        notes.insert(0, format!("{head}: no conflicts in {}, nothing to change.", folder.display()));
+        notes.insert(0, format!("{head}: no conflicts in {}, nothing to change.", root.display()));
         return notes;
     }
     if dry {
         let files: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f])
-            .map(|f| f.path.strip_prefix(folder).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
+            .map(|f| f.path.strip_prefix(root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
         notes.insert(0, format!("{head}: would set {} to the recommended value in {}: {}. Nothing was written.",
                                 plural(done.len(), "setting"), plural(files.len(), "file"), files.join(", ")));
         return notes;
     }
     let commented: Vec<String> = ws.dirty_files().into_iter().map(|f| &ws.files[f]).filter(|f| f.comments)
-        .map(|f| f.path.strip_prefix(folder).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
+        .map(|f| f.path.strip_prefix(root).unwrap_or(&f.path).to_string_lossy().replace('\\', "/")).collect();
     let (saved_files, errors) = ws.save();
-    notes.insert(0, format!("{head}: set {} to the recommended value in {}: {}. The originals are kept as .bak_* files.",
-                            plural(done.len(), "setting"), plural(saved_files.len(), "file"), saved_files.join(", ")));
-    if !commented.is_empty() {
-        notes.push(format!("Comments were removed from {}.", commented.join(", ")));
+    if saved_files.is_empty() {
+        notes.insert(0, format!("{head}: couldn't save changes in {}.", root.display()));
+    } else {
+        notes.insert(0, format!("{head}: set {} to the recommended value in {}: {}. The originals are kept as .bak_* files.",
+                                plural(done.len(), "setting"), plural(saved_files.len(), "file"), saved_files.join(", ")));
+    }
+    let commented_saved: Vec<String> = commented.into_iter().filter(|f| saved_files.contains(f)).collect();
+    if !commented_saved.is_empty() {
+        notes.push(format!("Comments were removed from {}.", commented_saved.join(", ")));
     }
     notes.extend(errors.into_iter().map(|e| format!("Couldn't save {e}")));
     notes
@@ -172,6 +182,23 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&odin).unwrap(), before, "the file is left alone");
         let backups = std::fs::read_dir(dir.path()).unwrap().filter(|e| e.as_ref().unwrap().file_name().to_string_lossy().contains(".bak_")).count();
         assert_eq!(backups, 0, "no backup is made either");
+    }
+
+    #[test]
+    fn ignored_settings_are_left_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config");
+        std::fs::create_dir_all(config.join("odin")).unwrap();
+        std::fs::write(config.join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::write(config.join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let mut saved = Map::new();
+        saved.insert("priority".into(), serde_json::json!({"Dungeons": "Odin"}));
+        let ignored = std::collections::HashSet::from([prefs::ignore_id("Skyblocker", "dungeons.dungeonMap.enableMap")]);
+        prefs::set_ignored(&mut saved, &config, &ignored);
+        let out = apply_with(&config, &saved, FeatureSet::builtin(), false, false);
+        assert!(out[0].contains("nothing to change"), "{out:?}");
+        let text: Value = serde_json::from_str(&std::fs::read_to_string(config.join("skyblocker.json")).unwrap()).unwrap();
+        assert_eq!(text["dungeons"]["dungeonMap"]["enableMap"], true);
     }
 
     #[test]

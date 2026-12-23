@@ -51,9 +51,17 @@ fn unsafe_path(p: &Path) -> bool {
 }
 
 pub fn is_ours(cmd: &str) -> bool {
-    let cmd = cmd.trim().to_lowercase();
+    let trimmed = cmd.trim();
+    if !trimmed.to_lowercase().contains(" --apply") {
+        return false;
+    }
+    let Some(exe_path) = command_exe(trimmed) else {
+        return false;
+    };
+    let name = exe_path.to_string_lossy().rsplit(['/', '\\']).next().unwrap_or_default().to_lowercase();
+    let stem = name.strip_suffix(".exe").unwrap_or(&name);
     let exe = std::env::current_exe().ok().and_then(|e| e.file_name().map(|n| n.to_string_lossy().to_lowercase()));
-    cmd.contains(" --apply") && (cmd.contains("skyblockconfigmanager") || exe.is_some_and(|e| cmd.contains(&e)))
+    stem == "skyblockconfigmanager" || exe.is_some_and(|e| name == e)
 }
 
 pub fn command_exe(cmd: &str) -> Option<PathBuf> {
@@ -265,6 +273,8 @@ mod tests {
         assert!(is_ours("\"C:\\Tools\\SkyblockConfigManager.exe\" --apply"));
         assert!(is_ours(&command(Path::new("/opt/SkyblockConfigManager"), Path::new("/home/me/.local/share/PrismLauncher/instances/a b/minecraft/config"))));
         assert!(!is_ours("backup.cmd --apply"));
+        assert!(!is_ours("\"C:\\Games\\App\\other.exe\" --apply"));
+        assert!(!is_ours("--apply \"D:\\mc\\config\""));
     }
 
     #[test]

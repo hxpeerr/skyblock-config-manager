@@ -293,7 +293,6 @@ pub struct App {
     stale_at: Instant,
     views_dirty: bool,
     views_at: Instant,
-    window_at: Instant,
 }
 
 fn agent_status() -> agent::Status {
@@ -356,7 +355,7 @@ impl App {
             checking_app: false, checked_app: false, download: None, installed: None, install_error: None,
             ignored: HashSet::new(), stale: Vec::new(), history_open: false,
             wizard, window, focus_search: false, backups: None, stale_at: Instant::now(),
-            views_dirty: false, views_at: Instant::now(), window_at: Instant::now(),
+            views_dirty: false, views_at: Instant::now(),
         };
         app.restore_views();
         for n in notes {
@@ -375,7 +374,9 @@ impl App {
             });
         }
         match found {
-            Some(folder) => app.load_now(&folder.to_string_lossy()),
+            Some(folder) => {
+                app.load_now(&folder.to_string_lossy());
+            }
             None => app.say("Choose your Minecraft config folder to begin."),
         }
         app.check_features(false);
@@ -469,7 +470,7 @@ impl App {
         self.load_now(&folder);
     }
 
-    fn load_now(&mut self, folder: &str) {
+    fn load_now(&mut self, folder: &str) -> bool {
         let t0 = Instant::now();
         if let Some(set) = self.pending_set.take() {
             self.ws.set_feature_set(set);
@@ -478,11 +479,15 @@ impl App {
         }
         if let Err(e) = self.ws.load(&PathBuf::from(folder)) {
             self.dialog = Some(Dialog::Error { title: "Can't open folder".into(), text: e });
-            return;
+            return false;
         }
         self.edit = None;
         self.history = History::default();
+        self.stale.clear();
         let folder = self.ws.folder.clone().unwrap_or_default();
+        if self.backups.as_deref().is_some_and(|b| !scm::fsutil::same_path(b, &folder)) {
+            self.backups = None;
+        }
         self.follow_instance_version(&folder);
         self.hook = prism::find(&folder);
         self.agent = agent_status();
@@ -555,6 +560,7 @@ impl App {
         self.changed();
         let found = self.ws.mods.values().filter(|m| m.loaded()).count();
         self.note(&format!("Loaded {} from {} in {:.2}s.", plural(self.ws.settings.len(), "setting"), plural(found, "mod"), t0.elapsed().as_secs_f64()));
+        true
     }
 
     fn read_launch_log(&mut self) -> Vec<String> {
@@ -998,7 +1004,7 @@ impl eframe::App for App {
         if self.wizard && self.dialog.is_none() {
             self.dialog = Some(Dialog::Wizard);
         }
-        if self.edit.is_none() && self.dialog.is_none() {
+        if self.edit.is_none() && self.dialog.is_none() && !self.history_open {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::S)) {
                 self.actions.push(Action::Save);
             }
@@ -1018,6 +1024,9 @@ impl eframe::App for App {
                     self.actions.push(Action::ReloadStale);
                 }
                 if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::F)) {
+                    if !matches!(self.tab, Tab::Shared | Tab::Unique) {
+                        self.tab = Tab::Shared;
+                    }
                     self.focus_search = true;
                 }
             }
@@ -1054,7 +1063,7 @@ impl eframe::App for App {
         self.history_dialog(&ctx);
         self.track_window(&ctx);
         self.check_stale();
-        self.save_views();
+        self.save_views(&ctx);
         self.run_actions();
     }
 }
