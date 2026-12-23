@@ -120,12 +120,23 @@ impl App {
                 if w::icon_button(ui, Icon::Undo, !self.history.undo.is_empty(), "Undo").on_hover_text(format!("Undo ({undo_key})")).clicked() {
                     self.actions.push(Action::Undo);
                 }
+                if w::icon_button(ui, Icon::Grid, !self.history.undo.is_empty(), "History").on_hover_text("See every change you made and go back to an earlier state.").clicked() {
+                    self.actions.push(Action::OpenHistory);
+                }
                 ui.add_space(16.0);
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 3.0;
                         ui.add(egui::Label::new(title(heading, 22.0)).truncate());
                         ui.add(egui::Label::new(muted(sub)).truncate());
+                    });
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        if w::secondary(ui, self.ws.folder.is_some(), "Report").on_hover_text("Write a Markdown report of this folder.").clicked() {
+                            self.actions.push(Action::ExportReport);
+                        }
+                        if w::secondary(ui, self.ws.folder.is_some(), "Compare").on_hover_text("Compare this folder with another config folder.").clicked() {
+                            self.actions.push(Action::Compare);
+                        }
                     });
                 });
             });
@@ -142,6 +153,20 @@ impl App {
                 }
                 if self.checking || self.checking_app || self.fetching_features || self.download.is_some() {
                     ui.add(egui::Spinner::new().size(13.0).color(pal().muted));
+                }
+                if !self.stale.is_empty() {
+                    let n = self.stale.len();
+                    if w::secondary(ui, true, strong(format!("Reload {}", plural(n, "changed file"))))
+                        .on_hover_text("These files changed on disk since they were loaded.")
+                        .clicked()
+                    {
+                        self.actions.push(Action::ReloadStale);
+                    }
+                }
+                if let Some(folder) = self.backups.clone()
+                    && w::secondary(ui, true, "Backups").on_hover_text("Open the folder that holds the .bak_* files.").clicked()
+                {
+                    self.actions.push(Action::Reveal(folder));
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     ui.add(egui::Label::new(muted(&self.status).size(13.0)).truncate());

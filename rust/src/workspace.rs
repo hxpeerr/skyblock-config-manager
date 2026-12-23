@@ -42,11 +42,12 @@ pub struct Setting {
     pub feature: Option<usize>,
     pub locked: bool,
     pub layout: bool,
+    pub ignored: bool,
 }
 
 impl Setting {
     pub fn is_conflict(&self) -> bool {
-        self.rec.as_ref().is_some_and(|r| !same(&self.value, r))
+        !self.ignored && self.rec.as_ref().is_some_and(|r| !same(&self.value, r))
     }
 
     pub fn shared(&self) -> bool {
@@ -480,6 +481,25 @@ impl Workspace {
         self.recompute();
     }
 
+    /// Marks the settings whose `mod\u{1f}key` id is in `ids` as ignored, so they stop counting as conflicts.
+    pub fn set_ignored(&mut self, ids: &std::collections::HashSet<String>) {
+        for u in 0..self.settings.len() {
+            let s = &self.settings[u];
+            let id = format!("{}\u{1f}{}", self.mods[s.m].name, s.key);
+            self.settings[u].ignored = ids.contains(&id);
+        }
+        self.recompute();
+    }
+
+    /// How many unsaved changes each dirty file holds, for the save preview.
+    pub fn changed_per_file(&self) -> Vec<(usize, usize)> {
+        let mut counts = vec![0usize; self.files.len()];
+        for &u in self.changed.keys() {
+            counts[self.settings[u].cf] += 1;
+        }
+        counts.iter().enumerate().filter(|(_, n)| **n > 0).map(|(f, n)| (f, *n)).collect()
+    }
+
     pub fn conflicts(&self) -> Counts {
         let mut c = Counts { by_mod: vec![0; self.mods.len()], by_area: vec![0; self.set.areas.len()],
                              by_feature: vec![0; self.features.len()], shared: 0, unique: 0 };
@@ -796,7 +816,7 @@ impl Building {
                 let cf = self.files.len();
                 self.settings.extend(p.rows.into_iter().map(|r| Setting {
                     m, cf, path: r.path, key: r.key, label: r.label, hay: r.hay, value: r.value, rec: None, feature: None,
-                    locked: r.locked, layout: r.layout,
+                    locked: r.locked, layout: r.layout, ignored: false,
                 }));
                 self.files.push(ConfigFile { path: path.clone(), root: self.root.clone(), raw: p.raw, comments: p.comments, backup: None, warned: false,
                                              indent: p.indent, stamp: Some(p.stamp), hash: Some(p.hash) });
@@ -823,6 +843,45 @@ impl Building {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn two_mods_sharing_a_map() -> (tempfile::TempDir, Workspace) {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("skyblocker.json"), r#"{"dungeons": {"dungeonMap": {"enableMap": true}}}"#).unwrap();
+        std::fs::create_dir_all(dir.path().join("odin")).unwrap();
+        std::fs::write(dir.path().join("odin/odin-config.json"), r#"[{"name": "Dungeon Map", "enabled": true}]"#).unwrap();
+        let set = Arc::new(FeatureSet::builtin());
+        let mut ws = Workspace::new(Arc::clone(&set), HashMap::new(), HashMap::new(), &set.default_game_version);
+        ws.load(dir.path()).unwrap();
+        (dir, ws)
+    }
+
+    #[test]
+    fn ignored_settings_stop_counting_as_conflicts() {
+        let (_dir, mut ws) = two_mods_sharing_a_map();
+        let before = ws.conflicts().shared;
+        assert!(before > 0, "both dungeon maps are on, so one is a conflict");
+        let ids: std::collections::HashSet<String> = ws
+            .settings
+            .iter()
+            .filter(|s| s.is_conflict())
+            .map(|s| format!("{}\u{1f}{}", ws.mods[s.m].name, s.key))
+            .collect();
+        ws.set_ignored(&ids);
+        assert_eq!(ws.conflicts().shared, 0);
+        assert!(ws.settings.iter().all(|s| !s.is_conflict()));
+        ws.set_ignored(&std::collections::HashSet::new());
+        assert_eq!(ws.conflicts().shared, before, "clearing the list brings the conflicts back");
+    }
+
+    #[test]
+    fn counts_unsaved_changes_per_file() {
+        let (_dir, mut ws) = two_mods_sharing_a_map();
+        let done = ws.resolve(None, None);
+        assert!(!done.is_empty());
+        let per = ws.changed_per_file();
+        assert_eq!(per.iter().map(|(_, n)| n).sum::<usize>(), ws.changed.len());
+        assert!(per.iter().all(|(f, n)| *n > 0 && *f < ws.files.len()));
+    }
 
     #[test]
     fn a_new_feature_set_never_leaves_settings_pointing_at_old_features() {

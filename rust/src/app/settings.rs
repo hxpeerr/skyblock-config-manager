@@ -2,7 +2,7 @@ use super::*;
 
 impl App {
     pub(super) fn settings_tab(&mut self, ui: &mut egui::Ui, kind: Kind) {
-        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, descriptions, .. } = self;
+        let App { ws, shared, unique, actions, generation, edit, dialog, new_settings, descriptions, focus_search, .. } = self;
         let (generation, busy) = (*generation, edit.is_some() || dialog.is_some());
         let (view, source, group_label, all_label) = match kind {
             Kind::Shared => (shared, &ws.shared, "Area", "All areas"),
@@ -25,7 +25,8 @@ impl App {
         ui.horizontal(|ui| {
             let width = (ui.available_width() - 400.0).clamp(200.0, 340.0);
             let search = w::search_field(ui, &mut view.query, "Search settings", width);
-            if !busy && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::F)) {
+            let wanted = std::mem::take(focus_search);
+            if !busy && (wanted || ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, Key::F))) {
                 search.request_focus();
             }
             searching = search.has_focus() || search.lost_focus();
@@ -64,6 +65,7 @@ impl App {
                         Show::Conflicts => s.is_conflict(),
                         Show::Unsaved => ws.changed.contains_key(&u),
                         Show::New => new_settings.contains(&u),
+                        Show::Ignored => s.ignored,
                     };
                     shown
                         && (view.group == ALL || g == view.group)
@@ -107,6 +109,15 @@ impl App {
                         let revert = w::secondary(ui, selected_changed, "Revert");
                         if revert.on_hover_text("Put back the value this setting had when it was loaded.").clicked() && let Some(u) = selected_uid {
                             actions.push(Action::Revert(u));
+                        }
+                        if w::secondary(ui, !rows.is_empty(), "All off").on_hover_text("Switch every setting in these rows off.").clicked() {
+                            actions.push(Action::BulkSet(kind, false));
+                        }
+                        if w::secondary(ui, !rows.is_empty(), "All on").on_hover_text("Switch every setting in these rows on.").clicked() {
+                            actions.push(Action::BulkSet(kind, true));
+                        }
+                        if w::secondary(ui, !rows.is_empty(), "Revert all").on_hover_text("Put every setting in these rows back to the value it had when it was loaded.").clicked() {
+                            actions.push(Action::BulkRevert(kind));
                         }
                         ui.add_space(8.0);
                         ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
@@ -214,6 +225,17 @@ impl App {
                     let resp = row.response().on_hover_ui(|ui| {
                         let about = descriptions.get_or_insert_with(load_descriptions).get(&ws.mods[s.m].name, &s.key);
                         setting_tip(ui, ws, about, uid, new);
+                    });
+                    resp.context_menu(|ui| {
+                        if ui.button("Show in Explorer").clicked() {
+                            actions.push(Action::Reveal(ws.files[s.cf].path.clone()));
+                        }
+                        if ui.button(if s.ignored { "Count as a conflict again" } else { "Ignore this setting" }).clicked() {
+                            actions.push(Action::Ignore(uid));
+                        }
+                        if ws.changed.contains_key(&uid) && ui.button("Revert").clicked() {
+                            actions.push(Action::Revert(uid));
+                        }
                     });
                     let on_switch = |pos: Option<egui::Pos2>| switch.is_some_and(|r| pos.is_some_and(|p| r.contains(p)));
                     if on_switch(resp.hover_pos()) {

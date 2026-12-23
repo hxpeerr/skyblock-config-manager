@@ -60,6 +60,7 @@ impl App {
     fn restore_dialog(&mut self, ctx: &egui::Context) {
         let Some(Dialog::Restore(points)) = &self.dialog else { return };
         let (mut picked, mut close) = (None, false);
+        let mut reveal: Option<PathBuf> = None;
         let modal = egui::Modal::new(Id::unique("restore")).frame(modal_frame()).show(ctx, |ui| {
             ui.set_width(540.0);
             ui.label(title("Restore a backup", 17.0));
@@ -95,12 +96,19 @@ impl App {
                 if w::secondary(ui, true, "Cancel").clicked() {
                     close = true;
                 }
+                if w::secondary(ui, true, "Open backup folder").clicked()
+                    && let Some(dir) = points.first().and_then(|p| p.files.first()).and_then(|(f, _)| f.parent())
+                {
+                    reveal = Some(dir.to_path_buf());
+                }
             });
         });
         if modal.should_close() {
             close = true;
         }
-        if let Some(i) = picked {
+        if let Some(dir) = reveal {
+            self.actions.push(Action::Reveal(dir));
+        } else if let Some(i) = picked {
             if let Some(Dialog::Restore(mut points)) = self.dialog.take() {
                 self.ask_restore(points.swap_remove(i));
             }
