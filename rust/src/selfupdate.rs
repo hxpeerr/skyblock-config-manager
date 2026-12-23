@@ -252,13 +252,26 @@ pub fn download(asset: &Asset, dest: &Path, progress: &Progress) -> Result<(), S
         let _ = fs::remove_file(dest);
         return Err(format!("the download stopped early ({done} of {} bytes)", asset.size));
     }
-    if let Some(digest) = &asset.digest {
-        let expected = digest.strip_prefix("sha256:").unwrap_or(digest);
-        let actual = sha256_file(dest).map_err(|e| e.to_string())?;
-        if !actual.eq_ignore_ascii_case(expected) {
+    verify_digest(asset, dest)
+}
+
+/// Refuses a download GitHub lists no checksum for, and one that doesn't match it.
+fn verify_digest(asset: &Asset, dest: &Path) -> Result<(), String> {
+    let Some(digest) = &asset.digest else {
+        let _ = fs::remove_file(dest);
+        return Err("GitHub doesn't list a checksum for this download, so it wasn't used".into());
+    };
+    let expected = digest.strip_prefix("sha256:").unwrap_or(digest);
+    let actual = match sha256_file(dest) {
+        Ok(a) => a,
+        Err(e) => {
             let _ = fs::remove_file(dest);
-            return Err("the download doesn't match the checksum GitHub lists for it, so it wasn't used".into());
+            return Err(e.to_string());
         }
+    };
+    if !actual.eq_ignore_ascii_case(expected) {
+        let _ = fs::remove_file(dest);
+        return Err("the download doesn't match the checksum GitHub lists for it, so it wasn't used".into());
     }
     Ok(())
 }
@@ -519,6 +532,34 @@ mod tests {
         let r = parse_release(&v).unwrap();
         assert_eq!(r.asset("a.zip").unwrap().digest.as_deref(), Some("sha256:abc"));
         assert_eq!(r.asset("b.zip").unwrap().digest, None);
+    }
+
+    #[test]
+    fn a_download_without_a_checksum_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("x");
+        std::fs::write(&p, b"abc").unwrap();
+        let asset = Asset { name: "x".into(), size: 3, url: "https://x".into(), digest: None };
+        assert!(verify_digest(&asset, &p).is_err());
+        assert!(!p.exists(), "the file was kept");
+    }
+
+    #[test]
+    fn a_download_that_does_not_match_its_checksum_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let p = dir.path().join("x");
+        std::fs::write(&p, b"abc").unwrap();
+        let bad = Asset { name: "x".into(), size: 3, url: "https://x".into(), digest: Some("sha256:00".into()) };
+        assert!(verify_digest(&bad, &p).is_err());
+        assert!(!p.exists(), "the file was kept");
+        std::fs::write(&p, b"abc").unwrap();
+        let good = Asset {
+            name: "x".into(),
+            size: 3,
+            url: "https://x".into(),
+            digest: Some("sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into()),
+        };
+        assert!(verify_digest(&good, &p).is_ok());
     }
 
     #[test]

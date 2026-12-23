@@ -78,12 +78,13 @@ pub fn shown(entry: &Logged, loaded: Option<&Path>) -> String {
 
 pub fn run(arg: Option<&str>, at_launch: bool) -> Vec<String> {
     let saved = prefs::load_prefs();
-    let (set, _) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
+    let (set, notes) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
     let target = folder(arg, &saved);
-    let lines = match &target {
+    let mut lines = match &target {
         Some(f) => apply(f, &saved, set, at_launch),
         None => vec![format!("{APP_TITLE} {VERSION}: no config folder. Run it as SkyblockConfigManager --apply <config folder>.")],
     };
+    lines.extend(notes);
     let when = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     let at_start = at_launch || std::env::var_os("INST_MC_DIR").is_some_and(|v| !v.is_empty());
     let target = target.map(|f| std::path::absolute(&f).unwrap_or(f)).unwrap_or_default();

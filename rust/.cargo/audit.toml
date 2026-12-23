@@ -1,0 +1,10 @@
+[advisories]
+# Unmaintained, not vulnerable. chrono formats and parses the timestamps in backup names and the
+# activity log; the zbus crates arrive through the Linux desktop stack. Replacing them is tracked
+# separately, so they are ignored here rather than failing every build.
+ignore = [
+  "RUSTSEC-2026-0543",
+  "RUSTSEC-2026-0370",
+  "RUSTSEC-2026-0371",
+  "RUSTSEC-2026-0372",
+]

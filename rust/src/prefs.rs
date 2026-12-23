@@ -44,6 +44,17 @@ pub fn feature_cache_files() -> Vec<PathBuf> {
 }
 
 pub fn user_features_file() -> Option<PathBuf> {
+    // A feature set next to the app changes which files get written, so it is only honored when the
+    // user asks for it. Otherwise anyone who can write to a shared install folder could plant one.
+    let opted_in = std::env::var_os("SCM_PORTABLE_FEATURES").is_some_and(|v| !v.is_empty());
+    if !opted_in {
+        return None;
+    }
+    portable_features_file()
+}
+
+/// The feature set next to the app, whether or not it is opted in.
+pub fn portable_features_file() -> Option<PathBuf> {
     exe_dir().map(|d| d.join(USER_FEATURES))
 }
 
@@ -327,6 +338,14 @@ fn first_config_dir(cwd: Option<PathBuf>, exe: Option<PathBuf>, appdata: Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_portable_feature_set_needs_an_explicit_opt_in() {
+        if std::env::var_os("SCM_PORTABLE_FEATURES").is_some() {
+            return;
+        }
+        assert_eq!(user_features_file(), None);
+    }
 
     #[test]
     fn reads_files_saved_with_a_byte_order_mark() {

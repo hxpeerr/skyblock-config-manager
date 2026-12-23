@@ -264,7 +264,12 @@ impl App {
         if let Ok(exe) = std::env::current_exe() {
             std::thread::spawn(move || selfupdate::cleanup(&exe));
         }
-        let (set, notes) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
+        let (set, mut notes) = features::choose(prefs::user_features_file().as_deref(), prefs::feature_cache_file().as_deref());
+        if prefs.get("portable_note_shown").and_then(Value::as_bool) == Some(true) {
+            notes.retain(|n| !n.contains("SCM_PORTABLE_FEATURES"));
+        } else if notes.iter().any(|n| n.contains("SCM_PORTABLE_FEATURES")) {
+            prefs.insert("portable_note_shown".into(), Value::Bool(true));
+        }
         let gv = prefs
             .get("game_version")
             .and_then(Value::as_str)
@@ -275,6 +280,7 @@ impl App {
         let mut ws = Workspace::new(Arc::new(set), priority, overrides, &gv);
         ws.set_fallbacks(fallbacks);
         prefs::set_last_picks(&mut prefs, &ws.picks());
+        prefs::save_prefs(&prefs);
         let (tx, rx) = channel();
         let area = ws.set.areas[0].clone();
         let seen = Seen::load();
