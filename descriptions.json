@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-22",
+ "updated": "2026-12-24",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -616,6 +616,7 @@
    "config.currentRoomClearedAlert$notOnlyKey": "Stops the title from showing if you are currently in a Blood Rush room",
    "config.currentRoomClearedAlert$secretsDone": "Displays an alert whenever the current room is green checked (only triggers whenever the room has already been white check marked)",
    "config.currentRoomName": "Displays the current dungeon room name you are in",
+   "config.currentRoomName$displayPrefix": "The prefix before the room name (\"Display Room\" must be enabled)",
    "config.currentRoomName$displayRoom": "Whether to display the \"Room:\" part on the hud",
    "config.customContainerColor$containerColor": "The color which the container will use",
    "config.customDungeonWaypoints": "Enables custom dungeon waypoints do /dv cdw help or /dv dwc help.",
@@ -2529,6 +2530,7 @@
    "config.Party Finder.configSettings.Maximum Seconds": "Maximum S+ PB time in seconds.",
    "config.Party Finder.configSettings.Minimum MP": "Minimum MP Set to 0 to disable. Skipped when Inventory API is off.",
    "config.Party Finder.configSettings.Minimum Secrets": "Minimum secrets in thousands.",
+   "config.Party Finder.configSettings.Missing Shards": "Kicks players if they are missing essential dungeon shards like mimic/prince/bat shards.",
    "config.Party Finder.configSettings.Show Level Req": "Shows the red level requirement number.",
    "config.Party Finder.configSettings.Show Missing Classes": "Shows missing classes on the head.",
    "config.Party Finder.configSettings.Show Missing List": "Shows the list of missing classes at the bottom of the tooltip.",

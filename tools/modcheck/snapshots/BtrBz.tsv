@@ -23,7 +23,6 @@ orderActions.clearOnClose	bool
 orderActions.copyRemaining	bool
 orderActions.copyRemainingModifier	modifier
 orderActions.enabled	bool
-orderActions.reopenBazaar	bool
 orderActions.reopenLastBuyOrderEnabled	bool
 orderBookHints.mode	mode
 orderBookHints.showRemainingInNativeBook	bool

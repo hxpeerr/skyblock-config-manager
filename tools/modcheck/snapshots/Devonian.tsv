@@ -197,6 +197,7 @@ config.currentRoomClearedAlert$notOnlyKey	bool
 config.currentRoomClearedAlert$onlyKey	bool
 config.currentRoomClearedAlert$secretsDone	bool
 config.currentRoomName	bool
+config.currentRoomName$displayPrefix	text
 config.currentRoomName$displayRoom	bool
 config.customContainerColor	bool
 config.customContainerColor$containerColor	color
