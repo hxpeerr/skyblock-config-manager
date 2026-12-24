@@ -478,6 +478,7 @@ config.Party Finder.configSettings.Master Mode	bool
 config.Party Finder.configSettings.Maximum Seconds	slider
 config.Party Finder.configSettings.Minimum MP	slider
 config.Party Finder.configSettings.Minimum Secrets	slider
+config.Party Finder.configSettings.Missing Shards	bool
 config.Party Finder.configSettings.Show Level Req	bool
 config.Party Finder.configSettings.Show Missing Classes	bool
 config.Party Finder.configSettings.Show Missing List	bool
@@ -611,7 +612,7 @@ config.Score Calculator.configSettings.270 score Title	bool
 config.Score Calculator.configSettings.270 score message	bool
 config.Score Calculator.configSettings.300 score Title	bool
 config.Score Calculator.configSettings.300 score message	bool
-config.Score Calculator.configSettings.Force Paul	bool
+config.Score Calculator.configSettings.Force Paul dropdown	dropdown
 config.Score Calculator.configSettings.HUD Element	bool
 config.Score Calculator.configSettings.Hide in Boss	bool
 config.Score Calculator.configSettings.Message	textinput
