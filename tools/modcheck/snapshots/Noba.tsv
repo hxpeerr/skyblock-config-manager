@@ -27,17 +27,7 @@ chat.filters.allow5050ItemMessage	bool
 chat.filters.allowKeyMessage	bool
 chat.filters.blessingMessage	other
 chat.filters.healerOrbMessage	other
-chat.filters.hideAutopetMessages	bool
-chat.filters.hideBlazetekkRadio	bool
-chat.filters.hideGiantsSlamDamageMessage	bool
-chat.filters.hideGuidedBatDamageMessage	bool
-chat.filters.hideImplosionDamageMessage	bool
-chat.filters.hideMoltenWaveDamageMessage	bool
-chat.filters.hideProfileInfo	bool
 chat.filters.hideSeaCreatureCatchMessage	bool
-chat.filters.hideThrowDamageMessage	bool
-chat.filters.hideTipMessages	bool
-chat.filters.muzzleTheParrot	bool
 chat.filters.pickupObtainMessage	bool
 chat.filters.seaCreatureMaxRarity	other
 chat.guildBridgeFormatting.allowSpacesInName	bool
@@ -88,7 +78,6 @@ galatea.moongladeBeaconSolver.correctColor	other
 galatea.moongladeBeaconSolver.enabled	bool
 galatea.moongladeBeaconSolver.incorrectColor	other
 galatea.muteFusionMachine	bool
-galatea.muteTreeChopping	bool
 general.addWaypointsToLocatorBar	bool
 general.allowKeybindsOutsideSkyBlock	bool
 general.commands.registerCalculateCommands	bool

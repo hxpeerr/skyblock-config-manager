@@ -1,6 +1,6 @@
 {
   "NoFrills": ["witherKeyHighlight.enabled"],
-  "Noba": ["slayers.bossKillTime"],
+  "Noba": ["slayers.bossKillTime", "galatea.muteTreeChopping", "chat.filters.hideImplosionDamageMessage", "chat.filters.hideBlazetekkRadio", "chat.filters.hideAutopetMessages", "chat.filters.hideProfileInfo"],
   "SBO": ["*hideImplosionMSG", "*hideAutoPetMSG", "*hideSacksMSG"],
   "SkyBlockAddons": ["*HIDE_SVEN_PUP_NAMETAGS.value"],
   "SkyblockEnhancements": ["enablePriceTooltips", "showBazaarBuySell", "enterToConfirmSign", "preventWeaponPlacement"],

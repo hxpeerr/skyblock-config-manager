@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 15,
+  "revision": 16,
   "game_versions": ["26.4.1", "26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -750,7 +750,6 @@
       "CaribouStonks": "foraging.hideTreeBreakAnimation"
     }},
     {"area": "Foraging", "name": "Mute tree breaking", "mods": {
-      "Noba": "galatea.muteTreeChopping",
       "SkyHanni": "foraging.trees.muteBreaking"
     }},
     {"area": "Hunting", "name": "Shard tracker", "mods": {
@@ -1459,7 +1458,6 @@
       "AaronsMod": "uiAndVisuals.imagePreview.enableImagePreview"
     }},
     {"area": "Chat", "name": "Hide implosion messages", "mods": {
-      "Noba": "chat.filters.hideImplosionDamageMessage",
       "SBO": "*hideImplosionMSG",
       "FishyAddons": "booleans.chatFilterHypeOn"
     }},
@@ -1468,8 +1466,7 @@
       "Noba": "chat.guildBridgeFormatting.enabled"
     }},
     {"area": "Chat", "name": "Hide Blazetekk radio messages", "mods": {
-      "SkyOcean": "*chat.hideBlazetekkMessages",
-      "Noba": "chat.filters.hideBlazetekkRadio"
+      "SkyOcean": "*chat.hideBlazetekkMessages"
     }},
     {"area": "Chat", "name": "Show chat command on hover", "mods": {
       "NoFrills": "commandTooltip.enabled",
@@ -1477,7 +1474,6 @@
     }},
     {"area": "Chat", "name": "Hide autopet messages", "mods": {
       "SBO": "*hideAutoPetMSG",
-      "Noba": "chat.filters.hideAutopetMessages",
       "SkyHanni": "misc.pets.hideAutopet",
       "Skysoft": "pets.hideAutopet",
       "FishyAddons": "booleans.chatFilterAutopetOn"
@@ -1493,7 +1489,6 @@
       "SkyHanni": "chat.filterType.teleportPads"
     }},
     {"area": "Chat", "name": "Hide profile join messages", "mods": {
-      "Noba": "chat.filters.hideProfileInfo",
       "SkyHanni": "chat.filterType.profileJoin"
     }},
     {"area": "Chat", "name": "Scroll peeked chat", "mods": {
