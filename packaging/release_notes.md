@@ -1,3 +1,3 @@
-## 4.6.6
+## 4.6.7
 
-- No changes to the app or the mod list.
+- Noba removed eleven chat and foraging settings, five of which the mod list mapped. Those five features now list only the mods that still have them, so the app no longer offers a Noba switch that does nothing.
