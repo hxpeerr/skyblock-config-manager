@@ -17,7 +17,6 @@ Background.padding	int
 Background.radius	int
 Background.unlimitedGifFrames	bool
 actions	bool
-compatibility.overrideSkyHanniScoreboard	bool
 compatibility.scoreboardOverhaul	bool
 compatibility.skyblockLevelColor	bool
 customLines	bool
