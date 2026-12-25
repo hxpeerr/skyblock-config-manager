@@ -16,8 +16,8 @@
     "github": "v0.6.2-beta.5+mc26.3"
   },
   "BtrBz": {
-    "modrinth": "0.18.0-alpha+26.3",
-    "github": "0.18.0-alpha+26.3"
+    "modrinth": "0.18.1-alpha+26.3",
+    "github": "0.18.1-alpha+26.3"
   },
   "CaribouStonks": {
     "modrinth": "1.3.2+26.4",
@@ -31,7 +31,7 @@
     "github": "2.8.3"
   },
   "CustomScoreboard": {
-    "modrinth": "1.14.1"
+    "modrinth": "1.14.2"
   },
   "Devonian": {
     "modrinth": "1.39.9-26.2",
