@@ -12,12 +12,12 @@ use crate::{instance, prefs, APP_TITLE, VERSION};
 
 pub fn folder(arg: Option<&str>, saved: &Map<String, Value>) -> Option<PathBuf> {
     if let Some(a) = arg.map(|a| a.trim().trim_matches('"')).filter(|a| !a.is_empty()) {
-        return Some(PathBuf::from(a));
+        return Some(crate::workspace::expand_home(Path::new(a)));
     }
     if let Some(game) = std::env::var_os("INST_MC_DIR").filter(|v| !v.is_empty()) {
-        return Some(PathBuf::from(game).join("config"));
+        return Some(crate::workspace::expand_home(&PathBuf::from(game)).join("config"));
     }
-    saved.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from)
+    saved.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| crate::workspace::expand_home(Path::new(s)))
 }
 
 const LOG: &str = "skyblock_config_manager.log";
@@ -167,6 +167,17 @@ pub fn apply_with(folder: &Path, saved: &Map<String, Value>, set: FeatureSet, at
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_folder_argument_expands_a_tilde() {
+        let saved = Map::new();
+        assert_eq!(folder(Some("  \"C:/cfg\"  "), &saved), Some(PathBuf::from("C:/cfg")));
+        assert_eq!(folder(Some("   "), &saved).is_some(), std::env::var_os("INST_MC_DIR").is_some_and(|v| !v.is_empty()));
+        if let Some(home) = prefs::home() {
+            assert_eq!(folder(Some("~/cfg"), &saved), Some(home.join("cfg")));
+            assert_eq!(folder(Some("~"), &saved), Some(home));
+        }
+    }
 
     #[test]
     fn a_dry_run_reports_without_writing() {

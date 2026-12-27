@@ -162,6 +162,9 @@ impl FeatureSet {
             let name = string(f.get("name"), &format!("{at}.name"))?;
             let mut specs = Vec::new();
             for (mod_name, spec) in object(f.get("mods"), &format!("{at}.mods"))? {
+                if !mods.contains_key(mod_name) {
+                    return Err(format!("{at}.mods.{mod_name} isn't one of the mods"));
+                }
                 specs.push((mod_name.clone(), switch_spec(spec, &format!("{at}.mods.{mod_name}"))?));
             }
             features.push(FeatureSpec { area, name, mods: specs });
@@ -344,6 +347,14 @@ mod tests {
             "features": [{"area": "Misc", "name": "One", "mods": {"Bad": "on"}}]}"#;
         let err = FeatureSet::parse(text, Source::BuiltIn).unwrap_err();
         assert!(err.contains("isn't a Modrinth slug"), "{err}");
+    }
+
+    #[test]
+    fn a_switch_for_a_mod_that_is_not_listed_is_refused() {
+        let text = r#"{"format": 1, "revision": 1, "game_versions": ["1.21.5"], "default_game_version": "1.21.5",
+            "areas": ["Misc"], "mods": {"Bad": {"files": ["bad.json"]}},
+            "features": [{"area": "Misc", "name": "One", "mods": {"Nope": "on"}}]}"#;
+        assert_eq!(FeatureSet::parse(text, Source::BuiltIn).unwrap_err(), "features[0].mods.Nope isn't one of the mods");
     }
 
     #[test]

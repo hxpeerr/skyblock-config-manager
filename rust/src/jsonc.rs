@@ -118,6 +118,7 @@ fn strip_trailing_commas(text: &str) -> String {
                 let after = rest.trim_start_matches(char::is_whitespace);
                 if after.starts_with('}') || after.starts_with(']') {
                     out.push_str(&text[last..i]);
+                    out.push(' ');
                     i += 1;
                     last = i;
                 } else {
@@ -199,6 +200,12 @@ pub fn compact_preview(v: &Value, limit: usize) -> (String, bool) {
 }
 
 pub fn py_float_repr(x: f64) -> String {
+    if x.is_nan() {
+        return "nan".into();
+    }
+    if x.is_infinite() {
+        return if x.is_sign_negative() { "-inf".into() } else { "inf".into() };
+    }
     if x == 0.0 {
         return if x.is_sign_negative() { "-0.0".into() } else { "0.0".into() };
     }
@@ -364,9 +371,19 @@ mod tests {
     fn python_float_text() {
         for (x, want) in [(1.0, "1.0"), (0.1, "0.1"), (1e-5, "1e-05"), (1e20, "1e+20"), (1.5e20, "1.5e+20"),
                           (1e16, "1e+16"), (1e15, "1000000000000000.0"), (0.0001, "0.0001"), (-2.5, "-2.5"),
-                          (123.456, "123.456"), (1.2345678901234568e17, "1.2345678901234568e+17"), (-0.0, "-0.0")] {
+                          (123.456, "123.456"), (1.2345678901234568e17, "1.2345678901234568e+17"), (-0.0, "-0.0"),
+                          (f64::NAN, "nan"), (f64::INFINITY, "inf"), (f64::NEG_INFINITY, "-inf")] {
             assert_eq!(py_float_repr(x), want);
         }
+    }
+
+    #[test]
+    fn a_trailing_comma_leaves_a_space_behind() {
+        assert_eq!(strip_trailing_commas("[1,]"), "[1 ]");
+        assert_eq!(strip_trailing_commas("{\"a\": true,}"), "{\"a\": true }");
+        assert_eq!(strip_trailing_commas("[1, 2]"), "[1, 2]");
+        assert_eq!(parse_jsonc("[true,]").unwrap().0, serde_json::json!([true]));
+        assert_eq!(parse_jsonc("{\"a\": null,}").unwrap().0, serde_json::json!({"a": null}));
     }
 
     #[test]

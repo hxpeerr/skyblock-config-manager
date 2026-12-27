@@ -5,10 +5,13 @@ use std::time::UNIX_EPOCH;
 
 use crate::features::ModSpec;
 
-pub type Stamp = (u64, u128);
+pub type Stamp = (u64, i128);
 
 fn stamp_of(m: &fs::Metadata) -> io::Result<Stamp> {
-    let ns = m.modified()?.duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+    let ns = match m.modified()?.duration_since(UNIX_EPOCH) {
+        Ok(d) => d.as_nanos() as i128,
+        Err(e) => -(e.duration().as_nanos() as i128),
+    };
     Ok((m.len(), ns))
 }
 
@@ -79,19 +82,36 @@ pub fn atomic_write_checked(path: &Path, bytes: &[u8], check: impl FnOnce(&Path)
 }
 
 pub fn copy_with_times(src: &Path, dst: &Path) -> io::Result<()> {
+    let existed = fs::symlink_metadata(dst).is_ok();
     let copied = fs::copy(src, dst).and_then(|_| {
         let m = fs::metadata(src)?;
         let times = fs::FileTimes::new().set_accessed(m.accessed()?).set_modified(m.modified()?);
         fs::OpenOptions::new().write(true).open(dst)?.set_times(times)
     });
-    if copied.is_err() {
+    if copied.is_err() && !existed && fs::remove_file(dst).is_err() {
+        if let Ok(m) = fs::metadata(dst) {
+            let mut p = m.permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(false);
+            let _ = fs::set_permissions(dst, p);
+        }
         let _ = fs::remove_file(dst);
     }
     copied
 }
 
 pub fn sorted_entries(dir: &Path) -> io::Result<Vec<PathBuf>> {
-    let mut out: Vec<PathBuf> = fs::read_dir(dir)?.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    let mut out: Vec<PathBuf> = Vec::new();
+    let mut failed = None;
+    for entry in fs::read_dir(dir)? {
+        match entry {
+            Ok(e) => out.push(e.path()),
+            Err(e) => failed = Some(e),
+        }
+    }
+    if out.is_empty() && let Some(e) = failed {
+        return Err(e);
+    }
     out.sort_by_cached_key(|p| sort_key(p));
     Ok(out)
 }
@@ -103,8 +123,10 @@ fn sort_key(p: &Path) -> String {
 
 pub fn path_key(path: &str) -> String {
     let s = path.replace('\\', "/");
-    let s = s.trim_end_matches('/');
-    if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s.to_string() }
+    let trailing = s.ends_with('/');
+    let trimmed = s.trim_end_matches('/');
+    let s = if trailing && (trimmed.is_empty() || trimmed.ends_with(':')) { format!("{trimmed}/") } else { trimmed.to_string() };
+    if cfg!(any(windows, target_os = "macos")) { s.to_lowercase() } else { s }
 }
 
 pub fn same_path(a: &Path, b: &Path) -> bool {
@@ -295,5 +317,45 @@ mod tests {
         assert!(same_path(Path::new("C:\\Tools\\app.exe"), Path::new("C:/Tools/app.exe/")));
         assert!(!same_path(&file, &dir.path().join("other.exe")));
         assert!(!same_path(Path::new("/a/app"), Path::new("/b/app")));
+    }
+
+    #[test]
+    fn a_folder_key_keeps_the_slash_that_means_the_root() {
+        assert_eq!(path_key("/"), "/");
+        assert_eq!(path_key("//"), "/");
+        assert_eq!(path_key("/a/b/"), "/a/b");
+        assert_eq!(path_key("/a/b"), "/a/b");
+        if cfg!(windows) {
+            assert_eq!(path_key("C:\\"), "c:/");
+            assert_eq!(path_key("C:/Users/"), "c:/users");
+        }
+    }
+
+    #[test]
+    fn a_time_before_1970_is_not_mistaken_for_the_epoch() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("a.json"), dir.path().join("b.json"));
+        fs::write(&a, "{}").unwrap();
+        fs::write(&b, "{}").unwrap();
+        let at = |secs: u64| std::time::UNIX_EPOCH - std::time::Duration::from_secs(secs);
+        for (path, when) in [(&a, at(86_400)), (&b, at(172_800))] {
+            if fs::File::options().write(true).open(path).unwrap().set_modified(when).is_err() {
+                return;
+            }
+        }
+        let (_, first) = stamp(&a).unwrap();
+        let (_, second) = stamp(&b).unwrap();
+        assert!(first < 0, "a pre-epoch time must sort before the epoch: {first}");
+        assert_ne!(first, second, "two different pre-epoch times must not collapse into one");
+        assert!(first < 0 && second < 0, "both must sort before the epoch: {first} {second}");
+    }
+
+    #[test]
+    fn a_copy_that_fails_leaves_a_file_it_did_not_make_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let dst = dir.path().join("a.json.bak_20260101_000000");
+        fs::write(&dst, "PRECIOUS").unwrap();
+        assert!(copy_with_times(&dir.path().join("missing.json"), &dst).is_err());
+        assert_eq!(fs::read_to_string(&dst).unwrap(), "PRECIOUS");
     }
 }

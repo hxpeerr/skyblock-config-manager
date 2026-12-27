@@ -128,7 +128,7 @@ fn folder_key(prefs: &Map<String, Value>, folder: &Path) -> Option<String> {
     if entries.get(&key).is_some_and(Value::is_object) {
         return Some(key);
     }
-    let same = |entry: &Value| entry.get("path").and_then(Value::as_str).is_some_and(|p| same_path(Path::new(p), folder));
+    let same = |entry: &Value| entry.get("path").and_then(Value::as_str).is_some_and(|p| same_path(&crate::workspace::expand_home(Path::new(p)), &crate::workspace::expand_home(folder)));
     entries.iter().find(|(_, entry)| same(entry)).map(|(k, _)| k.clone())
 }
 
@@ -166,7 +166,7 @@ pub fn start_folders(prefs: &mut Map<String, Value>, now: u64) {
     }
     prefs.insert(FOLDERS.into(), Value::Object(Map::new()));
     let picks = last_picks(prefs);
-    let current = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from);
+    let current = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| crate::workspace::expand_home(Path::new(s)));
     for (i, dir) in current.into_iter().chain(recent_dirs(prefs)).enumerate() {
         if folder_key(prefs, &dir).is_none() {
             set_folder_picks(prefs, &dir, &picks, now.saturating_sub(i as u64));
@@ -210,7 +210,7 @@ fn ignored_key(mod_name: &str, key: &str) -> String {
 
 /// Settings the user marked as "not a conflict for me", per config folder.
 pub fn ignored(prefs: &Map<String, Value>, folder: &Path) -> std::collections::HashSet<String> {
-    let key = path_key(&folder.to_string_lossy());
+    let key = path_key(&crate::workspace::expand_home(folder).to_string_lossy());
     prefs
         .get(IGNORED)
         .and_then(|v| v.get(&key))
@@ -221,7 +221,7 @@ pub fn ignored(prefs: &Map<String, Value>, folder: &Path) -> std::collections::H
 
 pub fn set_ignored(prefs: &mut Map<String, Value>, folder: &Path, set: &std::collections::HashSet<String>) {
     let mut all = prefs.get(IGNORED).and_then(Value::as_object).cloned().unwrap_or_default();
-    let key = path_key(&folder.to_string_lossy());
+    let key = path_key(&crate::workspace::expand_home(folder).to_string_lossy());
     if set.is_empty() {
         all.shift_remove(&key);
     } else {
@@ -260,7 +260,7 @@ pub fn adopt_older_picks(prefs: &mut Map<String, Value>, now: u64) -> bool {
     if prefs.get(STAMP).and_then(Value::as_str).is_none_or(|s| s == stamp(prefs)) {
         return false;
     }
-    let Some(dir) = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(PathBuf::from) else { return false };
+    let Some(dir) = prefs.get("config_dir").and_then(Value::as_str).filter(|s| !s.is_empty()).map(|s| crate::workspace::expand_home(Path::new(s))) else { return false };
     let last = last_picks(prefs);
     if folder_picks(prefs, &dir).is_none_or(|p| p == last) {
         return false;
@@ -362,7 +362,7 @@ pub fn string_map(prefs: &Map<String, Value>, key: &str) -> HashMap<String, Stri
 }
 
 pub fn recent_dirs(prefs: &Map<String, Value>) -> Vec<PathBuf> {
-    prefs.get("recent_dirs").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(PathBuf::from).collect()
+    prefs.get("recent_dirs").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|s| crate::workspace::expand_home(Path::new(s))).collect()
 }
 
 pub fn add_recent(prefs: &mut Map<String, Value>, dir: &Path) {
@@ -374,7 +374,7 @@ pub fn add_recent(prefs: &mut Map<String, Value>, dir: &Path) {
 }
 
 pub fn detect_config_dir(hints: &[String], set: &FeatureSet) -> Option<PathBuf> {
-    if let Some(chosen) = hints.iter().filter(|h| !h.is_empty()).map(PathBuf::from).find(|h| h.is_dir()) {
+    if let Some(chosen) = hints.iter().filter(|h| !h.is_empty()).map(|h| crate::workspace::expand_home(Path::new(h))).find(|h| h.is_dir()) {
         return Some(chosen);
     }
     let appdata = std::env::var_os("APPDATA").filter(|v| !v.is_empty()).map(PathBuf::from);
@@ -421,6 +421,16 @@ mod tests {
         assert_eq!(window_size(&prefs), Some((1280.0, 801.0)));
         set_window_size(&mut prefs, 100.0, 100.0);
         assert_eq!(window_size(&prefs), Some((1280.0, 801.0)), "a size below the minimum is ignored");
+    }
+
+    #[test]
+    fn a_folder_saved_with_a_tilde_is_found_by_its_expanded_path() {
+        let Some(home) = crate::prefs::home() else { return };
+        let mut prefs = Map::new();
+        let picks = Picks::default();
+        set_folder_picks(&mut prefs, Path::new("~/mc/config"), &picks, 7);
+        assert_eq!(folder_picks(&prefs, &home.join("mc").join("config")), Some(picks.clone()), "the expanded path finds the entry saved with a tilde");
+        assert_eq!(folder_picks(&prefs, Path::new("~/mc/config")), Some(picks));
     }
 
     #[test]

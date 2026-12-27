@@ -163,7 +163,7 @@ fn features_of(set: &FeatureSet) -> Vec<Feature> {
         .collect()
 }
 
-fn expand_home(folder: &Path) -> PathBuf {
+pub fn expand_home(folder: &Path) -> PathBuf {
     let s = folder.to_string_lossy();
     if (s == "~" || s.starts_with("~/") || s.starts_with("~\\")) && let Some(h) = crate::prefs::home() {
         return h.join(s[1..].trim_start_matches(['/', '\\']));
@@ -659,7 +659,11 @@ fn write_one(file: &mut ConfigFile, when: &str) -> Result<(), String> {
         return Err("it is a link that points outside the config folder, so it was left alone".into());
     }
     let (want_stamp, want_hash) = (file.stamp, file.hash);
+    let root = file.root.clone();
     let unchanged = move |p: &Path| -> std::io::Result<()> {
+        if !inside(&root, p) {
+            return Err(std::io::Error::other("it is a link that points outside the config folder, so it was left alone"));
+        }
         let changed = || {
             std::io::Error::other(
                 "it was changed on disk after loading (is the game running?). Reload, then make the change again",

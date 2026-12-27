@@ -160,6 +160,9 @@ pub fn is_layout<S: AsRef<str>>(segments: &[S], value: &Value) -> bool {
 }
 
 pub fn fmt(value: &Value, limit: usize) -> String {
+    if limit == 0 {
+        return String::new();
+    }
     let text = match value {
         Value::Null => return "—".into(),
         Value::Bool(b) => return (if *b { "true" } else { "false" }).into(),
@@ -285,5 +288,9 @@ mod tests {
         assert_eq!(fmt(&Value::Null, 80), "—");
         assert_eq!(fmt(&serde_json::json!("x".repeat(100)), 10), format!("{}…", "x".repeat(9)));
         assert_eq!(fmt(&serde_json::json!([1, 2]), 80), "[1,2]");
+        assert_eq!(fmt(&serde_json::json!("x".repeat(100)), 0), "");
+        assert_eq!(fmt(&Value::Null, 0), "");
+        assert_eq!(fmt(&serde_json::json!(true), 0), "");
+        assert_eq!(fmt(&serde_json::json!("x"), 1), "x");
     }
 }

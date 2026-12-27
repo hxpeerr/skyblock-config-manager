@@ -36,6 +36,9 @@ class Report:
         self.actions = []
         self.notes = []
         self.problems = []
+        self.failures = []
+        self.blocking = []
+        self.checked = None
         self.counts = {}
 
     def act(self, kind, title, lines):
@@ -92,7 +95,7 @@ def norm_name(name):
 
 
 def code(s):
-    return "`" + s.replace("`", "'") + "`"
+    return "`" + str(s).replace("`", "'") + "`"
 
 
 def load_jsonc(path):
@@ -102,8 +105,14 @@ def load_jsonc(path):
 def load_json(path, default):
     try:
         return json.loads(Path(path).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return default
+    except UnicodeDecodeError as e:
+        raise SystemExit(f"{path} isn't UTF-8 text: {e}") from e
+    except OSError as e:
+        raise SystemExit(f"{path} couldn't be read: {e}") from e
+    except ValueError as e:
+        raise SystemExit(f"{path} isn't valid JSON: {e}") from e
 
 
 def run(cmd, timeout=600):
@@ -258,7 +267,11 @@ def write_snapshot(name, rows):
 
 def write_descriptions(rows_by_mod, known):
     path = ROOT / "descriptions.json"
-    old = load_json(path, {})
+    try:
+        old = load_json(path, {})
+    except SystemExit as e:
+        print(f"Left {path.name} alone: {e}", file=sys.stderr)
+        return False
     mods = {n: d for n, d in old.get("mods", {}).items() if n in known}
     for name, rows in rows_by_mod.items():
         found = {key: desc for key, _, _, desc in rows if desc}
@@ -274,18 +287,51 @@ def write_descriptions(rows_by_mod, known):
     return True
 
 
+def overlap(key, a, b, versions):
+    if not versions:
+        return True
+    return any(key in as_list(picked(a, v)) and key in as_list(picked(b, v)) for v in versions)
+
+
 def mapped_keys(features, newest):
-    out = {}
+    out, claims = {}, {}
+    versions = features.get("game_versions", [])
     for f in features["features"]:
+        where = f"{f['area']} / {f['name']}"
         for mod, spec in f["mods"].items():
             for key in as_list(picked(spec, newest)):
-                out.setdefault(mod, {}).setdefault(key, f"{f['area']} / {f['name']}")
-    return out
+                out.setdefault(mod, {}).setdefault(key, where)
+            variants = list(spec.values()) if isinstance(spec, dict) else [spec]
+            for i, variant in enumerate(variants):
+                for key in as_list(variant):
+                    claims.setdefault((mod, key), []).append((where, i, spec))
+    dupes = []
+    for (mod, key), seen in claims.items():
+        times = {}
+        for where, i, _ in seen:
+            times[(where, i)] = times.get((where, i), 0) + 1
+        repeated = [(w, n) for (w, _), n in times.items() if n > 1]
+        if repeated:
+            where, n = repeated[0]
+            dupes.append((mod, f"{mod}: {code(key)} is listed {n} times in {where}"))
+            continue
+        both = []
+        for a in range(len(seen)):
+            for b in range(a + 1, len(seen)):
+                (wa, _, sa), (wb, _, sb) = seen[a], seen[b]
+                if wa != wb and overlap(key, sa, sb, versions):
+                    both = [wa, wb]
+                    break
+            if both:
+                break
+        if both:
+            dupes.append((mod, f"{mod}: {code(key)} is in {both[0]} and {both[1]}"))
+    return out, dupes
 
 
 def check_mapped(report, features, settings, old_names, newest):
     missing, not_switch, stale_old, back_old = [], [], [], []
-    wanted = mapped_keys(features, newest)
+    wanted, dupes = mapped_keys(features, newest)
     every = {}
     for f in features["features"]:
         for mod, spec in f["mods"].items():
@@ -311,6 +357,7 @@ def check_mapped(report, features, settings, old_names, newest):
                 back_old.append(f"{mod}: {code(key)}")
     report.act("missing", "Mapped settings that are no longer in the mod's source. Add the new name next to the old one in features.jsonc, then add the old name to tools/modcheck/old_names.json", missing)
     report.act("not_switch", "Mapped settings that are no longer on/off settings", not_switch)
+    report.act("duplicate", "Settings mapped more than once. Keep each mapping in one place", [text for mod, text in dupes if mod in settings])
     if stale_old:
         report.notes.append(("Entries in old_names.json that features.jsonc no longer uses", stale_old))
     if back_old:
@@ -746,7 +793,7 @@ def build(report, features, checked, settings_total, release_rows):
             lines.append(f"\n### {title}\n")
             lines += [i if i.startswith("<details>") else f"- {i}" for i in items]
     else:
-        lines.append("\nNothing needs attention.")
+        lines.append("\nNothing needs attention." if not report.problems else "\nNothing needs attention, but some checks couldn't run.")
     if report.problems:
         lines.append("\n## Couldn't check\n")
         lines += [f"- {p}" for p in report.problems]
@@ -780,9 +827,17 @@ def title_of(report):
         parts.append(f"{c['ids']} mod{'s' * (c['ids'] != 1)} with a new id")
     if c.get("broken"):
         parts.append(f"{c['broken']} mod{'s' * (c['broken'] != 1)} couldn't be read")
+    if c.get("duplicate"):
+        parts.append(f"{c['duplicate']} setting{'s' * (c['duplicate'] != 1)} mapped more than once")
+    if c.get("unknown"):
+        parts.append(f"{c['unknown']} mod{'s' * (c['unknown'] != 1)} not in the mod list")
+    if report.failures:
+        parts.append(f"{len(report.failures)} check{'s' * (len(report.failures) != 1)} couldn't run")
     rest = sum(v for k, v in c.items() if k in ("moved", "curseforge", "behind"))
     if rest:
         parts.append(f"{rest} other")
+    if not parts and report.checked == 0:
+        return "Mod check: nothing could be checked"
     return "Mod check: " + (", ".join(parts) if parts else "nothing to do")
 
 
@@ -806,22 +861,36 @@ def main():
     ap.add_argument("--report", type=Path, help="write the Markdown report here instead of printing it")
     ap.add_argument("--json", type=Path, help="write a short JSON summary here")
     ap.add_argument("--search", metavar="REGEX", help="search the settings read by the last run")
-    ap.add_argument("--strict", action="store_true", help="exit with an error when a mapped setting is missing, a mod couldn't be read or a mod's jar has a new id")
+    ap.add_argument("--strict", action="store_true", help="exit with an error when a mapped setting is missing, is mapped more than once, is no longer on/off, a mod couldn't be read, a --mod name isn't in the mod list or a mod's jar has a new id")
     args = ap.parse_args()
     if args.search:
         search(args.search)
         return
 
     features = load_jsonc(ROOT / "features.jsonc")
-    mods = load_json(HERE / "mods.json", {})
-    old_names = load_json(HERE / "old_names.json", {})
-    previous = load_json(SNAPSHOTS / "releases.json", {})
+    try:
+        mods = load_json(HERE / "mods.json", {})
+    except SystemExit as e:
+        print(f"Left mods.json alone: {e}", file=sys.stderr)
+        mods = {}
+    try:
+        old_names = load_json(HERE / "old_names.json", {})
+    except SystemExit as e:
+        print(f"Left old_names.json alone: {e}", file=sys.stderr)
+        old_names = {}
+    releases_ok = True
+    try:
+        previous = load_json(SNAPSHOTS / "releases.json", {})
+    except SystemExit as e:
+        print(f"Left releases.json alone: {e}", file=sys.stderr)
+        previous, releases_ok = {}, False
     names = [n for n in features["mods"] if not args.mod or n in args.mod]
     report = Report()
     newest = max(features["game_versions"], key=vt)
 
     unknown = [n for n in names if n not in mods.get("mods", {})]
     report.act("broken", "Mods in features.jsonc without a source in tools/modcheck/mods.json", [f"{n}: add its repo and settings reader" for n in unknown])
+    report.act("unknown", "Mods named with --mod that aren't in features.jsonc", [f"{n}: check the spelling" for n in (args.mod or []) if n not in features["mods"]])
 
     settings, labels, infos, rows_by_mod, broken = {}, {}, {}, {}, []
     todo = [n for n in names if n in mods.get("mods", {})]
@@ -836,6 +905,7 @@ def main():
                 continue
             except (RuntimeError, OSError, subprocess.SubprocessError) as e:
                 report.problems.append(f"{n}: {describe(e)}")
+                report.failures.append(f"{n}: {describe(e)}")
                 continue
             infos[n], rows_by_mod[n] = info, rows
             settings[n] = {k: t for k, t, *_ in rows}
@@ -853,30 +923,32 @@ def main():
         if not args.mod:
             discover(report, features, mods, mods.get("discovery", {}))
 
-    body = build(report, features, len(names), sum(len(v) for v in settings.values()), release_rows)
+    report.checked = len(settings)
+    body = build(report, features, len(settings), sum(len(v) for v in settings.values()), release_rows)
     title = title_of(report)
     if args.report:
         args.report.write_text(f"{body}", encoding="utf-8", newline="\n")
     else:
         print(f"# {title}\n\n{body}")
     if args.json:
-        args.json.write_text(json.dumps({"actionable": bool(report.actions), "title": title, "counts": report.counts}, indent=2) + "\n", encoding="utf-8", newline="\n")
+        args.json.write_text(json.dumps({"actionable": bool(report.actions or report.failures), "title": title, "counts": report.counts}, indent=2) + "\n", encoding="utf-8", newline="\n")
 
     if args.update:
         for n, rows in rows_by_mod.items():
             write_snapshot(n, rows)
-        if found:
+        if found and releases_ok:
             saved = dict(previous)
             for n, out in found.items():
                 kept = previous.get(n, {})
                 versions = {p: out[p]["version"] if out[p].get("date") else kept.get(p) for p in ("modrinth", "curseforge", "github") if out.get(p)}
                 saved[n] = {p: v for p, v in versions.items() if v}
             (SNAPSHOTS / "releases.json").write_text(json.dumps(dict(sorted(saved.items())), indent=2) + "\n", encoding="utf-8", newline="\n")
-        print(f"Saved snapshots for {len(rows_by_mod)} mods.", file=sys.stderr)
+        print(f"Saved snapshots for {len(rows_by_mod)} mod{'s' * (len(rows_by_mod) != 1)}.", file=sys.stderr)
         if write_descriptions(rows_by_mod, features["mods"]):
             print("Updated descriptions.json.", file=sys.stderr)
-    if args.strict and any(report.counts.get(k) for k in ("missing", "not_switch", "broken", "ids")):
-        sys.exit("The mod list doesn't match the mods' sources. See the report.")
+    counts_hit = any(report.counts.get(k) for k in ("missing", "not_switch", "broken", "ids", "duplicate", "unknown"))
+    if args.strict and (report.failures or counts_hit):
+        sys.exit("The mod list doesn't match the mods' sources. See the report." if counts_hit else "Some mods couldn't be read. See the report.")
 
 
 if __name__ == "__main__":

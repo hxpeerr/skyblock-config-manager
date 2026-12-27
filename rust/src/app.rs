@@ -366,8 +366,9 @@ impl App {
             app.log("Picked up the picks you made in an older version of the app.");
         }
         let hint = app.prefs.get("config_dir").and_then(Value::as_str).unwrap_or("").to_string();
+        let hint_path = scm::workspace::expand_home(Path::new(&hint));
         let found = prefs::detect_config_dir(std::slice::from_ref(&hint), &app.ws.set);
-        if !hint.is_empty() && found.as_deref() != Some(Path::new(&hint)) {
+        if !hint.is_empty() && found.as_deref() != Some(hint_path.as_path()) {
             app.log(&match &found {
                 Some(f) => format!("Your config folder {hint} isn't there anymore, so the app opened {} instead. Pick the old one under Recent once it's back.", f.display()),
                 None => format!("Your config folder {hint} isn't there anymore. Choose your Minecraft config folder."),
