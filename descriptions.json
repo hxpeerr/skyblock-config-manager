@@ -2544,6 +2544,7 @@
    "config.Pet Display.enabled": "Pet Features",
    "config.Pet Menu.configSettings.Favourite Pets Only": "Only shows pets favourited in Hypixel's Pets Menu.",
    "config.Pet Menu.enabled": "Replaces the Pets inventory with a custom pet wheel.",
+   "config.Player HUD.configSettings.Hide Air Bubbles": "Hides the air bubbles bar",
    "config.Player HUD.configSettings.Hide Armor bar": "Hides the defense bar.",
    "config.Player HUD.configSettings.Hide Food bar": "Hides the food bar.",
    "config.Player HUD.configSettings.Hide Health bar": "Hides the health bar.",
