@@ -6,6 +6,7 @@ disableResourcePackCompatibilityWarning	bool
 disabledPotionOverlayColor	string
 dropLockedItemsWithQ	lockeddropmode
 enableFullbright	bool
+enableInventoryButtons	bool
 enablePotionOverlay	bool
 enableRarityDropGuard	bool
 enableSlotBinding	bool
@@ -22,6 +23,7 @@ hideTextureErrors	bool
 invertTooltipScroll	bool
 lockCornerPosition	lockcornerposition
 lockedSlotTintColor	string
+menuTheme	uithememode
 modEnabled	bool
 noDoubleSneak	bool
 notMaxedLevelTarget	notmaxedleveltarget

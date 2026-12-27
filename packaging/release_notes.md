@@ -1,3 +1,3 @@
-## 4.6.8
+## 4.6.9
 
-- No changes to the app or the mod list.
+- SkyblockEnhancements' inventory buttons switch is now part of the "Inventory buttons" feature, so it turns on and off with the other mods that have one.
