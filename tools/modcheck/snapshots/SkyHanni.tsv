@@ -1954,6 +1954,7 @@ misc.npcDayLimitTracker.numberFormat	Property<NumberFormatEntry>
 misc.particleHiders.blockBreakParticle.hide	bool
 misc.particleHiders.blockBreakParticle.onlyInGarden	bool
 misc.particleHiders.hideBlazeParticles	bool
+misc.particleHiders.hideCloseParticles	bool
 misc.particleHiders.hideCloseRedstoneParticles	bool
 misc.particleHiders.hideEndermanParticles	bool
 misc.particleHiders.hideFarParticles	bool
