@@ -131,6 +131,18 @@ def http(url, headers=None, data=None, timeout=30):
         return json.loads(r.read().decode("utf-8"))
 
 
+def retry(fn, pauses=(0, 3, 8, 20)):
+    last = None
+    for pause in pauses:
+        if pause:
+            time.sleep(pause)
+        try:
+            return fn()
+        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            last = exc
+    raise last
+
+
 def github_headers():
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     return {"Authorization": f"Bearer {token}", "X-GitHub-Api-Version": "2022-11-28"} if token else {}
@@ -170,7 +182,16 @@ def forge_tags(repo):
     if path.count("/") != 1:
         raise ValueError("not a forge repository URL")
     base = f"{parts.scheme}://{parts.netloc}"
-    return [t["name"] for t in http(f"{base}/api/v1/repos/{path}/tags?limit=100")]
+    api = f"{base}/api/v1/repos/{path}"
+    last = None
+    for url, pick in ((f"{api}/tags?limit=100", lambda t: t["name"]),
+                      (f"{api}/git/refs/tags", lambda t: t["ref"].split("/")[-1]),
+                      (f"{api}/releases?limit=50", lambda t: t["tag_name"])):
+        try:
+            return retry(lambda: [pick(t) for t in http(url, timeout=90)])
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError) as exc:
+            last = exc
+    raise last
 
 
 def released_from(repo, versions, commit):
@@ -248,15 +269,19 @@ def clone_archive(spec, dest):
     api = f"{base}/api/v1/repos/{path}"
     branch = spec.get("branch")
     if branch in (None, "release"):
-        branch = http(api)["default_branch"]
-    commit = http(f"{api}/branches/{urllib.parse.quote(branch)}")["commit"]
+        branch = retry(lambda: http(api))["default_branch"]
+    commit = retry(lambda: http(f"{api}/branches/{urllib.parse.quote(branch)}"))["commit"]
     url = f"{base}/{path}/archive/{urllib.parse.quote(branch)}.tar.gz"
     if dest.exists():
         shutil.rmtree(dest, onexc=writable)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=180) as r:
-        data = r.read()
+
+    def download():
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=180) as r:
+            return r.read()
+
+    data = retry(download)
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         members = []
         for m in tar.getmembers():
