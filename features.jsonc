@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "revision": 18,
+  "revision": 19,
   "game_versions": ["26.4.1", "26.4", "26.3", "26.2", "26.1.2", "26.1.1", "26.1", "1.21.11", "1.21.10", "1.21.8", "1.21.7", "1.21.5"],
   "default_game_version": "26.1.2",
   "mods": {
@@ -15,7 +15,7 @@
     "SBO": {"files": ["sbo/config.jsonc", "SBO/config.jsonc", "config.jsonc"], "id": "sbo", "old_ids": ["sbo-kotlin"], "slug": "skyblock-overhaul"},
     "Noba": {"files": ["noba/config.json"], "id": "noba", "slug": "noba"},
     "CustomScoreboard": {"files": ["customscoreboard/config.jsonc"], "id": "customscoreboard", "slug": "skyblock-custom-scoreboard"},
-    "Catharsis": {"files": ["catharsis/pack_configs.json"], "id": "catharsis", "slug": "catharsis"},
+    "Catharsis": {"files": ["catharsis/pack_configs.json"], "id": "catharsis", "slug": "catharsis", "curseforge": 1902170},
     "Devonian": {"files": ["devonianConfig.json"], "id": "devonian", "slug": "devonian"},
     "Stella": {"files": ["stella/settings.json"], "id": "stella", "slug": "stella"},
     "Feesh": {"files": ["feesh/config.jsonc"], "id": "feesh", "slug": "feesh"},
@@ -460,7 +460,7 @@
       "NoFrills": "spawnAlert.enabled",
       "Noba": "slayers.alerts.bossSpawn",
       "CaribouStonks": "slayer.bossSpawnAlert",
-      "Skysoft": "slayer.alerts.bossAlerts.settings.showSpawnAlert"
+      "Skysoft": ["slayer.alerts.bossAlerts.settings.showSpawnAlert", "slayer.bossAlerts.settings.showSpawnAlert"]
     }},
     {"area": "Slayers", "name": "Miniboss spawn alert", "mods": {
       "Skyblocker": "slayers.miniBossSpawnAlert",
@@ -468,7 +468,7 @@
       "Noba": "slayers.alerts.minibossSpawn",
       "CaribouStonks": "slayer.minibossSpawnAlert",
       "Athen": "data.minibossAlert",
-      "Skysoft": "slayer.alerts.minibossAlert"
+      "Skysoft": ["slayer.alerts.minibossAlert", "slayer.minibossAlert"]
     }},
     {"area": "Slayers", "name": "Boss highlight", "mods": {
       "NoFrills": "bossHighlight.enabled",
@@ -556,14 +556,14 @@
     {"area": "Slayers", "name": "Boss cocoon alert", "mods": {
       "SkyHanni": "slayer.cocoonTitle",
       "Athen": "data.cocoonAlert",
-      "Skysoft": "slayer.alerts.bossAlerts.settings.showCocoonAlert"
+      "Skysoft": ["slayer.alerts.bossAlerts.settings.showCocoonAlert", "slayer.bossAlerts.settings.showCocoonAlert"]
     }},
     {"area": "Farming", "name": "Pest finder", "mods": {
       "SkyHanni": ["garden.pests.pestFinder.showDisplay", "garden.pests.pestFinder.showPlotInWorld"],
       "Skyblocker": {"1.21.5-1.21.8": "farming.garden.pestHighlighter", "other": "farming.pestHighlighter.enabled"},
       "SkyOcean": "*garden.deskPestHighlight",
       "CaribouStonks": "farming.garden.pestsLocator",
-      "Skysoft": "farming.pests.highlightPests"
+      "Skysoft": ["farming.pests.highlightPests", "farming.highlightPests"]
     }},
     {"area": "Farming", "name": "Visitor helper", "mods": {
       "SkyHanni": "garden.visitors.shoppingList.enabled",
@@ -981,7 +981,7 @@
       "SkyBlockAddons": ["*HEALTH_BAR.value", "*MANA_BAR.value"],
       "Stella": "*bars",
       "Apec": ["HP_BAR", "MP_BAR"],
-      "Skysoft": "gui.playerHud.customBars.enabled"
+      "Skysoft": ["gui.playerHud.customBars.enabled", "gui.customBars.enabled"]
     }},
     {"area": "GUI/HUD", "name": "Item ability cooldowns", "mods": {
       "SkyHanni": "inventory.itemAbilities.itemAbilityCooldown",
@@ -1003,7 +1003,7 @@
       "NoFrills": "skillTracker.enabled",
       "SkyHanni": "skillProgress.enabled",
       "SkyBlockAddons": "*SKILL_DISPLAY.value",
-      "Skysoft": "gui.playerHud.skillExpDisplay.enabled",
+      "Skysoft": ["gui.playerHud.skillExpDisplay.enabled", "gui.skillExpDisplay.enabled"],
       "FishyAddons": "booleans.skillXpHud"
     }},
     {"area": "GUI/HUD", "name": "Hide potion effects HUD", "mods": {
@@ -1126,7 +1126,7 @@
     }},
     {"area": "GUI/HUD", "name": "Real time clock", "mods": {
       "SkyHanni": "gui.realTime",
-      "Skysoft": "gui.information.realTimeDisplay.enabled"
+      "Skysoft": ["gui.information.realTimeDisplay.enabled", "gui.realTimeDisplay.enabled"]
     }},
     {"area": "GUI/HUD", "name": "Century cake timer", "mods": {
       "Devonian": "config.centuryCakeTimer",
@@ -1373,7 +1373,7 @@
       "SkyblockEnhancements": "enableTooltipScroll",
       "CaribouStonks": "vanilla.scrollableTooltip.enabled",
       "Athen": "data.scrollableTooltip",
-      "Skysoft": "inventory.tooltips.tooltipScroll.enabled"
+      "Skysoft": ["inventory.tooltips.tooltipScroll.enabled", "inventory.tooltipScroll.enabled"]
     }},
     {"area": "Tooltips", "name": "Armor hex color", "mods": {
       "NoFrills": "infoTooltips.hexColor",
