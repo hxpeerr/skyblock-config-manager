@@ -8,6 +8,7 @@ dropLockedItemsWithQ	lockeddropmode
 enableFullbright	bool
 enableInventoryButtons	bool
 enablePotionOverlay	bool
+enablePriceTooltips	bool
 enableRarityDropGuard	bool
 enableSlotBinding	bool
 enableSlotLocking	bool

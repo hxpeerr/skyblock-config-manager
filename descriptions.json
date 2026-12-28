@@ -6102,6 +6102,7 @@
    "enableFullbright": "Makes the world bright regardless of light level. Can also be toggled with the Toggle Fullbright keybind.",
    "enableInventoryButtons": "Shows customizable shortcut buttons around inventory and container screens for quick SkyBlock commands and actions. Opening the button editor or using /sbe buttons also turns this on.",
    "enablePotionOverlay": "Shows a colored tint on enabled/disabled slots in the Toggle Potion Effects and Personal Compactor GUIs. Green = enabled, Red = disabled.",
+   "enablePriceTooltips": "Shows Bazaar, NPC and auction prices in the tooltips of SkyBlock items. Price lists are downloaded from Hypixel and ScamScreener while you are on SkyBlock. Nothing about you or your items is sent.",
    "enableRarityDropGuard": "Stops you from accidentally dropping valuable items on SkyBlock. Any item at or above the chosen rarity can't be dropped with the drop key or by dragging it out of an inventory. Off by default.",
    "enableSlotBinding": "Link inventory slots to a hotbar slot so shift+left-clicking swaps them instantly. Hold the Slot Edit key (default L) in your inventory and click (or drag between) an inventory slot and a hotbar slot to bind; right-click or shift+right-click either end to unbind.",
    "enableSlotLocking": "Lock inventory slots so their items can't be moved or dropped. Tap the Slot Edit key (default L, rebindable in Controls) while hovering a slot to lock or unlock it. Saved per SkyBlock profile.",

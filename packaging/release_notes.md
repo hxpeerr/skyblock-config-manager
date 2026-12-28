@@ -1,6 +1,5 @@
-## 4.6.15
+## 4.6.16
 
-- Skysoft 0.1.34 moved its settings out of the `gui.playerHud`, `gui.information`, `slayer.alerts` and `inventory.tooltips` groups. The eight affected switches are mapped under both their old and new names, so the app keeps turning them off and on in either version.
-- Catharsis is now also checked on CurseForge for updates.
+- SkyblockEnhancements 2.1.0 brought back its "Show Item Prices" switch, so it is part of the "Price tooltips" feature again and turns on and off with the other mods that have one.
+- A release no longer publishes without the macOS build. If that job fails or is cancelled, the release job stops instead of shipping three of the four files.
 - Mod list revision 19.
-
