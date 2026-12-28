@@ -105,6 +105,7 @@ Other.hideNearbyPlayersOnlyWhenFishing	bool
 Other.hideNearbyPlayersRadius	int
 Other.littlefoot	obj
 Other.lobbyTracking	bool
+Other.lowMana	obj
 Other.outdatedCake	bool
 Other.partyFinderAlert	bool
 Other.partyFinderGuiScale	enum

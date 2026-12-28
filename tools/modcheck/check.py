@@ -9,6 +9,8 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -155,8 +157,20 @@ def version_core(v):
 
 
 def tags_of(repo):
-    tags = [line.split("refs/tags/")[-1] for line in run(["git", "ls-remote", "--tags", "--refs", repo], 120).splitlines()]
+    try:
+        tags = [line.split("refs/tags/")[-1] for line in run(["git", "ls-remote", "--tags", "--refs", repo], 120).splitlines()]
+    except (subprocess.SubprocessError, OSError):
+        tags = forge_tags(repo)
     return [t for t in tags if re.search(r"\d+\.\d+", t)]
+
+
+def forge_tags(repo):
+    parts = urllib.parse.urlsplit(repo)
+    path = parts.path.strip("/").removesuffix(".git")
+    if path.count("/") != 1:
+        raise ValueError("not a forge repository URL")
+    base = f"{parts.scheme}://{parts.netloc}"
+    return [t["name"] for t in http(f"{base}/api/v1/repos/{path}/tags?limit=100")]
 
 
 def released_from(repo, versions, commit):
@@ -200,7 +214,9 @@ def writable(func, path, _):
 def clone(name, spec, slug=None):
     dest = WORK / "src" / name
     last = None
-    for _ in range(2):
+    for attempt in range(3):
+        if attempt:
+            time.sleep(2 * attempt)
         try:
             if dest.exists():
                 shutil.rmtree(dest, onexc=writable)
@@ -216,7 +232,40 @@ def clone(name, spec, slug=None):
             return source_info(dest)
         except (subprocess.SubprocessError, OSError) as e:
             last = e
+    try:
+        return clone_archive(spec, dest)
+    except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError, tarfile.TarError):
+        pass
     raise RuntimeError(f"couldn't download the source: {describe(last)}")
+
+
+def clone_archive(spec, dest):
+    parts = urllib.parse.urlsplit(spec["repo"])
+    path = parts.path.strip("/").removesuffix(".git")
+    if path.count("/") != 1:
+        raise ValueError("not a forge repository URL")
+    base = f"{parts.scheme}://{parts.netloc}"
+    api = f"{base}/api/v1/repos/{path}"
+    branch = spec.get("branch")
+    if branch in (None, "release"):
+        branch = http(api)["default_branch"]
+    commit = http(f"{api}/branches/{urllib.parse.quote(branch)}")["commit"]
+    url = f"{base}/{path}/archive/{urllib.parse.quote(branch)}.tar.gz"
+    if dest.exists():
+        shutil.rmtree(dest, onexc=writable)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=180) as r:
+        data = r.read()
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
+        members = []
+        for m in tar.getmembers():
+            _, _, rest = m.name.partition("/")
+            if rest:
+                m.name = rest
+                members.append(m)
+        tar.extractall(dest, members=members, filter="data")
+    return {"commit": commit["id"], "date": commit["timestamp"][:10], "branch": branch}
 
 
 def source_info(dest):

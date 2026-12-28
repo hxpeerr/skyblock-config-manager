@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -3315,6 +3315,7 @@
    "Other.hideNearbyPlayersRadius": "Distance in blocks at which other players are hidden.",
    "Other.littlefoot": "Toggle and edit the title, subtitle, duration, and preview.",
    "Other.lobbyTracking": "Sends a message whenever you're in a lobby you've been in before.",
+   "Other.lowMana": "Alerts when your mana goes below a configured percentage. Toggle and edit the title, subtitle, duration, and preview.",
    "Other.outdatedCake": "Sends a message when a cake expires",
    "Other.partyFinderAlert": "Sends a message in chat if there are new parties in the party finder.",
    "Other.partyFinderGuiScale": "The GUI scale for the Party Finder screen.",
@@ -4500,6 +4501,7 @@
    "garden.gardenLevels.overflowChat": "Enable overflow Garden level up messages in chat.",
    "garden.greenhouse.highlightHarvestableStatus": "Highlights the \"Growth Status\" beacon green if the crop is harvestable and red if it is not.",
    "garden.greenhouse.highlightWaterStatus": "Highlights the \"Water Status\" item green if the crop has enough water.",
+   "garden.greenhouse.magicJellyBeanHider": "Hide the Magic Jellybeans in the Greenhouse.",
    "garden.greenhouse.mutationsWebsite": "Offer a link to Sky Mutations in the Carpenter inventory in the Greenhouse and in the Crop Analyzer. The website offers useful information about mutations.",
    "garden.greenhouse.onlyShowWhenOverdue": "Only show the timer when it is ready.",
    "garden.greenhouse.phantomleafSolver": "When harvesting Phantomleaf, highlight the hiding spot in green. Stand still for best results.",

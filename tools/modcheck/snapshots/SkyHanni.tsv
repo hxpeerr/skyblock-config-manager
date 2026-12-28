@@ -902,6 +902,7 @@ garden.gardenLevels.overflow	bool
 garden.gardenLevels.overflowChat	bool
 garden.greenhouse.highlightHarvestableStatus	bool
 garden.greenhouse.highlightWaterStatus	bool
+garden.greenhouse.magicJellyBeanHider	bool
 garden.greenhouse.mutationsWebsite	bool
 garden.greenhouse.onlyShowWhenOverdue	bool
 garden.greenhouse.phantomleafSolver	bool

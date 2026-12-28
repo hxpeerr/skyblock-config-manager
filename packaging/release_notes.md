@@ -1,3 +1,4 @@
-## 4.6.12
+## 4.6.13
 
-- The window no longer ships the accessibility bridge, which pulled in a D-Bus library with a known denial-of-service advisory (RUSTSEC-2026-0724). Screen readers are no longer supported on any platform until the upstream bridge moves to a patched D-Bus library.
+- The mod check no longer gives up when a mod's git host is having a bad day. If `git clone` fails, it retries with a short pause and then downloads the source as an archive over plain HTTPS, which keeps working when the git endpoint returns 503 or 504. Noba on Codeberg is checked again during those outages.
+- No changes to the app or the mod list.
