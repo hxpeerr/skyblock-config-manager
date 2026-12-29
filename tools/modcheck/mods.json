@@ -70,7 +70,6 @@
     "modrinth:scrollabletips": "has no settings file, so the app can't tell it's installed",
     "modrinth:seymouranalyzer": "color analysis of Seymour armor for collectors; its settings only change its own screens",
     "modrinth:skyblock-item-list": "an item and recipe viewer whose settings only apply to itself",
-    "modrinth:skyblock-profile-viewer": "a profile viewer whose on/off settings only change its own screens",
     "modrinth:skyblock-supercraft-utilities": "recipe search and supercraft hotkeys, which no supported mod has",
     "modrinth:skycofl": "SkyCofl keeps its price tooltips on its server; its local settings are trade and sell protections no supported mod has",
     "modrinth:skyhands": "its source repository is archived, so it's no longer maintained",

@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -1766,7 +1766,6 @@
    "waypointConfig.waypointsDuration": "How long waypoints stay on screen. Set to 0 to keep them until cleared/expired"
   },
   "LegacySkyblock": {
-   "NBTDataEnabledTypes": "Show NBT data in item lore while in Skyblock",
    "actionBarHideDefense": "Hide defense from action bar while in Skyblock",
    "actionBarHideTrueDefense": "Hide true defense from action bar while in Skyblock",
    "dungeonsAutoRefillEnabledItems": "Refill dungeon items when joining new dungeon instance",
@@ -1776,6 +1775,7 @@
    "preventClosingHoppityCall": "Prevent closing hoppity call menu if it has new unique rabbit to offer",
    "preventDroppingSkyblockMenuEnabled": "Prevent opening Skyblock Menu when selected in hotbar and dropping an item from an open inventory. This intentionally switches your selected hotbar slot to 1 before opening an inventory",
    "showBeeheemothWaypoint": "Show waypoint for Beeheemoth position",
+   "showHerringTheFishNBTData": "Show Herring the Fish not_a_hint NBT Data in Skyblock",
    "showMissingEnchantments": "Show missing enchantments on items when pressing shift key while in Skyblock",
    "showNonMaxedEnchantments": "Show enchantments that can be upgraded on items when pressing shift key while in Skyblock"
   },

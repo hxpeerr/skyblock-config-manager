@@ -1,5 +1,5 @@
-## 4.6.16
+## 4.6.17
 
-- SkyblockEnhancements 2.1.0 brought back its "Show Item Prices" switch, so it is part of the "Price tooltips" feature again and turns on and off with the other mods that have one.
-- A release no longer publishes without the macOS build. If that job fails or is cancelled, the release job stops instead of shipping three of the four files.
+- LegacySkyblock replaced its NBT data type list with a single "Herring the Fish NBT Data" switch. Neither is a feature another mod has, so the mod list is unchanged and only the snapshot is refreshed.
+- The mod check no longer lists SkyBlock Profile Viewer as a mod to skip, since it is a supported mod.
 - Mod list revision 19.

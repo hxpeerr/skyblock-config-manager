@@ -1,4 +1,3 @@
-NBTDataEnabledTypes	other
 actionBarHideDefense	bool
 actionBarHideTrueDefense	bool
 debugModeEnabled	bool
@@ -9,5 +8,6 @@ middleClickGUIItemsEnabled	bool
 preventClosingHoppityCall	bool
 preventDroppingSkyblockMenuEnabled	bool
 showBeeheemothWaypoint	bool
+showHerringTheFishNBTData	bool
 showMissingEnchantments	bool
 showNonMaxedEnchantments	bool
