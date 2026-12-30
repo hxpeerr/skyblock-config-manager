@@ -197,7 +197,6 @@ data.modSettings	bool
 data.modSettings.calculator	bool
 data.modSettings.commandConfig	bool
 data.modSettings.disableTickCulling	bool
-data.modSettings.hideGuis	bool
 data.modSettings.openConfig	keybind
 data.modSettings.openMessage	bool
 data.modSettings.priceFetch	slider

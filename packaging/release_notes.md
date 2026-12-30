@@ -1,5 +1,5 @@
-## 4.6.17
+## 4.6.18
 
-- LegacySkyblock replaced its NBT data type list with a single "Herring the Fish NBT Data" switch. Neither is a feature another mod has, so the mod list is unchanged and only the snapshot is refreshed.
-- The mod check no longer lists SkyBlock Profile Viewer as a mod to skip, since it is a supported mod.
+- Athen removed its "hide GUIs" switch. No other mod has one, so the mod list is unchanged and only the snapshot is refreshed.
+- Releases no longer get an automatically written description. The release is created with an empty body and the workflow never edits it afterwards, so a description written by hand stays as written.
 - Mod list revision 19.
