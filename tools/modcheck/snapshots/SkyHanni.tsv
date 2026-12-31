@@ -244,6 +244,7 @@ dev.debug.enabled	bool
 dev.debug.eventCounter	bool
 dev.debug.forceGreatSpook	bool
 dev.debug.highlightMissingRepo	bool
+dev.debug.loadRepoFromDisk	bool
 dev.debug.logRepoErrors	bool
 dev.debug.modMenuLog	bool
 dev.debug.moongladeBeacon	bool
@@ -345,14 +346,12 @@ dev.neuRepo.location.branch	String
 dev.neuRepo.location.repoName	String
 dev.neuRepo.location.user	String
 dev.neuRepo.repoAutoUpdate	bool
-dev.neuRepo.unzipToMemory	bool
 dev.ntpServer	String
 dev.numberFormatOverride	bool
 dev.repo.location.branch	String
 dev.repo.location.repoName	String
 dev.repo.location.user	String
 dev.repo.repoAutoUpdate	bool
-dev.repo.unzipToMemory	bool
 dev.repoPattern.forceLocal	bool
 dev.repoPattern.tolerateDuplicateUsage	bool
 dev.repoPattern.tolerateLateRegistration	bool

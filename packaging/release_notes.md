@@ -1,5 +1,4 @@
-## 4.6.19
+## 4.6.20
 
-- SkyblockEnhancements 2.1.1 added three slot bind line switches (dashed, gradient and hovered lines). They only style its own slot bind lines, so the mod list is unchanged and only the snapshot is refreshed.
-- A new release now starts with a blank description instead of GitHub's generated "What's changed" summary, so the description written by hand is the only one.
+- SkyHanni 9.12.0 replaced its two repo unzip switches with a single "Load Repos From Disk" switch. All three are developer settings no other mod has, so the mod list is unchanged and only the snapshot is refreshed.
 - Mod list revision 19.
