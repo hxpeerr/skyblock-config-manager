@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2026-12-29",
+ "updated": "2026-12-31",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -6116,8 +6116,6 @@
    "hideItemFrames": "Hides the item frame model when it holds an item while keeping the displayed item visible.",
    "hideTextureErrors": "Suppresses noisy Yggdrasil and SkinManager texture signature error spam in the client logs.",
    "invertTooltipScroll": "Reverses the tooltip scroll direction.",
-   "lockCornerPosition": "Which corner of a locked slot the padlock icon is drawn in.",
-   "lockedSlotTintColor": "Tint color for locked slots (#RRGGBB).",
    "menuTheme": "Look of this mod's own menus, such as the button editor.",
    "modEnabled": "Master switch for SkyBlock Enhancements. When off, all mod features are temporarily disabled without changing your individual settings.",
    "noDoubleSneak": "Filters out stale server sneak pose updates for the local player to prevent camera bounce when sneaking and unsneaking rapidly on high ping.",
@@ -6131,17 +6129,8 @@
    "saveCursorPositionFilterMode": "All applies to every container GUI. Whitelist only restores for listed titles. Blacklist skips listed titles.",
    "saveCursorPositionNeverReset": "When enabled, ignores the tolerance timer and always restores the last cursor position whenever you open a container GUI (unless the window was resized).",
    "saveCursorPositionToleranceMs": "Maximum time in milliseconds that a cursor position is remembered between container GUIs.",
-   "showLockedSlotTint": "Adds a subtle colored background tint to locked slots in addition to the padlock icon.",
    "showMissingEnchantments": "Shows enchantments that are missing from an item in its tooltip.",
    "showNotMaxedEnchantments": "Highlights enchantments that are not at their target maximum level.",
-   "slotBindLineColor": "Color of the connecting line between bound slots (#RRGGBB).",
-   "slotBindLineStyle": "Straight draws direct edge-to-edge lines; Elbow draws clean right-angle L-shaped connectors.",
-   "slotBindLineVisibility": "When to draw connecting lines between bound slots. Active Only shows them while holding Slot Edit or Shift; Hover Only shows lines for the hovered slot; Always shows them continuously; Hidden disables them.",
-   "slotBindMatchItemRarity": "Colors bound slot outlines, tints, and connecting lines to match the SkyBlock rarity of the item in the slot (falls back to your configured hex colors when empty or non-SkyBlock).",
-   "slotBindOutlineVisibility": "When to outline bound slots. Always shows them continuously; Active Only shows them while holding Slot Edit or Shift; Hidden hides them.",
-   "slotBindSourceColor": "Outline color for bound inventory slots (#RRGGBB).",
-   "slotBindTargetColor": "Outline color for bound hotbar target slots (#RRGGBB).",
-   "slotManageSounds": "Plays subtle UI click sounds when locking, unlocking, binding, or unbinding slots.",
    "smoothTooltipScroll": "Smoothly interpolates tooltip scroll movement independent of frame rate. Turn off for instant scrolling.",
    "tooltipHorizontalScrollMode": "How horizontal tooltip scrolling is triggered. Ctrl + Scroll keeps Shift free for expanding Missing Enchantments. Native Only uses trackpad/tilt-wheel horizontal input only.",
    "tooltipScrollSpeed": "Pixels scrolled per mouse wheel notch. Range: 1-30."
