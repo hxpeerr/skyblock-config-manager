@@ -219,6 +219,7 @@ uiAndVisuals.legionDisplay.showStatBonuses	bool
 uiAndVisuals.nametagTweaks.addTextShadow	bool
 uiAndVisuals.nametagTweaks.removeBackground	bool
 uiAndVisuals.nametagTweaks.showOwnNametag	bool
+uiAndVisuals.predictVincentDyes	bool
 uiAndVisuals.renderInfoBoxesOutsideSkyBlock	bool
 uiAndVisuals.renderingTweaks.fixEnchantedArmorGlint	bool
 uiAndVisuals.renderingTweaks.hideAbsorptionHearts	bool

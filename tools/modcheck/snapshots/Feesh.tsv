@@ -70,6 +70,7 @@ Chat.compactDoubleHookMessageTemplate	strings
 Chat.compactSeaCreaturesMessages	bool
 Chat.compactSeaCreaturesMessagesUseGradientColors	bool
 Chat.enablePartyCommands	bool
+Chat.hideLootshareMessages	bool
 Chat.hideLootshareMessagesInFrozenBlaze	bool
 Chat.hideTrophyCatchRarities	select
 Chat.hideTrophyFishCatches	bool

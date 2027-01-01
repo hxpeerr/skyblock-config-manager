@@ -831,6 +831,7 @@ config.Wither ESP.configSettings.Goldor	color
 config.Wither ESP.configSettings.Maxor	color
 config.Wither ESP.configSettings.Necron	color
 config.Wither ESP.configSettings.Storm	color
+config.Wither ESP.configSettings.Withers	multicheckbox
 config.Wither ESP.enabled	bool
 config.Zero Ping Camera.configSettings.Camera Delay	slider
 config.Zero Ping Camera.configSettings.Etherwarp	bool

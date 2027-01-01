@@ -239,6 +239,7 @@ dev.debug.copyItemData	InputConstants.Key
 dev.debug.copyItemDataCompressed	InputConstants.Key
 dev.debug.copyRngMeter	bool
 dev.debug.copySacksItems	bool
+dev.debug.copySubLocation	InputConstants.Key
 dev.debug.disableAssumeMayor	bool
 dev.debug.enabled	bool
 dev.debug.eventCounter	bool
@@ -1137,8 +1138,6 @@ garden.visitors.shoppingList.showSackCount	bool
 garden.visitors.shoppingList.showSuperCraft	bool
 garden.visitors.timer.enabled	bool
 garden.visitors.timer.newVisitorPing	bool
-garden.visitors.timer.sixthVisitorEnabled	bool
-garden.visitors.timer.sixthVisitorWarning	bool
 garden.yawPitchDisplay.enabled	bool
 garden.yawPitchDisplay.pitchPrecision	Int
 garden.yawPitchDisplay.showAlways	bool
