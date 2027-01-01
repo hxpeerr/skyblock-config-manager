@@ -1,4 +1,4 @@
-## 4.6.20
+## 4.6.21
 
-- SkyHanni 9.12.0 replaced its two repo unzip switches with a single "Load Repos From Disk" switch. All three are developer settings no other mod has, so the mod list is unchanged and only the snapshot is refreshed.
-- Mod list revision 19.
+- RFU 1.23.1 dropped its lootshare range, TPS display and pet info display switches, along with most of its other settings. The app no longer offers RFU for those three features; the other mods that have them are unaffected.
+- Mod list revision 20.
