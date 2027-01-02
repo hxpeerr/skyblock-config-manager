@@ -242,7 +242,6 @@ dev.debug.copySacksItems	bool
 dev.debug.copySubLocation	InputConstants.Key
 dev.debug.disableAssumeMayor	bool
 dev.debug.enabled	bool
-dev.debug.eventCounter	bool
 dev.debug.forceGreatSpook	bool
 dev.debug.highlightMissingRepo	bool
 dev.debug.loadRepoFromDisk	bool

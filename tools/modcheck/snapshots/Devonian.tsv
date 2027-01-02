@@ -94,7 +94,6 @@ config.boxDoors$normalFillColor	color
 config.boxDoors$normalWireColor	color
 config.boxDoors$outlineOpenedBlood	bool
 config.boxDoors$renderNormalDoors	bool
-config.boxDoors$renderUnknownDoors	bool
 config.boxIcedMobs	bool
 config.boxIcedMobs$fillColor	color
 config.boxIcedMobs$lineWidth	slider
@@ -886,7 +885,6 @@ config.witherHighlight$box	bool
 config.witherHighlight$fillColor	color
 config.witherHighlight$lineWidth	slider
 config.witherHighlight$wireColor	color
-config.witherHighlight$wirePhase	bool
 config.witherShieldTimer	bool
 config.witherShieldTimer$compactMode	bool
 config.witherShieldTimer$hideReady	bool

@@ -1,6 +1,6 @@
 {
  "format": 1,
- "updated": "2027-01-01",
+ "updated": "2027-01-02",
  "mods": {
   "AaronsMod": {
    "general.colourProfile": "Changes the colour of text used in commands! You can choose from:",
@@ -534,7 +534,6 @@
    "config.boxDoors$hideNormalDoorGreen": "Don't box normal doors when the room it leads to is not useful.Currently, a room is 'useful' if it does not have a green check or leads to a room without a green check.",
    "config.boxDoors$outlineOpenedBlood": "Adds an outline to blood room whenever it's opened",
    "config.boxDoors$renderNormalDoors": "Highlights normal doorways, not only the wither/blood ones",
-   "config.boxDoors$renderUnknownDoors": "Whether to highlight the doors that are in rooms that have not been explored yet.Only applies to wither/blood doors.",
    "config.boxIcedMobs": "Box mobs that are ice sprayed. Detection is calculated client side so it is affected by lag/ping.",
    "config.boxMimicChest": "Draws a box around mimic chest.",
    "config.boxStarMob": "Highlights (most) starred mobs in dungeons. (There is a single rare room with a starred cave spider that does not get boxed.) (And minibosses are always highlighted regardless of star.)",
@@ -1042,7 +1041,6 @@
    "config.websocket": "Enables websocket server to share and receive data to/from other players",
    "config.witherHighlight$box": "box instead of outline",
    "config.witherHighlight$wireColor": "used for highlight color if box is disabled",
-   "config.witherHighlight$wirePhase": "see through walls or not, may be considered a cheat",
    "config.witherShieldTimer$compactMode": "When enabled, it'll make the timer not have any words only numbers.",
    "config.witherShieldTimer$hideReady": "Hides the timer whenever its cooldown is done (instead of staying on with \"READY\" as text).",
    "config.worldAge": "Displays the current World's age.",
@@ -3774,7 +3772,6 @@
    "dev.debug.copySubLocation": "Copies the current SkyBlock sub-location to the clipboard.",
    "dev.debug.disableAssumeMayor": "Set assumed mayor to disabled on game start.",
    "dev.debug.enabled": "Enable Test logic",
-   "dev.debug.eventCounter": "Count once per second how many SkyHanni events get triggered, show the total amount in console output.",
    "dev.debug.forceGreatSpook": "Assumes the Great Spook is always active.",
    "dev.debug.highlightMissingRepo": "Highlights each item in the current inventory that is not in your current NEU repo.",
    "dev.debug.loadRepoFromDisk": "Load the SkyHanni and NEU repo from the folders .minecraft/skyhanni/shrepo and .minecraft/skyhanni/neurepo instead of the downloaded tar.gz. Edit the files, then run /shreloadlocalrepo or /neureloadrepo. Every new tar.gz overwrites the folder: auto update, /shupdaterepo, /neuresetrepo and the backup repo.",
