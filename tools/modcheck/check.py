@@ -15,6 +15,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
+from http.client import HTTPException
 from pathlib import Path
 
 import extract
@@ -131,15 +132,24 @@ def http(url, headers=None, data=None, timeout=30):
         return json.loads(r.read().decode("utf-8"))
 
 
-def retry(fn, pauses=(0, 3, 8, 20)):
+def retry(fn, pauses=(0, 3, 8, 20), budget=None):
     last = None
+    start = time.monotonic()
     for pause in pauses:
         if pause:
+            if budget is not None and time.monotonic() - start + pause > budget:
+                break
             time.sleep(pause)
         try:
             return fn()
-        except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        except urllib.error.HTTPError as exc:
+            if 400 <= exc.code < 500 and exc.code not in (408, 429):
+                raise
             last = exc
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, HTTPException) as exc:
+            last = exc
+    if last is None:
+        raise RuntimeError("retry ran out of attempts without an error to report")
     raise last
 
 
@@ -188,9 +198,14 @@ def forge_tags(repo):
                       (f"{api}/git/refs/tags", lambda t: t["ref"].split("/")[-1]),
                       (f"{api}/releases?limit=50", lambda t: t["tag_name"])):
         try:
-            return retry(lambda: [pick(t) for t in http(url, timeout=90)])
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError) as exc:
+            tags = retry(lambda: [pick(t) for t in http(url, timeout=90)], budget=240)
+        except (urllib.error.URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, HTTPException) as exc:
             last = exc
+            continue
+        if tags:
+            return tags
+    if last is None:
+        raise ValueError("no tag endpoint returned any tags")
     raise last
 
 
@@ -269,8 +284,8 @@ def clone_archive(spec, dest):
     api = f"{base}/api/v1/repos/{path}"
     branch = spec.get("branch")
     if branch in (None, "release"):
-        branch = retry(lambda: http(api))["default_branch"]
-    commit = retry(lambda: http(f"{api}/branches/{urllib.parse.quote(branch)}"))["commit"]
+        branch = retry(lambda: http(api), budget=120)["default_branch"]
+    commit = retry(lambda: http(f"{api}/branches/{urllib.parse.quote(branch)}"), budget=120)["commit"]
     url = f"{base}/{path}/archive/{urllib.parse.quote(branch)}.tar.gz"
     if dest.exists():
         shutil.rmtree(dest, onexc=writable)
@@ -281,7 +296,7 @@ def clone_archive(spec, dest):
         with urllib.request.urlopen(req, timeout=180) as r:
             return r.read()
 
-    data = retry(download)
+    data = retry(download, budget=420)
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
         members = []
         for m in tar.getmembers():
